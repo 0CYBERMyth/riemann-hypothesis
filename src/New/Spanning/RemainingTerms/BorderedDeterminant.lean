@@ -213,12 +213,40 @@ def HasIntegralLifts (m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ (�
 
 /-! ### Products in the coordinates of the lattice -/
 
+/-- The middle part of the class coordinate matrix carries the rational middle form to the
+middle form in lattice coordinates. -/
+lemma gram_classCoordMiddle :
+    ((S.classCoordX₀ c).fromCols (fromRows 0 (1 : Matrix Unit Unit (𝔸f E))))ᴴ *
+        S.latticeMiddle (𝔸f E) * ((S.classCoordX₀ c).fromCols (fromRows 0 1)) =
+      S.ratMiddle (𝔸f E) := by
+  simpa [classCoord_eq_fromBlocks, splitGram, fromBlocks_conjTranspose, fromBlocks_multiply] using!
+    congrArg (fun A : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) ↦ A.toBlocks₂₂.toBlocks₁₁)
+      (classCoord_conj_splitGram c)
+
 /-- The basis `x_i` of `X₀`, written in the lattice coordinates of `c` (the columns of
 `S.classCoordX₀ c`), is orthonormal for the middle Gram matrix `S.latticeMiddle` of the lattice. -/
 lemma gram_classCoordX₀ : (S.classCoordX₀ c)ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c = 1 := by
-  -- the block of `classCoord_conj_splitGram` with rows and columns `𝔰.indexX₀`
-  simpa [classCoord_eq_fromBlocks, splitGram, fromBlocks_conjTranspose, fromBlocks_multiply] using!
-    congrArg (submatrix · 𝔰.indexX₀ 𝔰.indexX₀) (classCoord_conj_splitGram c)
+  have h := congrArg Matrix.toBlocks₁₁ (gram_classCoordMiddle c)
+  rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mul_fromCols] at h
+  simpa only [middleGram, toBlocks_fromBlocks₁₁] using h
+
+variable {c} in
+/-- Vectors of `Λ ∩ X₀`, for the lattice `Λ` of the class `c` in the definite space `X₀`, have
+integral products. Here `S.classCoordX₀ c` changes from an orthonormal basis of `X₀` to the
+coordinates of `Λ`, and integral means with entries in the ring `Ô E` of integral elements of the
+finite adeles `𝔸f E`. -/
+lemma isIntMatrix_conjTranspose_mul_of_classCoordX₀ {σ τ : Type} {m : Matrix 𝔰.κ σ (𝔸f E)}
+    {m' : Matrix 𝔰.κ τ (𝔸f E)} (hm : IsIntMatrix (Ô E) (S.classCoordX₀ c * m))
+    (hm' : IsIntMatrix (Ô E) (S.classCoordX₀ c * m')) : IsIntMatrix (Ô E) (mᴴ * m') := by
+  -- The basis is orthonormal for the integral Gram matrix of the lattice.
+  have h_gram : mᴴ * m' =
+      (S.classCoordX₀ c * m)ᴴ * S.latticeMiddle (𝔸f E) * (S.classCoordX₀ c * m') :=
+    calc mᴴ * m'
+      _ = mᴴ * ((S.classCoordX₀ c)ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) * m' := by
+        rw [gram_classCoordX₀, Matrix.mul_one]
+      _ = _ := by simp only [conjTranspose_mul, Matrix.mul_assoc]
+  rw [h_gram]
+  exact (hm.conjTranspose.mul S.isUnimodular_latticeMiddle.isIntMatrix).mul hm'
 
 omit [Fintype τ] [DecidableEq τ] in
 /-- The products of rational vectors `t`, `t'` for the form `S.ratGram` can be computed in the
