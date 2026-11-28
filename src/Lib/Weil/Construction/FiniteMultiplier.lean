@@ -187,19 +187,14 @@ lemma selfDualAddChar_star (z : 𝔸f E) : selfDualAddChar E (star z) = selfDual
 `selfDualAddChar E (z * u)`. -/
 lemma forall_selfDualAddChar_mul_eq_one_iff (z : 𝔸f E) :
     (∀ u ∈ Ô E, selfDualAddChar E (z * u) = 1) ↔ z ∈ Ô E := by
-  -- The left side says that `d j α ᾱ z` is integral for all `d` in the different.
-  simp_rw [selfDualAddChar_apply, ← mul_assoc, coe_eq_one, mul_comm (_ * z),
-    forall_ψf_mul_eq_one_iff]
-  -- The different is generated in `Ô E` by an idele `t`, and `t j α ᾱ` is a unit at every place.
-  obtain ⟨-, -, -, t, -, h_val, h_gen⟩ :=
-    exists_reduction_and_idele_generator (I := differentIdeal ℤ (𝓞 E)) differentIdeal_ne_bot
+  -- Multiplication by a generator of the different identifies the trace dual with the integers.
+  obtain ⟨t, h_val, h_gen⟩ := exists_idele_generator_traceDual E
+  simp_rw [selfDualAddChar_apply, ← mul_assoc, coe_eq_one, mul_comm (_ * z)]
   refine (h_gen _).trans ?_
-  set c : 𝔸f E := algebraMap E (𝔸f E) j * α.val * star α.val
-  have h_dual (w : FinPlace E) : Valued.v (c w) =
-      WithZero.exp (multiplicity w.asIdeal (differentIdeal ℤ (𝓞 E)) : ℤ) := WeilData.self_dual w
-  -- At each place `w` the valuations of `t` and of `c = j α ᾱ` cancel.
+  -- The generator's valuation cancels that of the self-duality factor at each place.
+  set c : 𝔸f E := algebraMap E (𝔸f E) j * α.val * star α.val with hc
   have h_unit (w : FinPlace E) : Valued.v (t.val w) * Valued.v (c w) = 1 := by
-    rw [h_val, h_dual, ← WithZero.exp_add, neg_add_cancel, WithZero.exp_zero]
+    rw [h_val, hc, WeilData.self_dual, ← WithZero.exp_add, neg_add_cancel, WithZero.exp_zero]
   simp [mem_Ô, ← mul_assoc, h_unit]
 
 lemma traceOneAdele_mem : traceOneAdele ∈ Ô E := algebraMap_mem_Ô.mpr isIntegral_traceOne
@@ -346,18 +341,21 @@ lemma semichar_add (x y : ι → 𝔸f E) :
   -- `traceOneAdele + star traceOneAdele = 1`.
   grind [star_half, star_dotProduct, star_neg, star_mul']
 
+/-- The trace-one correction in `semichar_add` is trivial on the standard lattice. -/
+lemma selfDualAddChar_traceOne_dotProduct_eq_one {x y : ι → 𝔸f E}
+    (hx : x ∈ stdLattice E ι) (hy : y ∈ stdLattice E ι) :
+    selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) = 1 :=
+  selfDualAddChar_eq_one_of_mem
+    (mul_mem (star_mem_Ô traceOneAdele_mem) (star_dotProduct_mem hx hy))
+
 /-- For `y` in the lattice `New.stdLattice E ι` and any `x`,
 `finVac x * finVac y * β x y = finVac (x + y)`, where `β` is the bicharacter of
 `New.stdLattice.finHeisenberg`. -/
 lemma finVac_add {y : ι → 𝔸f E} (x : ι → 𝔸f E) (hy : y ∈ stdLattice E ι) :
     finVac x * finVac y * (finHeisenberg E ι).β x y = finVac (x + y) := by
   by_cases hx : x ∈ stdLattice E ι
-  · -- On the lattice the factor in `semichar_add` is `selfDualAddChar E` of an integral element,
-    -- hence `1`.
-    have h_one : selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) = 1 :=
-      selfDualAddChar_eq_one_of_mem (mul_mem (star_mem_Ô traceOneAdele_mem)
-        (star_dotProduct_mem hx hy))
-    simp [finVac_of_mem, hx, hy, add_mem hx hy, semichar_add, h_one]
+  · simp [finVac_of_mem, hx, hy, add_mem hx hy, semichar_add,
+      selfDualAddChar_traceOne_dotProduct_eq_one hx hy]
   · have h_add : x + y ∉ stdLattice E ι := mt (add_mem_cancel_right hy).1 hx
     rw [finVac_of_notMem hx, finVac_of_notMem h_add, zero_mul, zero_mul]
 

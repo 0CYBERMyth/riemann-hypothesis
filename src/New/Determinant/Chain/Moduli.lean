@@ -317,12 +317,9 @@ lemma isPrimitiveMulChar_of_isTameFor {ϑ : D.TameChar} {ν : AutChar D.E}
   obtain ⟨-, ψ, -, hψ, hχ⟩ := h_tame
   obtain ⟨w, hw, ha'⟩ : ∃ w : FinPlace D.E, ∃ hw : w ∈ (D.twistModulus ϑ 1).places,
       modulusResidue (D.twistModulus ϑ 1) hw a ≠ 0 := by
-    -- The modulus is a product of distinct primes: Chinese remainder theorem, for `a` as a
-    -- `1 × 1` matrix.
-    by_contra! h_zero
-    simpa [← Matrix.ext_iff, ha, h_zero] using
-      matrix_eq_iff_map_modulusResidue_eq (x := !![a]) (y := 0) (D.levelPlaces ϑ).apart.injective
-        (D.levelPlaces ϑ).ideal_levelModulus_one
+    contrapose! ha
+    exact (eq_iff_modulusResidue_eq (D.levelPlaces ϑ).apart.injective
+      (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun i ↦ by simp [ha]
   obtain ⟨x, hx⟩ : ∃ x : (ResField w)ˣ, ψ w x ≠ 1 := ne_one_iff.1 ((hψ w).2 hw)
   obtain ⟨b, hb⟩ : ∃ b : NumberField.RingOfIntegers D.E,
       modulusResidue (D.twistModulus ϑ 1) hw (Ideal.Quotient.mk (D.twistModulus ϑ 1).ideal b) =
@@ -407,9 +404,8 @@ lemma CriticalPair.isTameFor_inv_mul_pow (p : D.CriticalPair) (hp : p.IsRamified
     (n : D.LiftIndex) (ϑ : D.MFoldTwist) :
     IsTameFor (D.twistModulus ϑ e) (p.character * ϑ.toAutChar ^ n.val)⁻¹
       (fun τ : NumberField.InfinitePlace D.E ↦ p.negWeight τ)
-      (charOfTamePart (D.twistModulus ϑ e) (p.tamePart * ϑ.tamePart ^ n.val))⁻¹ := by
-  obtain ⟨-, h_inv, -⟩ := p.isTameFor_mul_and_lValueProd_eq hp (ϑ.powTwist n) e
-  exact h_inv
+      (charOfTamePart (D.twistModulus ϑ e) (p.tamePart * ϑ.tamePart ^ n.val))⁻¹ :=
+  p.isTameFor_mul_inv hp (ϑ.powTwist n) e
 
 end New.Data
 
