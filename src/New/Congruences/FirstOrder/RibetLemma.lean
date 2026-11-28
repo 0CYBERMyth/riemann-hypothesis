@@ -417,13 +417,8 @@ lemma comp_mem_ribetCocyclesIn_iff (u : Y → G →* Matrix σ σ O) {r : Type} 
       fun i : r ↦ f (linearCombination O c θ i) := by
     ext i
     simp [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul]
-  have h_obey : (fun (g : G) (i : r) ↦ f (c g i)) ∈ obeying (cocycleRelations ρ) B' ↔
-      c ∈ obeying (cocycleRelations ρ) B := by
-    rw [comp_mem_obeying_iff, mem_obeying]
-    refine forall₂_congr fun F _ ↦ ?_
-    simp only [map_eq_zero_iff f hf, funext_iff, Pi.zero_apply]
   rw [mem_ribetCocyclesIn_iff, mem_ribetCocyclesIn_iff]
-  refine and_congr h_obey (forall₂_congr fun θ _ ↦ ?_)
+  refine and_congr (comp_mem_obeying_iff_of_injective f hf) (forall₂_congr fun θ _ ↦ ?_)
   simp only [h_lc, map_eq_zero_iff f hf, funext_iff, Pi.zero_apply]
 
 /-- Let `u x` be a finite family of representations of `G` over a discrete valuation ring `O` with
@@ -511,12 +506,8 @@ lemma length_ribetCocyclesVanishingOn_divisibleQuot_le [DVR O] [Fintype Y] {r : 
     calc (b : ℕ∞) + 1 = (b + 1 : ℕ) • (1 : ℕ∞) := by simp
       _ ≤ (b + 1 : ℕ) • addVal O p := nsmul_le_nsmul_right h_one _
       _ = addVal O a := (addVal_pow p (b + 1)).symm
-  have h_top : torsionBy O V a = ⊤ := by
-    by_contra h_ne
-    have h_cast : ((b + 1 : ℕ) : ℕ∞) ≤ b := by
-      rw [Nat.cast_succ]
-      exact h_va.trans ((addVal_le_length_torsionBy h_torsion h_ne).trans h_length)
-    exact absurd (Nat.cast_le.1 h_cast) (by omega)
+  have h_lt : (b : ℕ∞) < addVal O a := lt_of_lt_of_le (by exact_mod_cast Nat.lt_succ_self b) h_va
+  have h_top := torsionBy_eq_top_of_length_lt_addVal h_torsion (h_length.trans_lt h_lt)
   rw [← length_top, ← h_top]
   exact h_length
 
