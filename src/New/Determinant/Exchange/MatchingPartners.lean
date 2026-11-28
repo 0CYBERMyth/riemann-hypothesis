@@ -240,6 +240,12 @@ lemma commonCosetSum_eq_sum (f : GL b F → ℂ) (t : Finset (GL b F ⧸ intGL b
 lemma isCommonCosetRep_commonCosetRep : IsCommonCosetRep n (commonCosetRep F b n) :=
   exists_linearMap_eq_sum_and_isCommonCosetRep.choose_spec.choose_spec.right
 
+/-- For `y` with a left inverse, exactly one of the chosen coset representatives `r` makes `y * r`
+primitive (integral with an integral left inverse). -/
+lemma existsUnique_isPrimitiveMatrix_mul_commonCosetRep {y : Matrix n b F} (hy : HasLeftInv y) :
+    ∃! q : GL b F ⧸ intGL b O, IsPrimitiveMatrix O (y * (commonCosetRep F b n q).val) :=
+  isCommonCosetRep_commonCosetRep.existsUnique_mul y hy
+
 /-- For `y` with a left inverse (`HasLeftInv y`), exactly one coset `q` of `GL b O` in `GL b F`
 makes `y * (commonCosetRep F b n q)⁻¹` primitive (entries in `O`, with a left inverse that has
 entries in `O`). -/
@@ -292,11 +298,6 @@ lemma mem_sameSectionPairs_iff {χ : MulChar F ℂ} {e : b ⊕ a ≃ n} {Φ : Ma
   simp [sameSectionPairs, LinearMap.ker_pi, add_neg_eq_zero, LinearMap.funLeft, Function.comp_def,
     and_assoc]
 
-omit [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] in
-/-- Multiplying the columns `b` of `k` on the left by `g` gives the columns `b` of `g * k`. -/
-lemma mul_firstCols (e : b ⊕ a ≃ n) (g k : GL n F) :
-    g.val * firstCols e k = firstCols e (g * k) := rfl
-
 /-- Translation by `g` in `GL n F` preserves the same-section pairs of a character `χ` of `F` and a
 splitting `e` of the indices: if `(Φ, Ψ)` is one, then so is
 `(x ↦ χ (det g) * Φ (x * g), y ↦ Ψ (g⁻¹ * y))`. -/
@@ -318,7 +319,7 @@ lemma sameSectionPairs.translate_mem (χ : MulChar F ℂ) (e : b ⊕ a ≃ n)
       simp [← map_mul, ← det_mul]
     calc localSection χ (invLastRows e k)ᵀ (χ g.val.det • fun y ↦ Φ (yᵀ * g.val))
       _ = χ g.val.det * localSection χ (invLastRows e (g⁻¹ * k))ᵀ (fun y ↦ Φ yᵀ) := by
-        simp [invLastRows, localSection, Pi.mul_def, Matrix.mul_assoc]
+        simp [← invLastRows_mul, localSection, Pi.mul_def, Matrix.mul_assoc]
       _ = χ k.val.det * localSection χ (firstCols e (g⁻¹ * k)) Ψ := by
         rw [h_match, ← mul_assoc, h_det]
       _ = χ k.val.det * localSection χ (firstCols e k) fun y ↦ Ψ (g⁻¹.val * y) := by
@@ -333,7 +334,7 @@ lemma exists_isPrimitiveMatrix_localSection_eq (χ : MulChar F ℂ) (y : Matrix 
       ∀ Ψ : Matrix n b F → ℂ, (∀ x : Matrix n b F, Ψ x ≠ 0 → IsPrimitiveMatrix O x) →
         localSection χ y Ψ = χ g.val.det * Ψ (y * g.val) := by
   -- Exactly one representative `r` makes `y * r` primitive, and only it counts in the sum.
-  obtain ⟨q, hq, hq_unique⟩ := isCommonCosetRep_commonCosetRep.existsUnique_mul _ hy
+  obtain ⟨q, hq, hq_unique⟩ := existsUnique_isPrimitiveMatrix_mul_commonCosetRep (n := n) hy
   refine ⟨commonCosetRep F b n q, hq, fun Ψ hΨ ↦ ?_⟩
   simpa using localSection_eq_sum χ y Ψ {q} fun p hp ↦ by simp [hq_unique p (hΨ _ hp)]
 
@@ -511,29 +512,11 @@ lemma apply_invLastRows_eq_of_isPrimitiveMatrix {R a b n : Type} [CommRing R] [F
     {i j : GL n R} (hi : i ∈ intGL n O) (h_rows : invLastRows e j = invLastRows e i)
     (hj_prim : IsPrimitiveMatrix O (firstCols e j)) :
     Φ (invLastRows e j) = χ j.val.det * Ψ (firstCols e j) := by
-  classical
-  -- Both blocks of columns span the kernel of the common rows, so they differ by some `g`.
-  have h_span {k l : GL n R} (hkl : invLastRows e l = invLastRows e k) :
-      firstCols e l * (invFirstRows e l * firstCols e k) = firstCols e k :=
-    firstCols_mul_invFirstRows_mul e l (by rw [hkl, invLastRows_mul_firstCols])
-  have h_inv {k l : GL n R} (hkl : invLastRows e l = invLastRows e k) :
-      invFirstRows e k * firstCols e l * (invFirstRows e l * firstCols e k) = 1 := by
-    rw [Matrix.mul_assoc, h_span hkl, invFirstRows_mul_firstCols]
-  let g : GL b R := ⟨invFirstRows e j * firstCols e i, invFirstRows e i * firstCols e j,
-    h_inv h_rows.symm, h_inv h_rows⟩
-  have h_cols : firstCols e j * g.val = firstCols e i := h_span h_rows
+  obtain ⟨g, h_cols, h_det⟩ := Exchange.exists_firstCols_eq_mul_of_invLastRows_eq h_rows
   -- `g` is integral, since it carries primitive columns to primitive columns.
   have hg : g ∈ intGL b O := by
-    rw [← isPrimitiveMatrix_iff_mem_intGL, ← hj_prim.mul_iff, h_cols]
+    rw [← isPrimitiveMatrix_iff_mem_intGL, ← hj_prim.mul_iff, ← h_cols]
     exact isPrimitiveMatrix_firstCols e hi
-  -- By `det_fromRows_invLastRows`, the determinant of the rows `invFirstRows e j` stacked on the
-  -- common rows times `det j` is `1`, and times `det i` is `det g`.
-  have h_det : i.val.det = j.val.det * g.val.det := by
-    let s : Matrix n n R := ((invFirstRows e j).fromRows (invLastRows e i)).submatrix e.symm id
-    have h_j : s.det * j.val.det = 1 := by
-      simp only [s, ← h_rows, det_fromRows_invLastRows, invFirstRows_mul_firstCols, det_one]
-    have h_i : s.det * i.val.det = g.val.det := det_fromRows_invLastRows e i (invFirstRows e j)
-    rw [← h_i, ← mul_assoc, mul_comm j.val.det, h_j, one_mul]
   calc Φ (invLastRows e j)
     _ = χ j.val.det * (Ψ (firstCols e j * g.val) * χ g.val.det) := by
       rw [h_rows, hΦΨ.apply_eq i hi, h_cols, h_det, map_mul, mul_right_comm, mul_assoc]

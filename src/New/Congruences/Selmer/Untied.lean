@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Ring.GeomSum
 public import New.Congruences.Selmer.OneSystem
 public import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 
@@ -78,8 +79,8 @@ and `c` vanishes at it. -/
 lemma affineAction_pow_eq_one (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
     {g : Gal(Ω/E)} {α : O} (hg : ρ g = α • 1) {k : ℕ} (hα : ∑ i ∈ range k, α ^ i = 0) :
     affineAction hc g ^ k = 1 := by
-  have h_pow : α ^ k = 1 := by rw [← sub_eq_zero, ← geom_sum_mul, hα, zero_mul]
-  exact Equiv.ext fun u ↦ by simp [affineAction_pow_apply hc hg, hα, h_pow]
+  exact Equiv.ext fun u ↦ by
+    simp [affineAction_pow_apply hc hg, hα, TauCeti.pow_eq_one_of_geom_sum_eq_zero hα]
 
 /-- Let `c` be a locally constant cocycle for `ρ`, let `A` be a place of `Ω` over the prime `v`, and
 let `ρ` be trivial on the elements of inertia at `A` near `1`. Each `g` acts by the affine map
@@ -221,6 +222,15 @@ lemma selmerAtPoint_zero {σ : Type} [Fintype σ] {q : ℕ}
     simp [pointTwist, universalChar]
   rw [selmerAtPoint, h_twist, show mapRel (.id O) '' L = L by simp [mapRel.eq_def]]
 
+/-- For the line with index `i` (the points `x_{P₀} = Y` and `x_v = s_v Y` for `v ≠ P₀`, with
+`s_v = (d v).2 i`), the point at `Y = 0` is `0`. So the Selmer module `selmerOnLine` at
+`Y = 0` is the Selmer module of `ρ` with values in `(O / ℓ ^ M) ^ n`. -/
+lemma selmerOnLine_zero {q : ℕ} (P₀ : FinPlace E) (J : Finset (FinPlace E))
+    (d : FinPlace E → AuxPrimeData E q × (ι → O)) (i : ι) (S : Set (FinPlace E))
+    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) : selmerOnLine ℓ M ρ P₀ J d i (RingHom.id O) 0 S L =
+      selmerModule ρ S L (QuotSpan (ℓ ^ M : O)) := by
+  simp only [selmerOnLine, mul_zero, selmerAtPoint_zero]
+
 omit [NumberField.IsCMField E] in
 /-- If `ρ(g)` and `ρ(g')` agree modulo `ℓ ^ M`, then their images under `e : O →+* O'` act in the
 same way on `(O' / ℓ ^ M) ^ n`. -/
@@ -331,8 +341,8 @@ lemma IsTiedPrimes.frob_sub_one_smul_eq [ThePrime ℓ] (hp : IsTiedPrimes ℓ S�
   let lam (w : J) : Gal(Ω/E) →* Multiplicative (ZMod (ℓ ^ N)) := (d w).1.character
   have h_sum {α : O'} (hα : y ∣ α - 1) : ∑ j ∈ range (ℓ ^ N), algebraMap O' B α ^ j = 0 := by
     simpa [B] using (Ideal.Quotient.eq_zero_iff_dvd _ _).2 (h_geom_sum α hα)
-  have hx_pow (w : J) : algebraMap O' B (1 + x w) ^ ℓ ^ N = 1 := by
-    rw [← sub_eq_zero, ← geom_sum_mul, h_sum (by simp [hx_dvd]), zero_mul]
+  have hx_pow (w : J) : algebraMap O' B (1 + x w) ^ ℓ ^ N = 1 :=
+    TauCeti.pow_eq_one_of_geom_sum_eq_zero (h_sum (by simp [hx_dvd]))
   obtain ⟨R, hR_smul, hR_scalar⟩ : ∃ R : Gal(Ω/E) →* Matrix n n B,
       (∀ (g : Gal(Ω/E)) (u : n → B), R g • u = pointTwist lam x e ρ g • u) ∧
       ∀ g : Gal(Ω/E), reduceModPow ℓ M ρ g = 1 →
@@ -467,7 +477,7 @@ lemma IsTiedPrimes.relLength_tied_le_sum_ker [ThePrime ℓ]
         (Submodule.mem_iInf _).1 hz_tie p
   calc
     relLength (Sel L) (Sel (L ∪ tieRelations I d i)) ≤ relLength (Sel L) (⨅ p, (tie p).ker) :=
-      relLength_le_of_mapsTo LinearMap.id (fun _ hz ↦ hz) fun z hz hz' ↦ h_tied ⟨hz, hz'⟩
+      relLength_anti_right_of_inf_le h_tied
     _ ≤ ∑ p : I × Bool, relLength (Sel L) (tie p).ker := relLength_iInf_le _ _
     _ = ∑ v : I, ∑ b : Bool, relLength (Sel L) (tie (v, b)).ker := Fintype.sum_prod_type _
     _ ≤ _ := sum_le_sum fun v _ ↦ sum_le_sum fun b _ ↦ by
@@ -557,7 +567,7 @@ lemma IsTiedPrimes.relLength_tieRelations_le_sum_addVal_det [ThePrime ℓ] [DVR 
     _ ≤ ∑ b : Bool, length O (K (Φ b)) := by
       -- At `y = 0`, where the point of the line is `0`, the two tie maps take their values in the
       -- kernels of `ρ(φ₀) - 1` and `ρ(φ₀^{-c}) - 1`.
-      simpa [K, Φ, selmerOnLine, selmerAtPoint_zero] using
+      simpa [K, Φ, selmerOnLine_zero] using
         hp.relLength_tied_le_sum_ker hN i h_unr h_triv_of_V (RingHom.id O) h_geom_sum S L
           (singleton_subset_iff.2 hp.first_mem) fun _ ↦ rfl
     _ ≤ ∑ b : Bool, length O (K (ρ (idOrConjInv b g₀))) :=

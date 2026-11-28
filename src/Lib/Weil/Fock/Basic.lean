@@ -18,7 +18,6 @@ public import Lib.Weil.Construction.WeilOperators
 public import Lib.General.Analysis.GaussianIntegral
 import Lib.Base
 import Lib.General.Analysis.HolomorphicIntegrals
-import Lib.General.Measure.HaarModulus
 import Lib.General.Measure.IntegralOperators
 import Lib.General.Topology
 
@@ -105,6 +104,13 @@ def realHeisenberg : Heisenberg (ι → ℂ) where
 
 /-- The function on ℂ^ι sending x to exp(−|x|²/2). -/
 def realVac : ℂ := Complex.exp (-(star x ⬝ᵥ x) / 2)
+
+omit [DecidableEq ι] in
+/-- The real vacuum has modulus `exp (-|x|² / 2)`. -/
+lemma _root_.New.norm_realVac (y : ι → ℂ) :
+    ‖realVac y‖ = Real.exp (-(∑ i : ι, ‖y i‖ ^ 2) / 2) := by
+  rw [realVac, star_dotProduct_self_eq_sum, Complex.norm_exp]
+  norm_cast
 
 /-- The diagonal complex matrix P₊ with entry 1 where ε_i = 1 and 0 elsewhere; for −ε it is the
 projection P₋ on the negative coordinates. -/
@@ -767,7 +773,9 @@ lemma polyVector_apply (P : MvPolynomial ι ℂ) (x : ι → ℂ) :
   rfl
 
 @[simp]
-lemma polyVector_one : polyVector ε 1 = vacVector := by aesop
+lemma polyVector_one : polyVector ε 1 = vacVector := by
+  ext x
+  simp [polyVector_apply, vacVector]
 
 /-- For v in ℂ^ι and a polynomial P with Fock vector v_P = `New.Fock.polyVector` ε P, the curve
 t ↦ `New.Fock.realHeisenbergOp`(tv)v_P (t real) has derivative at t = 0 equal to the Fock vector of
@@ -938,5 +946,9 @@ lemma realBoxProd_polyVector (P : MvPolynomial ι₁ ℂ) (Q : MvPolynomial ι�
 end FockTensor
 
 end New.Fock
+
+/-- The sign `σ * ε r * ε' c` of the variable in row `r` and column `c`, where `i = (r, c)`. -/
+def New.pairSign {R C : Type} (σ : ℤˣ) (ε : R → ℤˣ) (ε' : C → ℤˣ) (i : R × C) : ℤˣ :=
+  σ * ε i.1 * ε' i.2
 
 end

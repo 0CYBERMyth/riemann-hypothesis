@@ -298,9 +298,10 @@ theorem splittingIntegrand_mul_borel {h : ℕ} (hl : l.HasGap h) {g p r y b : Ma
   -- The characters combine because `Λ = (λ + ρ) - 2 ρ_c` with `λ + ρ = paramAddRho l`.
   have h_char : diagChar l.lowestKType b =
       diagChar (paramAddRho l) b * diagChar (-twoRho l fun i j ↦ ε i = ε j) b := by
-    simp [lowestKType, zpow_sub₀, hb.diag_ne_zero h_inj, div_eq_mul_inv, prod_mul_distrib, diagChar]
+    change diagChar (paramAddRho l - twoRho l _) b = _
+    rw [sub_eq_add_neg, diagChar_add _ _ (hb.diag_ne_zero h_inj)]
   have h_ne : diagChar (paramAddRho l) b ≠ 0 :=
-    prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hb.diag_ne_zero h_inj i)
+    diagChar_ne_zero _ (hb.diag_ne_zero h_inj)
   simp only [HCParam.splittingIntegrand, h_p_factor, h_r_factor, h_denom, h_char, map_mul,
     ← Complex.mul_conj']
   field_simp [h_ne, (map_ne_zero conj).2 h_ne]
@@ -499,6 +500,11 @@ theorem mem_splittable_iff {g : Matrix n n ℂ} :
     refine ⟨p * q⁻¹, mul_mem hp (blockDiagAlg.inv_mem hq), ?_⟩
     rw [h_left]
     exact hz.conjTranspose_mul_mul (by simp [hq_det])
+
+/-- If `a⁻¹ g` is accretive, then so is `a⁻¹ x` for all `x` near `g`. -/
+theorem eventually_isAccretive_inv_mul {a g : Matrix n n ℂ} (h_acc : (a⁻¹ * g).IsAccretive) :
+    ∀ᶠ x : Matrix n n ℂ in nhds g, (a⁻¹ * x).IsAccretive :=
+  (continuous_const_mul a⁻¹).continuousAt.eventually h_acc.setOf_mem_nhds
 
 open scoped Classical in
 /-- The coefficient on the set `New.splittable ε` of products: Flensted-Jensen's integral at
@@ -801,7 +807,7 @@ theorem casimir_dsCoeffSmooth [DecidableEq n] {l : HCParam (n := n) ε} [hl : l.
       AnalyticAt ℂ F y ∧ ((blockDiagPart ε g)⁻¹ * y).IsAccretive :=
     continuous_mat.tendsto g <| F_Φ.eventually_nhds.and <|
       (F₀_an.congr F_eq.symm).eventually_analyticAt.and <|
-        (continuous_const_mul _).continuousAt.eventually (isAccretive_blockDiagPart_inv_mul g).2.setOf_mem_nhds
+        eventually_isAccretive_inv_mul (isAccretive_blockDiagPart_inv_mul g).2
   -- `f` is the restriction of `F` to the group.
   let f : SmoothU ε C(maxCompactU ε, ℂ) := ⟨fun y : USign ε ↦ F y, ⟨F, F_smooth⟩, rfl⟩
   have f_eigen :

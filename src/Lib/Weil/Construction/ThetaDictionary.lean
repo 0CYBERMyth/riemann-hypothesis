@@ -255,9 +255,7 @@ lemma mem_star_smul_idealLattice_iff {δ : E} (hδ : δ ≠ 0) {γ : n → E} :
     -- the substitution y' = δ • y
     (MulAction.surjective₀ hδ).forall
 
-/-- The translation `T_γ` times the value of the semicharacter at the finite image of `γ`. For `γ`
-in `𝔞₀ⁿ` this value is the sign `(-1) ^ |γ|²`, where `|γ|² = ∑ |Φ w (γ i)|²`; see
-`New.exists_semichar_finiteImage_eq_neg_one_zpow`. -/
+/-- The translation `T_γ` times the value of the semicharacter at the finite image of `γ`. -/
 noncomputable def signedShift (γ : n → E) : Module.End ℂ ((InfinitePlace E × n → ℂ) → ℂ) :=
   semichar (finiteImage γ) • ratShift γ
 
@@ -278,12 +276,8 @@ lemma semichar_finiteImage_add {E n : Type} [Field E] [CMType E] [WeilData E] [F
       semichar (finiteImage γ) * semichar (finiteImage γ') *
         exp (Real.pi * I * ratRiemannForm γ γ') := by
   -- For integral `x`, `x'` the factor `ψ₀ (c̄₀ x'* x)` in the law `semichar_add` is `1`.
-  have h_int : star traceOneAdele * star (finiteImage γ') ⬝ᵥ finiteImage γ ∈ Ô E :=
-    mul_mem (star_mem_Ô traceOneAdele_mem)
-      (star_dotProduct_mem (mem_idealLattice.1 hγ) (mem_idealLattice.1 hγ'))
-  have h_one :
-      selfDualAddChar E (star traceOneAdele * star (finiteImage γ') ⬝ᵥ finiteImage γ) = 1 :=
-    selfDualAddChar_eq_one_of_mem h_int
+  have h_one := selfDualAddChar_traceOne_dotProduct_eq_one
+    (mem_idealLattice.1 hγ) (mem_idealLattice.1 hγ')
   -- The finite cocycle is by definition `ψ₀ (x'* x / 2)`; the product formula evaluates it.
   have h_cocycle : (finHeisenberg E n).β (finiteImage γ) (finiteImage γ') =
       exp (Real.pi * I * ratRiemannForm γ γ') :=

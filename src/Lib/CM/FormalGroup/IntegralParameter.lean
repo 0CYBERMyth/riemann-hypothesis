@@ -66,16 +66,21 @@ section IntegralParameter
 
 open PowerSeries WithPiTopology
 
+attribute [local simp] PowerSeries.constantCoeff_subst_of_constantCoeff_zero'
+
 namespace New
 
 variable {p : ℕ} [Fact p.Prime]
 
+/-- The embedding `seriesToCp` coincides with `PowerSeries.map` along the inclusion. -/
 lemma seriesToCp_eq_map (g : (valRingCp p)⟦X⟧) :
     seriesToCp g = PowerSeries.map (valRingCp p).subtype g := rfl
 
+/-- The `n`-th power series coefficient commutes with the embedding `seriesToCp`. -/
 lemma coeff_seriesToCp (n : ℕ) (g : (valRingCp p)⟦X⟧) :
     coeff n (seriesToCp g) = (coeff n g : valRingCp p) := rfl
 
+/-- The constant coefficient of `seriesToCp g` is the coercion of `constantCoeff g`. -/
 lemma constantCoeff_seriesToCp (g : (valRingCp p)⟦X⟧) :
     constantCoeff (seriesToCp g) = (constantCoeff g : valRingCp p) := rfl
 
@@ -92,12 +97,6 @@ structure IsSeriesGenerator (A : Subring ℂ_[p]⟦X⟧) (T : ℂ_[p]⟦X⟧) : 
   coeff_one : coeff 1 T = 1
   /-- The elements of `A` are the series `g(T)` with `g` integral. -/
   mem_iff (f : ℂ_[p]⟦X⟧) : f ∈ A ↔ ∃ g : (valRingCp p)⟦X⟧, f = subst T (seriesToCp g)
-
-/-- The series `f(T)` and `f` have the same constant term, if `T(0) = 0`. -/
-@[simp]
-lemma constantCoeff_subst_eq {T : ℂ_[p]⟦X⟧} (hT₀ : T.constantCoeff = 0) {f : ℂ_[p]⟦X⟧} :
-    constantCoeff (f.subst T) = f.constantCoeff :=
-  PowerSeries.constantCoeff_subst_of_constantCoeff_zero hT₀ f
 
 /-- Substituting `a X` in `f(T)` gives `f(T(a X))`, if `T(0) = 0`. -/
 lemma rescale_subst {a : ℂ_[p]} {T : ℂ_[p]⟦X⟧} (hT₀ : T.constantCoeff = 0) {f : ℂ_[p]⟦X⟧} :
@@ -441,6 +440,9 @@ lemma subst_seriesToCp_mem_integralBelow (hT₀ : constantCoeff T = 0) (hT : T �
   exact finsum_induction (· ∈ valRingCp p) (zero_mem _) (fun _ _ ↦ add_mem)
     fun i ↦ mul_mem (SetLike.coe_mem (coeff i g)) (pow_mem hT i k hk)
 
+lemma integralBelow_anti {k n : ℕ} (hkn : k ≤ n) : integralBelow p n ≤ integralBelow p k :=
+  fun _ hf j hj ↦ hf j (hj.trans_le hkn)
+
 lemma norm_pow_sub_one_eq_one {π : ℂ_[p]} (hπ : ‖π‖ < 1) {n : ℕ} (hn : n ≠ 0) :
     ‖π ^ n - 1‖ = 1 := by
   have h_lt : ‖π ^ n‖ < ‖(-1 : ℂ_[p])‖ := by simpa using pow_lt_one₀ (norm_nonneg π) hπ hn
@@ -478,7 +480,7 @@ lemma mem_range_seriesToCp_of_rescale_eq {π : ℂ_[p]} (hπ₀ : π ≠ 0) (hπ
       have hY₁_below : Y₁ ∈ integralBelow p (n + 1) := by rwa [← X_mul_mem_integralBelow, ← hY]
       rw [hR, X_mul_mem_integralBelow, X_mul_mem_integralBelow]
       exact mul_mem (pow_mem hY₁_below 2)
-        (fun j hj ↦ subst_seriesToCp_mem_integralBelow hY₀ ih H j (hj.trans_le (by omega)))
+        (integralBelow_anti (by omega) (subst_seriesToCp_mem_integralBelow hY₀ ih H))
     have h_coeff : (π ^ (n + 1) - 1) * coeff (n + 2) Y = coeff (n + 2) R := by
       have h_eq : π ^ (n + 2) * coeff (n + 2) Y = π * (coeff (n + 2) Y + coeff (n + 2) R) := by
         rw [← map_add, ← h_higher, ← coeff_rescale, h_rescale, coeff_smul, smul_eq_mul]

@@ -273,7 +273,7 @@ lemma exists_chosen_notMem_placesDividing {P : Parameters} (D : Data P) (ℓ : �
   obtain ⟨w, hw, hwi⟩ : D.ChosenPlace i := D.chosenEquiv i 1
   -- A place above both primes would have a residue field of two characteristics.
   have h_off : w ∉ placesDividing D.E ℓ :=
-    fun hℓ ↦ hi ((charP_quotient w hwi).eq _ (charP_quotient w hℓ))
+    fun hℓ ↦ hi ((w.natCast_prime_mem_iff_eq hwi).mp hℓ)
   exact ⟨w, i, hw, ⟨⟨i, hwi⟩, h_off⟩, D.q_eq_levelPrime hwi⟩
 
 variable {D ℓ} {R : AbsGal D →* GL n (PadicAlgCl ℓ)} {u : AbsGal D →* Matrix n n O}
@@ -711,7 +711,7 @@ theorem isRepOfType_of_hasProductLabel {O : DescentPair D.E r n} {ϑ : D.Twist}
         (sphericalCompat_std v hf h_eigen).2 hR (h_spherical v hv hv') A hA
       exact ⟨(isGoodAt_iff.1 h_unr).1, h_jump, fun _ ↦ h_unr⟩
   · -- The completing characters are trivial, and their exponents add up to `card m - card r`.
-    obtain ⟨-, -, h_kill⟩ := h_lab i hs.1
+    obtain ⟨-, -, h_kill⟩ := h_lab i hs.isPlaceOver
     obtain ⟨-, -, h_sum, -⟩ := h_prod i
     have h_label :
         c i * (X - 1) ^ (card m - card r) =
