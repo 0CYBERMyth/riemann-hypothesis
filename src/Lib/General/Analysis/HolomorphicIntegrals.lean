@@ -1,9 +1,11 @@
 module
 
+import TauCeti.Analysis.Analytic.ContinuousMap
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.WeaklyHolomorphic
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteDimensional
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
@@ -230,15 +232,12 @@ analytic at p ∈ E as a map to C(K, ℂ), that is, an `IsAnalyticFamily` at p. 
 lemma DiscreteSeries.IsAnalyticFamily.of_analyticAt {ι : K → F} (hι : Continuous ι)
     (Θ : E × F → ℂ) (hΘ : ∀ k : K, AnalyticAt ℂ Θ (p, ι k)) :
     IsAnalyticFamily (fun (x : E) (k : K) ↦ Θ (x, ι k)) p := by
-  -- By compactness of `K`, `Θ` is analytic at `(x, ι k)` for all `k` and all `x` near `p`.
-  have h_near : ∀ᶠ x : E in nhds p, ∀ k : K, AnalyticAt ℂ Θ (x, ι k) := by
-    simpa using isCompact_univ.eventually_forall_mem (fun x k ↦ (x, ι k))
-      {y | AnalyticAt ℂ Θ y} fun k _ ↦ (hΘ k).eventually_analyticAt
-  refine isAnalyticFamily_of_continuousAt_of_differentiableAt ?_
-    (h_near.mono fun x hx k ↦ (hx k).differentiableAt.comp x (by fun_prop))
-  filter_upwards [h_near] with x hx k
-  have h_an : AnalyticAt ℂ Θ (x, ι k) := hx k
-  fun_prop
+  obtain ⟨q, r, h_series, h_point⟩ := TauCeti.exists_hasFPowerSeriesOnBall_compact hι hΘ
+  refine ⟨_, h_series.analyticAt, ?_⟩
+  filter_upwards [eball_mem_nhds p h_series.r_pos] with x hx
+  -- Evaluating the continuous-map series and the scalar series at the same point gives equal sums.
+  funext k
+  exact ((evalCLM ℂ k).comp_hasFPowerSeriesOnBall h_series).unique (h_point k) hx
 
 /-- Let E and F be finite-dimensional complex normed spaces. A map f : E → F that is complex
 differentiable at every point near p is analytic at p. -/
@@ -267,23 +266,30 @@ open Complex MeasureTheory Metric Module Set
 variable {E F X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F]
   [NormedSpace ℂ F] [MeasurableSpace X] {μ : Measure X}
 
-/-- A map P between complex normed spaces that is complex differentiable at 0 and satisfies
-P(w + w) = P(w) + P(w) for all w equals its derivative at 0, so is ℂ-linear. -/
-lemma New.eq_fderiv_of_double (P : E → F) (hP : DifferentiableAt ℂ P 0)
-    (h_double : ∀ w : E, P (w + w) = P w + P w) (w : E) :
-    P w = fderiv ℂ P 0 w := by
-  -- The difference quotients `2 ^ n • (P ((2 ^ n)⁻¹ • w) - P 0)` tend to the derivative at `0`,
-  -- and by the doubling rule they are all equal to `P w`.
-  have h_zero : P 0 = 0 := by simpa using h_double 0
-  have h_half (x : E) : (2 : ℂ) • P ((2 : ℂ)⁻¹ • x) = P x := by
-    rw [two_smul, ← h_double, ← two_smul ℂ, smul_inv_smul₀ two_ne_zero]
-  have quotient_eq (n : ℕ) : (2 : ℂ) ^ n • (P (0 + ((2 : ℂ) ^ n)⁻¹ • w) - P 0) = P w := by
+/-- A map differentiable at zero agrees with its derivative if it commutes with scaling
+by a scalar of norm greater than one. -/
+lemma New.eq_fderiv_of_smul {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    (P : V → W) (hP : DifferentiableAt 𝕜 P 0) {a : 𝕜} (ha : 1 < ‖a‖)
+    (h_scale : ∀ x, P (a • x) = a • P x) (w : V) : P w = fderiv 𝕜 P 0 w := by
+  have ha₀ : a ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans ha)
+  have ha₁ : a ≠ 1 := by
+    intro h
+    simp [h] at ha
+  have h_zero : P 0 = 0 := by
+    have h : (a - 1) • P 0 = 0 := by
+      rw [sub_smul, one_smul, ← h_scale, smul_zero, sub_self]
+    exact (smul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr ha₁)
+  have h_inverse (x : V) : a • P (a⁻¹ • x) = P x := by
+    rw [← h_scale, smul_inv_smul₀ ha₀]
+  -- The difference quotients along the shrinking vectors `(a ^ n)⁻¹ • w` all equal `P w`.
+  have quotient_eq (n : ℕ) : a ^ n • (P (0 + (a ^ n)⁻¹ • w) - P 0) = P w := by
     rw [zero_add, h_zero, sub_zero]
     induction n with
     | zero => simp
-    | succ n ih => rw [pow_succ, mul_inv_rev, mul_smul, mul_smul, h_half, ih]
-  have h_norm : Filter.Tendsto (fun n : ℕ ↦ ‖(2 : ℂ) ^ n‖) .atTop .atTop := by
-    simpa using tendsto_pow_atTop_atTop_of_one_lt one_lt_two
+    | succ n ih => rw [pow_succ, mul_inv_rev, mul_smul, mul_smul, h_inverse, ih]
+  have h_norm : Filter.Tendsto (fun n : ℕ ↦ ‖a ^ n‖) .atTop .atTop := by
+    simpa only [norm_pow] using tendsto_pow_atTop_atTop_of_one_lt ha
   exact tendsto_const_nhds_iff.1 ((hP.hasFDerivAt.lim w h_norm).congr quotient_eq)
 
 /-- Schwarz lemma, at the centre of a ball: if a map f between complex normed spaces is complex
@@ -307,30 +313,14 @@ lemma New.eventually_differentiableAt_integral {f : E → X → F} {z : E} {g : 
     [FiniteDimensional ℂ E] (hg : Integrable g μ) (hf : ∀ w : E, AEStronglyMeasurable (f w) μ)
     (h_dom : ∀ᶠ w : E in nhds z, ∀ x : X, DifferentiableAt ℂ (f · x) w ∧ ‖f w x‖ ≤ g x) :
     ∀ᶠ w : E in nhds z, DifferentiableAt ℂ (fun u : E ↦ ∫ x : X, f u x ∂μ) w := by
-  -- Differentiate under the integral sign at each point `w` near which the hypothesis holds;
-  -- the Schwarz lemma turns the bound `g` on a ball of radius `r` about `w` into the bound
-  -- `2 g / r * ‖u - w‖` for `‖f u - f w‖`.
-  filter_upwards [h_dom.eventually_nhds] with w hw
-  obtain ⟨r, hr, h_ball⟩ :
-      ∃ r > 0, ∀ u ∈ ball w r, ∀ x : X, DifferentiableAt ℂ (f · x) u ∧ ‖f u x‖ ≤ g x :=
-    eventually_nhds_iff_ball.1 hw
-  choose h_diff h_le using h_ball
-  have hw_mem : w ∈ ball w r := mem_ball_self hr
-  have h_deriv : ∀ᵐ x ∂μ, HasFDerivAt (f · x) (fderiv ℂ (f · x) w) w :=
-    ae_of_all μ fun x ↦ (h_diff w hw_mem x).hasFDerivAt
-  -- Each directional derivative is a limit of difference quotients, so it is measurable in `x`.
-  have h_dir (y : E) : AEStronglyMeasurable (fun x ↦ fderiv ℂ (f · x) w y) μ :=
-    aestronglyMeasurable_of_tendsto_ae _ (by fun_prop)
-      (h_deriv.mono fun _ hx ↦ (hx.hasLineDerivAt y).tendsto_slope_zero)
-  have h_int : Integrable (f w) μ := hg.mono' (hf w) (ae_of_all μ (h_le w hw_mem))
-  have h_lip : ∀ᵐ x ∂μ, ∀ u ∈ ball w r, ‖f u x - f w x‖ ≤ 2 * g x / r * ‖u - w‖ :=
-    .of_forall fun x u hu ↦ norm_sub_le_of_holomorphic_bdd (f := fun v : E ↦ f v x)
-      (fun v hv ↦ (h_diff v hv x).differentiableWithinAt) (fun v hv ↦ h_le v hv x) hu
-  have h_hasFDerivAt :
-      HasFDerivAt (fun u : E ↦ ∫ x, f u x ∂μ) (∫ x, fderiv ℂ (f · x) w ∂μ) w :=
-    (hasFDerivAt_integral_of_dominated_loc_of_lip' (ball_mem_nhds w hr) (fun u _ ↦ hf u) h_int
-      (TauCeti.aestronglyMeasurable_clm_apply_iff.mpr h_dir) h_lip (by fun_prop) h_deriv).2
-  exact h_hasFDerivAt.differentiableAt
+  obtain ⟨U, hU, h_open, hz⟩ := _root_.eventually_nhds_iff.1 h_dom
+  have h_analytic : AnalyticOnNhd ℂ (fun w : E ↦ ∫ x : X, f w x ∂μ) U :=
+    TauCeti.analyticOnNhd_integral_of_dominated h_open (fun w _ ↦ hf w)
+      (fun _ hw ↦ ⟨U, h_open.mem_nhds hw, g, hg,
+        ae_of_all μ fun x v hv ↦ (hU v hv x).2⟩)
+      (ae_of_all μ fun x w hw ↦ (hU w hw x).1.differentiableWithinAt)
+  filter_upwards [h_open.mem_nhds hz] with w hw
+  exact (h_analytic w hw).differentiableAt
 
 /-- A Mellin integral that converges at two points converges between them. Let N > 0 be a
 measurable function on X and T a complex-valued function on X. If the norm of T·N^s has finite
@@ -359,14 +349,8 @@ lemma New.analyticOnNhd_integral_mul_rpow {T : X → ℂ} {N : X → ℝ} {s t :
       DifferentiableAt ℂ (fun w ↦ T a * N a ^ w) z ∧ ‖T a * N a ^ z‖ ≤ bound a := by
     have ha : 0 < N a := hN_pos a
     refine ⟨by fun_prop (disch := simp [h_ne]), ?_⟩
-    suffices h_real : ‖T a‖ * N a ^ z.re ≤ ‖T a‖ * N a ^ s + ‖T a‖ * N a ^ t by
-      simpa only [bound, norm_mul, norm_cpow_eq_rpow_re_of_pos ha, ofReal_re] using h_real
-    -- `N a ^ re z` increases or decreases in `re z`, according as `1 ≤ N a` or `N a ≤ 1`
-    obtain h_one | h_one := le_total 1 (N a)
-    · exact le_add_of_nonneg_of_le (by positivity)
-        (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le h_one hz.2) (norm_nonneg _))
-    · exact le_add_of_le_of_nonneg (mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_exponent_ge ha h_one hz.1) (norm_nonneg _)) (by positivity)
+    simpa only [bound, norm_mul, norm_cpow_eq_rpow_re_of_pos ha, ofReal_re, ← mul_add] using
+      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_add_rpow_of_mem_Icc ha hz) (norm_nonneg (T a))
   have h_dom (z : ℝ) (hz : z ∈ Icc s t) : ∀ᵐ a ∂μ, ‖T a * N a ^ (z : ℂ)‖ ≤ bound a :=
     ae_of_all μ fun a ↦ (h_strip z hz a).2
   refine ⟨fun z hz ↦ h_bound.mono' (h_meas z) (h_dom z hz), ?_, fun z hz ↦ ?_⟩

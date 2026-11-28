@@ -43,6 +43,12 @@ Notions from other files:
 * `New.Variety.IdealFamily.topLocus`: the subfunctor of the one-point functor that is non-empty
   exactly where I_c is the unit ideal.
 
+## Implementation notes
+
+Several declarations are preceded by `seal Abelian.Ext Abelian.Ext.instAddCommGroup in`. Sealing
+the Ext groups and their group structure makes unification compare Ext groups by their arguments
+instead of unfolding them into the derived category, which is slow.
+
 ## Relation to the literature
 
 Known; see `Lib.PadicComparison.Duality.GoodPairs` for sources.
@@ -151,20 +157,20 @@ lemma extendToZeros_naturality {C' : Type 1} [Category C'] (φ : C' ⥤ C) (K : 
   have R_pullback {N N' : AbFunctor C} (f : N ⟶ N') (y : TotalH N' Θ.functor) :
       R (pullbackAlong f y) = pullbackAlong (φ.whiskerLeft f) (R y) :=
     mapThenComp_comp map_homClass
-  have R_zerosEquiv :
-      I.zerosEquiv K q' (R (I.extendToZeros Θ q x)) =
-        R (I.zerosEquiv Θ q (I.extendToZeros Θ q x)) :=
-    (R_pullback ((sectionLift g q).whiskerLeft I.constToZeros) (I.extendToZeros Θ q x)).symm
-  have R_atSectionMod :
-      pullbackAlong (I.atSectionMod q') (R x) = R (pullbackAlong (I.atSectionMod q) x) :=
-    (R_pullback (I.atSectionMod q) x).symm
-  have h_left :
-      I.zerosEquiv K q' (R (I.extendToZeros Θ q x)) = R (pullbackAlong (I.atSectionMod q) x) :=
-    R_zerosEquiv.trans (congrArg R (I.zerosEquiv_extendToZeros Θ q x))
-  have h_right :
-      I.zerosEquiv K q' (I.extendToZeros K q' (R x)) = R (pullbackAlong (I.atSectionMod q) x) :=
-    (I.zerosEquiv_extendToZeros K q' (R x)).trans R_atSectionMod
-  exact (I.zerosEquiv K q').injective (h_left.trans h_right.symm)
+  -- (The next facts keep the types they are born with; `apply` then compares them with the goal
+  -- once. Restating them first would repeat each of the costly definitional checks.)
+  have R_zerosEquiv :=
+    R_pullback ((sectionLift g q).whiskerLeft I.constToZeros) (I.extendToZeros Θ q x)
+  have R_atSectionMod := R_pullback (I.atSectionMod q) x
+  -- `zerosEquiv K q'` of the left side is `R` of the pull-back of `x` along `q`, restricted
+  have h_left :=
+    R_zerosEquiv.symm.trans
+      ((congrArg R (I.zerosEquiv_extendToZeros Θ q x)).trans R_atSectionMod)
+  -- and so is `zerosEquiv K q'` of the right side (`(R x :)`: elaborate `R x` on its own)
+  have h_right := I.zerosEquiv_extendToZeros K q' (R x :)
+  apply (I.zerosEquiv K q').injective
+  apply h_left.trans
+  apply h_right.symm
 
 end IdealFamily
 
@@ -205,7 +211,7 @@ lemma isZariskiLocallyTop_preimage_topLocus_inf_sup
   · obtain ⟨a, ha, h_top⟩ := J.exists_notMem_eq_top hJ
     exact ⟨a, ha, fun B f hf ↦ ⟨Subtype.prop _, .inr (h_top B f hf)⟩⟩
 
-seal TorsionCoeff.mulClass in
+seal TorsionCoeff.mulClass Abelian.Ext Abelian.Ext.instAddCommGroup in
 /-- The one-coordinate case of `exists_move_kernel`. Let `K` be an `ℓ`-torsion coefficient along
 `g`, and let the sections `s` and `s'` of `X` agree wherever the sections `x` and `x'` of `ℙ¹` do.
 Let `h_max` say that each maximal ideal of a ring `g(c)` is the kernel of some `g(f)`. Then for
@@ -392,8 +398,7 @@ lemma map_foldr_etaAt {X : C ⥤ Type 1} {J : Type*}
 
 variable (h : M.HasLineFormula) {φ} {M' : TorsionCoeff (φ ⋙ g)} (β : φ ⋙ M.functor ⟶ M'.functor)
 
--- Keeps definitional checks from unfolding the Ext groups.
-seal CategoryTheory.Abelian.Ext in
+seal CategoryTheory.Abelian.Ext CategoryTheory.Abelian.Ext.instAddCommGroup in
 /-- Restriction along `φ` followed by the product with a class `T` from `M.functor` restricted along
 `φ` to `M'.functor` commutes with the two maps `x ↦ x · 1` and `x ↦ x · η` to the cohomology over
 the points of the line. -/
@@ -501,7 +506,10 @@ lemma integrate_naturality (hM' : M'.HasLineFormula) {T : AbFunctor C'}
 lemma integrate_mul_cupClass (y : TotalH S M.functor) (ξ : TotalH M.functor M.functor) :
     h.integrate (S := S)
       (comp (TotalH.map (restrictAlong (elementsProj (projLineAlong g))) y)
-        (.of _ 2 M.cupClass +
+        -- (`by exact`: elaborates `.of` only once the type of the sum is known. Elaborated
+        -- eagerly, its type is still unknown and Lean builds the hint of an error message
+        -- that is then discarded.)
+        ((by exact .of _ 2 M.cupClass) +
           TotalH.map (restrictAlong (elementsProj (projLineAlong g))) ξ) :) = y := by
   let Φ : AbFunctor C ⥤ AbFunctor (projLineAlong g).Elements :=
     restrictAlong (elementsProj (projLineAlong g))
@@ -706,8 +714,6 @@ lemma isFiniteLerayHirsch_iff_of_isCohomEquiv (α : N ⟶ N')
       (mapRange_bijective _ _ h_const) h_D
   exact (h_bij_iff.and h_const.finite_iff).symm
 
--- Without the seal, unification unfolds `Abelian.Ext` into the derived category and is slow.
-seal Abelian.Ext in
 /-- `D.IsFiniteLerayHirsch` passes to retracts by natural operations. Let `N` have flat values,
 write `N / ℓ` for `abCoker (ℓ • 𝟙 N)`, and let `r i : N / ℓ → N'` and `ρ i : N' → N` be operations
 without parameters (`NaturalOp 0`). If `∑ i, ρ i (r i x)` is always the pull-back of `x` along
@@ -798,8 +804,7 @@ lemma isFiniteLerayHirsch_of_retract [HasFlatValues N] (r : ι → NaturalOp 0 (
 
 /-! ### Pairs in a power of the projective line -/
 
--- Without the seal, unification unfolds `Abelian.Ext` into the derived category and is slow.
-seal Abelian.Ext in
+seal Abelian.Ext Abelian.Ext.instAddCommGroup in
 /-- `D.IsFiniteLerayHirsch` passes from `N` to `ℤ[(ℙ¹)^m]/ℤ[U]`, `U = I.topPoints`, given classes
 `β i` from it to `N`, operations `T i` with `d` parameters in `ℙ¹` from its quotient by `ℓ` to `N`,
 and `σ` sending parameters to coordinates, such that (`h_sum_eq_foldr`) for every stage `t` with
@@ -894,11 +899,10 @@ lemma isFiniteLerayHirsch_of_integrate_params (β : ι → TotalH (relFreeAb I.t
     conv_rhs => erw [← map_add, ← map_add, map_foldr_etaAt, map_pullbackAlong]
     -- The integrands agree by `h_sum_eq_foldr` over the points of the line, with the tautological
     -- point as first parameter.
-    exact congrArg _ (h_sum_eq_foldr t.consTautologicalPoint ((elementsProj _).sectionsPrecomp q')
-      _)
+    -- (`apply`: compares the statement with the goal once; `exact congrArg _ (…)` does it twice)
+    refine congrArg _ ?_
+    apply h_sum_eq_foldr t.consTautologicalPoint ((elementsProj _).sectionsPrecomp q')
 
--- Without the seal, unification unfolds `Abelian.Ext` into the derived category and is slow.
-seal Abelian.Ext in
 /-- Let I be a compatible family of ideals on points of (P¹)^m, U the locus where I is the unit
 ideal, and Q = ℤ[(P¹)^m]/ℤ[U]. Let `θ i` be classes of degree `d i`, over the points of (P¹)^m, from
 N to the locally constant ℤ/ℓ-valued functions modulo those dying where I = 0 (`I.zerosCoeff`).
@@ -987,8 +991,11 @@ lemma isFiniteLerayHirsch_topPoints_of_surjective {J : Type*} {d : J → ℕ}
   have h_move :=
     hβ _ s t.theory (I.extendToZeros t.theory t.points w)
       (pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π _)) w)
-      ((mapThenComp_comp map_homClass).trans
-        ((congrArg _ congr(comp $map_homClass _)).trans (h_ext t w)))
+      (by
+        -- (`apply`: compares `h_ext t w` with the goal once; as a term it is compared twice)
+        refine (mapThenComp_comp map_homClass).trans
+          ((congrArg _ congr(comp $map_homClass _)).trans ?_)
+        apply h_ext t w)
   refine (congrArg _ h_sum).trans (.trans (comp_assoc_of_eq (.symm ?_) _) h_move)
   -- The moved kernel at `(t.points, q')` is `lerayHirsch θ _ β` restricted along `t.points`, then
   -- pulled back by `I.atSection q'`.
