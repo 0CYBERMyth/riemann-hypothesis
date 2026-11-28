@@ -358,10 +358,13 @@ lemma exists_idele_star_eq_uniformizer :
   let b : (𝔸f E)ˣ := ∏ v ∈ 𝔠.ramifiedPlaces, locIdele v (uniformizer v)
   -- The unconjugated idele has the chosen uniformisers at the ramified places.
   have h_at (v : FinPlace E) :
-      ideleAt v b = if v ∈ 𝔠.ramifiedPlaces then uniformizer v else 1 := by
-    exact ideleAt_prod_locIdele 𝔠.ramifiedPlaces uniformizer
+      ideleAt v b = if v ∈ 𝔠.ramifiedPlaces then uniformizer v else 1 :=
+    ideleAt_prod_locIdele 𝔠.ramifiedPlaces uniformizer
+  -- Take the conjugate of the uniformiser idele `b`.
   refine ⟨star b, fun v hv ↦ ?_, funext fun i ↦ ?_, ?_⟩
-  · rw [show (star b).val = star b.val from rfl, finAdele_star_apply]
+  · -- The component of `star b` at `v` is the conjugate of the component of `b` at `star v`,
+    -- which is `1` since `star v` is outside `𝔠.ramifiedPlaces`.
+    rw [show (star b).val = star b.val from rfl, finAdele_star_apply]
     simpa [ideleAt, hv] using congrArg (fun x : (LocField (star v))ˣ ↦
       conjLoc (star_star v) x.val) (h_at (star v))
   · simpa [evalPlaces, ideleAt, ϖ, i.property] using
