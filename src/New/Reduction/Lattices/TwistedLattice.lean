@@ -55,6 +55,8 @@ open New
 
 namespace TauCeti.PrimePadicIso
 
+-- These extensions belong to this project. They use Tau Ceti’s namespace so that
+-- `ι.conj`, `ι.place` and `ι.integers` can use dot notation.
 variable (ι : PrimePadicIso)
 
 /-- The isomorphism `ῑ`, with `ῑ z = ι z̄`. -/

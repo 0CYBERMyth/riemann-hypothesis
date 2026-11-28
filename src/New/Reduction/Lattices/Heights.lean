@@ -11,7 +11,7 @@ import Lib.General.NumberTheory.PadicLimitsValuation
 import Lib.PadicComparison.Descent.TestCategory
 
 /-!
-# The height of a family over all places: products, monotonicity and the product formula
+# Height bounds for families over pairs and the product formula
 
 Heights of families of complex numbers indexed by the pairs `ι` of a prime `l` and an isomorphism
 `ℂ ≃+* ℚ̄_l`. The pairs (`TauCeti.PrimePadicIso`), the bound `TauCeti.PrimePadicIso.HeightLe y c`
@@ -62,6 +62,8 @@ lemma log_product_formula {M : ℕ} {q : ℚ} (h_num_lt : q.num.natAbs < M) (h_d
 
 variable {c : ℝ} {y : PrimePadicIso → ℂ}
 
+-- The lemmas `HeightLe.of_le` and `HeightLe.nonneg_of_one` extend Tau Ceti in this
+-- project. They use its namespace for dot notation.
 /-- If reals `e l` have sum at most `c` over every finite set of primes, and `y ι` has `l`-adic norm
 at most `exp (e l)` under `ι.iso` for every pair `ι` of a prime `l = ι.prime` and an isomorphism
 `ι.iso : ℂ ≃+* ℚ̄_l`, then the family `y` has height at most `c`. The `e l` may have any sign. -/
