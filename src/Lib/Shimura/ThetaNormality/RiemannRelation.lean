@@ -236,7 +236,7 @@ private lemma thetaProduct_mem_thetaSpace {p : K → 𝓞 E × 𝓞 E} (hp : IsR
   have h_mem (k : K) : x.intAction (p k).1 l ∈ x.latticeOver D.lagrangian :=
     h_le <| (x.nsmul_mem_latticeOver hr).mp <| by
       rw [← map_nsmul]
-      exact x.intAction_mem_periodLattice _ ((x.nsmul_mem_latticeOver hr).mpr hl)
+      exact x.intAction_mem_periodLattice (p k).1 _ ((x.nsmul_mem_latticeOver hr).mpr hl)
   simp only [Pi.pow_apply]
   rw [mul_right_comm,
     ← x.thetaShift_thetaProduct hp hμ (x.latticeOver_mono D.lagrangian_le_dualTorsion (h_le hl))
