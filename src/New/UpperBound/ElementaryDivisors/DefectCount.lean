@@ -925,7 +925,9 @@ lemma FrobeniusCycle.pieriStepMap_mem_defectCone_iff (T : FrobeniusCycle N W K) 
   rw [mem_pieriCone]
   refine forall₄_congr fun i b b' hb ↦ ?_
   rw [defectWeight_dotProduct_pieriStepMap, ite_self, sub_nonpos, rootVar]
-  cases h_even : T.isEven i <;> simp [h_even]
+  cases h_even : T.isEven i <;>
+    simp only [h_even, cast_pow, Bool.false_eq_true, ↓reduceIte, pieriStepMap_apply, Pi.one_apply,
+      Equiv.Perm.coe_one, id_eq, neg_mul, one_mul, neg_sub, tsub_le_iff_right, sub_add_cancel]
   constructor <;> intro <;> linarith
 
 /-- For a Frobenius cycle `T` with `q = T.P ^ N`, the cone `T.defectCone a 0` of Pieri's
