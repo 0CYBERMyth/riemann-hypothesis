@@ -791,16 +791,16 @@ lemma weylElem_succ : (weylElem (l + 1) p : T.G) = floorWeyl l (p l).val * weylE
         Units.val_mul, Matrix.mul_apply, hk, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
         Finset.mem_univ]
 
-/-- A Weyl element depends only on the parameters of the pairs it exchanges. -/
-lemma weylElem_eq_of_agree {q : ℕ → Aˣ} (h : ∀ a < l, p a = q a) :
-    (weylElem l p : T.G) = weylElem l q := by
-  ext i k
-  by_cases hk : floorOf k < l <;> simp [weylElem, weylOn, *]
-
 /-- The Weyl element of length `l` does not depend on the parameter `p l`. -/
 @[simp]
-lemma weylElem_update (c : Aˣ) : (weylElem l (Function.update p l c) : T.G) = weylElem l p :=
-  weylElem_eq_of_agree fun _ ha ↦ Function.update_of_ne ha.ne ..
+lemma weylElem_update (c : Aˣ) : (weylElem l (Function.update p l c) : T.G) = weylElem l p := by
+  ext i k
+  by_cases hk : floorOf k < l ∧ floorOf k < 𝔰.ϱ
+  · simp only [weylElem, weylOn, Units.isUnit, and_true, ↓inverse_star_unit, Pi.star_apply,
+      isUnit_star, star_star, inverse_invertible, invOf_units, of_apply,
+      Function.update_of_ne hk.left.ne]
+  · simp only [weylElem, weylOn, Units.isUnit, and_true, ↓inverse_star_unit, Pi.star_apply,
+      isUnit_star, star_star, inverse_invertible, invOf_units, of_apply, hk, ↓reduceIte]
 
 /-- The Weyl element of length `l` commutes with the fixer of the floors below `l`. -/
 lemma commute_weylElem (hs : s ∈ floorGroup l) : Commute (weylElem l p) s :=
@@ -844,7 +844,8 @@ lemma frameGram_eq_form_orbitPoint :
 is `c`. -/
 lemma frameGram_floorWeyl (c : Aˣ) :
     T.frameGram (floorWeyl a c : T.G).val a.castSucc a.castSucc = c := by
-  simp [frameGram, floorWeyl, mul_weylOn_apply, level, splitGram_eq_ite_oppositeIndex]
+  simp only [frameGram, floorWeyl, submatrix_apply, besselFrame_castSucc, mul_weylOn_apply]
+  simp [level, splitGram_eq_ite_oppositeIndex]
 
 /-! ### Leading minors of the products of the frame vectors -/
 
