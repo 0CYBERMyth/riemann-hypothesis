@@ -591,6 +591,7 @@ lemma DescendsOnCoset.induce [Finite Γ]
       have h_value : F (v⁻¹ * γ * v) = F γ := by simpa using hF_class γ v⁻¹
       simp [finMean_eq, h_value, Nat.card_eq_fintype_card]
     have h_card : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+    -- Leave out `sum_boole` so the count stays a sum over the conjugators `v`.
     simp [classInner, h_count, apply_ite conj, -sum_boole, sum_mul, finMean_sum, h_term,
       ← Nat.card_eq_fintype_card, field]
   calc induceClassFn π ρ h s
