@@ -131,7 +131,7 @@ lemma frequently_lt_card_residueField (c : ℕ) :
     simpa only [← mul_assoc] using exists_mul_add_one_lt_pow_sub_one ℓ (c * d)
   have : NeZero k := ⟨hk_pos.ne'⟩
   obtain ⟨ζ, hζ, h_norm⟩ :=
-    exists_isPrimitiveRoot_with_norm_eq_one (ℓ := ℓ) (ℓ ^ k - 1)
+    exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) (ℓ ^ k - 1)
   have hζ_int : IsIntegral ℚ_[ℓ] ζ := Algebra.IsIntegral.isIntegral ζ
   have : IsCyclotomicExtension {ℓ ^ k - 1} ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ :=
     hζ.intermediateField_adjoin_isCyclotomicExtension ℚ_[ℓ]
