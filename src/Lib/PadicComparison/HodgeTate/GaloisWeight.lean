@@ -99,8 +99,9 @@ lemma thickeningOver.mulMu_twist [EmbeddedInQpBar p k] (g : Gp p) (c : PadicTest
     exact (congrArg _ (pow_one _)).trans (tiltMap_comp ..).symm
   have h_mu : mu = g • ((cyclotomicGp g⁻¹).val • mu + mu ^ 2 * a) :=
     inv_smul_eq_iff.mp (eq_add_of_sub_eq' ha)
-  have h_sq : algebraMap Ainf c'.Thickening mu ^ 2 = 0 :=
-    c'.ker_thickeningProj_sq.le (Ideal.pow_mem_pow c'.thetaGeneric_mu 2)
+  have h_sq : algebraMap Ainf c'.Thickening mu ^ 2 = 0 := by
+    simpa only [pow_two] using
+      c'.mul_eq_zero_of_mem_ker_thickeningProj c'.thetaGeneric_mu c'.thetaGeneric_mu
   rw [mulMu_thickeningProj, h_mu, h_tw]
   -- Lift the scalar to the thickening and move it out of `mulMu`.
   let χ := (cyclotomicGp g⁻¹).val
