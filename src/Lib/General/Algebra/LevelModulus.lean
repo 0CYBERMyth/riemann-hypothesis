@@ -327,8 +327,8 @@ open Polynomial Finset Ideal Quotient PiTensorProduct
 
 /-- A unit in a finite commutative algebra satisfies a polynomial relation with constant
 coefficient `1`: reverse a monic relation for its inverse. -/
-lemma New.exists_annihilating_polynomial_of_isUnit {K B : Type*} [CommRing K] [CommRing B] [Algebra K B]
-    [Module.Finite K B] (y : B) (hy : IsUnit y) :
+lemma New.exists_annihilating_polynomial_of_isUnit {K B : Type*} [CommRing K] [CommRing B]
+    [Algebra K B] [Module.Finite K B] (y : B) (hy : IsUnit y) :
     ∃ p : K[X], p.coeff 0 = 1 ∧ aeval y p = 0 := by
   obtain ⟨u, rfl⟩ := hy
   obtain ⟨p, hp, hzero⟩ := Algebra.IsIntegral.isIntegral (R := K) (↑u⁻¹ : B)
@@ -338,7 +338,8 @@ lemma New.exists_annihilating_polynomial_of_isUnit {K B : Type*} [CommRing K] [C
     (Polynomial.eval₂_reverse_eq_zero_iff (algebraMap K B) (↑u⁻¹ : B) p).2 hzero
 
 /-- Let `K` be a commutative ring, let `S`, `T` lie in a `K`-algebra `Z`, and let `α i`, `a i`
-be scalars with each `a i` invertible. If `∏ (T - a i) = 0`, and `∏ (S T ^ k - α i * a i ^ k) = 0` for all `k > 0`, then `∏ (S - α i) = 0`. -/
+be scalars with each `a i` invertible. If `∏ (T - a i) = 0`, and
+`∏ (S T ^ k - α i * a i ^ k) = 0` for all `k > 0`, then `∏ (S - α i) = 0`. -/
 lemma New.GaloisRep.aeval_prod_eq_zero_of_mul_pow {K Z : Type*} {n : ℕ} [CommRing K] [Ring Z]
     [Algebra K Z] {α a : Fin n → K} (S T : Z) (hT : aeval T (∏ i : Fin n, (X - C (a i))) = 0)
     (ha : ∀ i : Fin n, IsUnit (a i))
@@ -391,7 +392,8 @@ lemma New.GaloisRep.aeval_prod_eq_zero_of_mul_pow {K Z : Type*} {n : ℕ} [CommR
 
 /-- Let `g : K →+* A` be a ring map from a commutative ring `K`, let `S`, `T` in `A` commute
 with the image of `g`, and let `α i`, `a i` in `K` with each `a i` invertible. If
-`∏ (T - g (a i)) = 0`, and `∏ (S T ^ k - g (α i * a i ^ k)) = 0` for all `k > 0`, then `∏ (S - g (α i)) = 0`. -/
+`∏ (T - g (a i)) = 0`, and `∏ (S T ^ k - g (α i * a i ^ k)) = 0` for all `k > 0`, then
+`∏ (S - g (α i)) = 0`. -/
 lemma New.GaloisRep.eval₂_prod_eq_zero_of_mul_pow {K A : Type*} {n : ℕ} [CommRing K] [Ring A]
     {g : K →+* A} {α a : Fin n → K} {S T : A} (hS_comm : ∀ c : K, Commute (g c) S)
     (hT_comm : ∀ c : K, Commute (g c) T) (hT : (∏ i : Fin n, (X - C (a i))).eval₂ g T = 0)
