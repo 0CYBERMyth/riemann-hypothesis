@@ -76,13 +76,8 @@ lemma exists_unitary_mulVec_eq [DecidableEq κ]
     ∃ u : U (1 : Matrix κ κ ℂ), (u : Matrix κ κ ℂ) *ᵥ ω = v := by
   obtain rfl | hω := eq_or_ne ω 0
   · exact ⟨1, by simpa [eq_comm (b := v)] using h_norm.symm⟩
-  -- Witt's theorem for the one-column matrices of `ω` and `v`
   have hv : v ≠ 0 := fun hv ↦ hω (by simpa [hv] using h_norm)
-  obtain ⟨u, hu⟩ : ∃ u : U (1 : Matrix κ κ ℂ),
-      (u : Matrix κ κ ℂ) * replicateCol Unit ω = replicateCol Unit v :=
-    witt ⟨I, by simp⟩ conjTranspose_one isUnit_one (.of_ne_zero hω) (.of_ne_zero hv)
-      (by simpa [← ext_iff, Matrix.mul_apply, dotProduct] using h_norm)
-  exact ⟨u, by rwa [← replicateCol_mulVec, replicateCol_inj] at hu⟩
+  exact witt_vec ⟨I, by simp⟩ conjTranspose_one isUnit_one hω hv (by simpa using h_norm)
 
 /-- For nonempty `κ` with `k` elements, the set `|ω|² < a` in `ℂ ^ κ` is the ball of radius `√a`, of
 volume `(√a) ^ (2 k) π ^ k / k!`. -/
