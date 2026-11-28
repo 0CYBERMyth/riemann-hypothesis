@@ -51,11 +51,8 @@ lemma New.integral_comp_quotientMk {G E : Type*} [Group G] [TopologicalSpace G]
     (f : G ⧸ J → E) : ∫ y : G, f y ∂μ = μ.real J • ∑' q : G ⧸ J, f q := by
   -- The image of `μ` on the countable discrete quotient is `μ J` times the counting measure.
   have : DiscreteTopology (G ⧸ J) := QuotientGroup.discreteTopology hJ
-  have : TopologicalSpace.SeparableSpace (G ⧸ J) := by
-    have h := ((TopologicalSpace.isSeparable_univ_iff (α := G)).2 inferInstance).image
-      (QuotientGroup.continuous_mk (N := J))
-    rw [Set.image_univ, (QuotientGroup.mk_surjective (s := J)).range_eq] at h
-    exact TopologicalSpace.isSeparable_univ_iff.1 h
+  have : TopologicalSpace.SeparableSpace (G ⧸ J) :=
+    (QuotientGroup.isQuotientMap_mk J).separableSpace
   have : Countable (G ⧸ J) := TopologicalSpace.separableSpace_iff_countable.1 inferInstance
   let : MeasurableSpace (G ⧸ J) := ⊤
   have h_meas : Measurable (QuotientGroup.mk : G → G ⧸ J) := fun s _ ↦
@@ -165,11 +162,8 @@ lemma PlaceData.mem_unitaryLevel_one_of_inv_mul_mul_inv_mem {s a b : T.G}
 
 omit [IsHermitianUnit T.splitGram] in
 /-- For a unit `g` let `K(g)` be the subgroup of points integral over `P.integers` and congruent to
-`1` modulo `g`, and let `𝖴 = T.besselU` be the Bessel unipotent group. The finite Bessel function
-`extendedBesselChar g` is zero off `𝖴 K(g)`; at a point of `𝖴 K(g)`, written as `u k` with a chosen
-`u` in `𝖴`, its value is `ψ(σ(u) / g)`, where `ψ = P.ψ` is the additive character of the place and
-`σ(u)` is the sum of the entries of `u` at the simple roots. It takes the same value at two points
-of a coset `y K(g)`. -/
+`1` modulo `g`. The finite Bessel function `extendedBesselChar g` is constant on the cosets
+`y K(g)`: if `y⁻¹ z` lies in `K(g)`, it takes the same value at `z` as at `y`. -/
 lemma IntegralPlace.extendedBesselChar_eq_of_inv_mul_mem {g : Aˣ} {y z : T.G}
     (hyz : y⁻¹ * z ∈ unitaryLevel P.integers g T.splitGram) :
       extendedBesselChar g z = extendedBesselChar g y := by
