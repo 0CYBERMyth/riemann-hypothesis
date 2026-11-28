@@ -722,7 +722,8 @@ lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta (μ : InfinitePlace E →
     h_exchange Φ Ψ h_locally_const h_matched g
   -- On the zero space the theta kernel only reads `Φ 0`, which is `1`.
   have h_value : Φ 0 = 1 := stdColDatum_one_one 𝔠
-  simpa [thetaIntegral, pairTheta_target_zero, Z, h_value] using h_identity
+  simpa [thetaIntegral, pairTheta_of_isEmpty, Subsingleton.eq_one (α := G E (1 : Empty → ℤˣ)), Z,
+    h_value] using h_identity
 
 /-- The exchange identity used twice. Let `J` be positive definite of rank `2 k`, let `Y = H ⊕ X`,
 with `H` a hyperbolic plane, split adaptedly over `J` with `1 + q` planes, where `q` is the number
