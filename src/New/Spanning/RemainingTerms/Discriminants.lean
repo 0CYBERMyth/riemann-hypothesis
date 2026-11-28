@@ -128,27 +128,6 @@ lemma _root_.New.IsValuationPair.exists_square_colLattice_eq (hR : IsValuationPa
   · rw [← hY]
     exact colLattice_mul_le D fun i j ↦ hV_inv_int (.inl i) (.inr j)
 
-/-- If `R` is a valuation pair, that is, any `a`, `b` in `A` are `R`-multiples of `(1 - e) a + e b`
-for some idempotent `e` of `R`, then every finitely generated ideal of `R` is principal. -/
-lemma _root_.New.IsValuationPair.isBezout (hR : IsValuationPair R) : IsBezout R := by
-  refine IsBezout.iff_span_pair_isPrincipal.2 fun a b ↦ ?_
-  -- `a` and `b` are multiples of `a - e * (a - b)`, which lies in the ideal they generate
-  obtain ⟨e, -, h_le⟩ : ∃ e : R, e.val * e = e ∧
-      R ∙ a.val ⊔ R ∙ b.val ≤ R ∙ (a.val - e * (a.val - b.val)) :=
-    hR a b
-  have h_mem (c : R) (hc : c.val ∈ R ∙ (a - e * (a - b) : A)) : c ∈ R ∙ (a - e * (a - b)) := by
-    simpa [Submodule.mem_span_singleton, Subtype.ext_iff, Subring.smul_def] using hc
-  have ha' : a ∈ R ∙ (a - e * (a - b)) :=
-    h_mem a (h_le (Submodule.mem_sup_left (Submodule.mem_span_singleton_self _)))
-  have hb' : b ∈ R ∙ (a - e * (a - b)) :=
-    h_mem b (h_le (Submodule.mem_sup_right (Submodule.mem_span_singleton_self _)))
-  have ha : a ∈ Ideal.span {a, b} := Ideal.subset_span (by simp)
-  have hb : b ∈ Ideal.span {a, b} := Ideal.subset_span (by simp)
-  have h_gen : a - e * (a - b) ∈ Ideal.span {a, b} :=
-    sub_mem ha (Ideal.mul_mem_left _ e (sub_mem ha hb))
-  exact ⟨a - e * (a - b), le_antisymm (Ideal.span_le.2 (Set.pair_subset ha' hb'))
-    ((Submodule.span_singleton_le_iff_mem _ _).2 h_gen)⟩
-
 end Columns
 
 variable {E κ P : Type} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E] [Fintype κ]

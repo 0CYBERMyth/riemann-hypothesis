@@ -2,6 +2,7 @@ module
 
 import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
 import TauCeti.NumberTheory.NumberField.Units.SUnit.Basic
+import TauCeti.RingTheory.ClassGroup.Basic
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.NormLeOne
 import Mathlib.NumberTheory.NumberField.House
@@ -51,13 +52,9 @@ open NumberField in
 /-- For every ideal `I` of the ring of integers of a number field, some power `I ^ n` with
 `n ≠ 0` is principal. -/
 lemma New.exists_ideal_pow_eq_span_singleton {F : Type*} [Field F] [NumberField F]
-    (I : Ideal (𝓞 F)) : ∃ n ≠ (0 : ℕ), ∃ y : 𝓞 F, I ^ n = Ideal.span {y} := by
-  rcases eq_or_ne I 0 with rfl | hI
-  · exact ⟨1, one_ne_zero, 0, by simp⟩
-  -- the class of `I` has trivial `n`-th power, where `n` is the class number
-  let J : nonZeroDivisors (Ideal (𝓞 F)) := ⟨I, mem_nonZeroDivisors_of_ne_zero hI⟩
-  have h_one : ClassGroup.mk0 (J ^ classNumber F) = 1 := by simp [classNumber]
-  exact ⟨_, classNumber_ne_zero F, ((ClassGroup.mk0_eq_one_iff _).mp h_one).principal⟩
+    (I : Ideal (𝓞 F)) : ∃ n ≠ (0 : ℕ), ∃ y : 𝓞 F, I ^ n = Ideal.span {y} :=
+  ⟨Nat.card (ClassGroup (𝓞 F)), Nat.card_pos.ne',
+    I.isPrincipal_pow_natCard_classGroup.principal⟩
 
 /-! ## Generators of ideal powers large at every complex embedding -/
 

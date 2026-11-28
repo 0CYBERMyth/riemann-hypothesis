@@ -216,6 +216,64 @@ lemma thetaShift_periodPoint_thetaProduct {y : D.Index → E}
   simpa [intAction, smul_comm (cmEmbedding (p k).1.val), add_comm, bicharacter] using
     x.thetaShift_thetaCoord h_class (μ k)
 
+/-- For a Riemann tuple `p` (`hp`) with `∑ k, star (p k).1 • μ k = t` (`hμ`), the theta product
+`x.thetaProduct p μ w` belongs to the theta space of degree `D.paddedNorm` for the lattice
+`x.latticeOver D.rTorsion`, with multiplier `x.multiplier ^ D.paddedNorm` twisted by the Riemann
+phase of `x.torsionLift t`. -/
+private lemma thetaProduct_mem_thetaSpace {p : K → 𝓞 E × 𝓞 E} (hp : IsRiemannTuple p D)
+    (hμ : ∑ k : K, star (p k).1 • μ k = t) :
+    x.thetaProduct p μ w ∈
+      (D.paddedNorm • x.automorphyForm).thetaSpace (L := x.latticeOver D.rTorsion) fun l ↦
+        (x.multiplier ^ D.paddedNorm) l * x.automorphyForm.riemannPhase l (x.torsionLift t) := by
+  have hr : D.paddedNorm ≠ 0 := x.hasGoodReduction_one.one_lt.ne_bot
+  have h_le : x.latticeOver D.rTorsion ≤ x.latticeOver D.lagrangian :=
+    x.latticeOver_mono D.torsion_mem_lagrangian
+  have h_diff (s : D.dualTorsion) : Differentiable ℂ (x.thetaCoord s) :=
+    (x.thetaCoord_mem_thetaSpace s).1
+  refine ⟨by fun_prop [thetaProduct], fun l hl z ↦ ?_⟩
+  -- Each factor is a theta function for `x.latticeOver D.lagrangian`, which contains the
+  -- multiples of `l`.
+  have h_mem (k : K) : x.intAction (p k).1 l ∈ x.latticeOver D.lagrangian :=
+    h_le <| (x.nsmul_mem_latticeOver hr).mp <| by
+      rw [← map_nsmul]
+      exact x.intAction_mem_periodLattice (p k).1 _ ((x.nsmul_mem_latticeOver hr).mpr hl)
+  simp only [Pi.pow_apply]
+  rw [mul_right_comm,
+    ← x.thetaShift_thetaProduct hp hμ (x.latticeOver_mono D.lagrangian_le_dualTorsion (h_le hl))
+      fun k ↦
+    thetaShift_of_mem (x.thetaCoord_mem_thetaSpace_lagrangian _) (h_mem k)]
+  simp [field, thetaShift_apply, exp_add, exp_neg]
+
+/-- Multiplying the `-x.torsionLift s` and `x.torsionLift s` twisted translates of two Riemann
+theta products with the same weighted index sum `t` cancels the canonical multiplier and phase
+factors, leaving the product with `μ k` shifted by `-(p k).1 • s` and `μ' k` by `(q k).1 • s`. -/
+private lemma thetaShift_neg_mul_thetaShift_thetaProduct {p : K → 𝓞 E × 𝓞 E}
+    (hp : IsRiemannTuple p D) (ht : ∑ k : K, star (p k).1 • μ k = t) {q : K → 𝓞 E × 𝓞 E}
+    (hq : IsRiemannTuple q D) (ht' : ∑ k : K, star (q k).1 • μ' k = t) (s : D.dualTorsion)
+    (z₀ z : V) :
+    (D.paddedNorm • x.automorphyForm).thetaShift (-x.torsionLift s) (x.thetaProduct p μ w) z₀ *
+        (D.paddedNorm • x.automorphyForm).thetaShift (x.torsionLift s) (x.thetaProduct q μ' w) z =
+      x.thetaProduct p (μ - (fun c : 𝓞 E × 𝓞 E ↦ c.1 • s) ∘ p) w z₀ *
+        x.thetaProduct q (μ' + (fun c : 𝓞 E × 𝓞 E ↦ c.1 • s) ∘ q) w z := by
+  -- The factors for `-s` and `s` cancel: the multiplier at the lift of `s`, written as an
+  -- exponential, has `2 r`-th power `1` (`PeriodMap.riemannPhase_rescaledBeta_eq`).
+  have h_multiplier_sq :
+      (cexp (Real.pi * I *
+        (x.automorphyForm.riemannForm (x.intAction D.rescaledBeta
+          (x.realEquiv (toRealVectors (ratLift g s))))
+          (x.realEquiv (toRealVectors (ratLift g s))) : ℂ)) ^ D.paddedNorm) ^ 2 = 1 := by
+    simpa [two_mul, add_mul, sq, torsionLift, periodPoint, canonicalMultiplier, exp_add, mul_pow]
+      using congrArg (fun c : ℂ ↦ c ^ D.paddedNorm)
+        (x.riemannPhase_rescaledBeta_eq (x.torsionLift_mem_latticeOver s)
+          (x.torsionLift_mem_latticeOver s) rfl)
+  have h_neg : -x.torsionLift s = x.periodPoint (-ratLift g s) := by simp [torsionLift, periodPoint]
+  have h_neg_s : (⟨-s.val, neg_mem s.property⟩ : D.dualTorsion) = -s := rfl
+  -- Translation by `∓` the lift of `s` shifts the indices (`thetaShift_periodPoint_thetaProduct`).
+  rw [h_neg, torsionLift, x.thetaShift_periodPoint_thetaProduct (y := -ratLift g s) (by simp) hp,
+    x.thetaShift_periodPoint_thetaProduct (y := ratLift g s) (by simp) hq]
+  simp [ht, ht', field, sub_eq_add_neg, ← smul_neg, periodPoint, canonicalMultiplier, exp_neg,
+    thetaProduct, h_neg_s, h_multiplier_sq]
+
 /-- Riemann's theta relation in one variable. Here x is a theta torus on V for the PEL datum `D`.
 T = `D.dualTorsion` is the finite group of classes pairing trivially with all integral vectors, r =
 `D.paddedNorm` ≥ 3, and T[r] = `D.rTorsion` is the r-torsion of T. For a tuple p = (a, b) with
@@ -248,24 +306,6 @@ lemma riemann_relation {p : K → 𝓞 E × 𝓞 E} (hp : IsRiemannTuple p D)
     simpa using hu _ ((x.nsmul_mem_latticeOver hr).mpr hl)
   have h_discrete : DiscreteTopology (x.latticeOver D.rTorsion) :=
     x.discreteTopology_latticeOver_lagrangian.of_subset h_le
-  have h_theta {p : K → 𝓞 E × 𝓞 E} {μ : K → D.dualTorsion} (hp : IsRiemannTuple p D)
-      (hμ : ∑ k, star (p k).1 • μ k = t) :
-      x.thetaProduct p μ w ∈
-        (D.paddedNorm • x.automorphyForm).thetaSpace (L := x.latticeOver D.rTorsion) fun l ↦
-          (x.multiplier ^ D.paddedNorm) l * x.automorphyForm.riemannPhase l (x.torsionLift t) := by
-    have h_diff (s : D.dualTorsion) : Differentiable ℂ (x.thetaCoord s) :=
-      (x.thetaCoord_mem_thetaSpace s).1
-    refine ⟨by fun_prop [thetaProduct], fun l hl z ↦ ?_⟩
-    -- Each factor is a theta function for `x.latticeOver D.lagrangian`, which contains the
-    -- multiples of `l`.
-    have h_mem (k : K) : x.intAction (p k).1 l ∈ x.latticeOver D.lagrangian := h_le <| by
-      grind [=_ nsmul_mem_latticeOver, PEL.rTorsion, intAction_mem_periodLattice, =_ map_nsmul]
-    simp only [Pi.pow_apply]
-    rw [mul_right_comm,
-      ← x.thetaShift_thetaProduct hp hμ (x.latticeOver_mono D.lagrangian_le_dualTorsion (h_le hl))
-        fun k ↦
-      thetaShift_of_mem (x.thetaCoord_mem_thetaSpace_lagrangian _) (h_mem k)]
-    simp [field, thetaShift_apply, exp_add, exp_neg]
   let pt (s : D.dualTorsion) : (D.paddedNorm • x.automorphyForm).dualLattice
       (L := x.latticeOver D.rTorsion) :=
     ⟨x.torsionLift s, h_dual.ge (x.torsionLift_mem_latticeOver s)⟩
@@ -292,28 +332,10 @@ lemma riemann_relation {p : K → 𝓞 E × 𝓞 E} (hp : IsRiemannTuple p D)
         Fintype.card D.dualTorsion * x.thetaProduct q μ' w 0 * x.thetaProduct p μ w z := by
     rw [← x.relIndex_latticeOver, ← h_dual]
     exact h_datum.sum_shift_mul_shift (hp := x.isPosRiemann.nsmul hr) D.dualTorsion pt h_perm
-      ⟨_, h_theta hq ht'⟩ ⟨_, h_theta hp ht⟩ 0 z
+      ⟨_, x.thetaProduct_mem_thetaSpace hq ht'⟩ ⟨_, x.thetaProduct_mem_thetaSpace hp ht⟩ 0 z
   rw [← h_appell]
-  dsimp only [pt]
   congr with s
-  -- The factors for `-s` and `s` cancel: the multiplier at the lift of `s`, written as an
-  -- exponential, has `2 r`-th power `1` (`PeriodMap.riemannPhase_rescaledBeta_eq`).
-  have h_multiplier_sq :
-      (cexp (Real.pi * I *
-        (x.automorphyForm.riemannForm (x.intAction D.rescaledBeta
-          (x.realEquiv (toRealVectors (ratLift g s))))
-          (x.realEquiv (toRealVectors (ratLift g s))) : ℂ)) ^ D.paddedNorm) ^ 2 = 1 := by
-    simpa [two_mul, add_mul, sq, torsionLift, periodPoint, canonicalMultiplier, exp_add, mul_pow]
-      using congrArg (fun c : ℂ ↦ c ^ D.paddedNorm)
-        (x.riemannPhase_rescaledBeta_eq (x.torsionLift_mem_latticeOver s)
-          (x.torsionLift_mem_latticeOver s) rfl)
-  have h_neg : -x.torsionLift s = x.periodPoint (-ratLift g s) := by simp [torsionLift, periodPoint]
-  have h_neg_s : (⟨-s.val, neg_mem s.property⟩ : D.dualTorsion) = -s := rfl
-  -- Translation by `∓` the lift of `s` shifts the indices (`thetaShift_periodPoint_thetaProduct`).
-  rw [h_neg, torsionLift, x.thetaShift_periodPoint_thetaProduct (y := -ratLift g s) (by simp) hp,
-    x.thetaShift_periodPoint_thetaProduct (y := ratLift g s) (by simp) hq]
-  simp [ht, ht', field, sub_eq_add_neg, ← smul_neg, periodPoint, canonicalMultiplier, exp_neg,
-    thetaProduct, h_neg_s, h_multiplier_sq]
+  exact x.thetaShift_neg_mul_thetaShift_thetaProduct hp ht hq ht' s 0 z
 
 /-- Let `θ_o(0)` have the largest valuation among the theta constants `θ_t(0)` (`ho`), and let that
 valuation be at most those of `θ_{s-u}(0)` and `θ_{-u}(0)` (`h_best`). Then each of `θ_u(0)`,

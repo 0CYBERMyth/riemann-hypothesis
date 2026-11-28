@@ -190,18 +190,20 @@ lemma New.Variety.finrank_cotangent_le {d : ℕ} {X : Scheme} {R B : CommRingCat
     simpa [τ, τ₀, ← map_comp_assoc, -Spec.map_comp, ← ofHom_comp, specMap_comp_mono_eq_iff,
       TrivSqZeroExt.ext_iff, algebraMap_eq_inl] using hl
 
-/-- A ring map `θ` from a formally unramified `A`-algebra to `K ⊕ K` (square zero) whose
-infinitesimal part vanishes on `A` has zero infinitesimal part. -/
-lemma New.Variety.inl_fst_eq_of_formallyUnramified {A B K : Type*} [CommRing A] [CommRing B]
-    [CommRing K] [Algebra A B] [FormallyUnramified A B] (θ : B →+* TrivSqZeroExt K K)
-    (hθ : ∀ a : A, (θ (algebraMap A B a)).snd = 0) (x : B) :
-    TrivSqZeroExt.inl (θ x).fst = θ x := by
+/-- A map from a formally unramified `A`-algebra to a trivial square-zero extension `K ⊕ M`
+is the constant lift of its projection to `K` if its infinitesimal component vanishes on `A`. -/
+lemma New.Variety.eq_inl_comp_fst_of_formallyUnramified {A B K M : Type*} [CommRing A]
+    [CommRing B] [CommRing K] [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M]
+    [Algebra A B]
+    [FormallyUnramified A B] (θ : B →+* TrivSqZeroExt K M)
+    (hθ : ∀ a : A, (θ (algebraMap A B a)).snd = 0) :
+    θ = (TrivSqZeroExt.inlHom K M).comp ((TrivSqZeroExt.fstHom K K M).toRingHom.comp θ) := by
   algebraize [θ.comp (algebraMap A B)]
-  let θ₀ : B →ₐ[A] TrivSqZeroExt K K := ⟨(inlHom K K).comp ((fstHom K K K).toRingHom.comp θ),
+  let θ₀ : B →ₐ[A] TrivSqZeroExt K M := ⟨(inlHom K M).comp ((fstHom K K M).toRingHom.comp θ),
     fun a ↦ TrivSqZeroExt.ext rfl (hθ a).symm⟩
   have θ_eq : θ₀ = ⟨θ, fun _ ↦ rfl⟩ :=
-    FormallyUnramified.ext' _ ⟨2, kerIdeal_sq K K⟩ _ _ (fun y ↦ by simp [θ₀])
-  exact DFunLike.congr_fun θ_eq x
+    FormallyUnramified.ext' _ ⟨2, kerIdeal_sq K M⟩ _ _ (fun y ↦ by simp [θ₀])
+  exact congrArg AlgHom.toRingHom θ_eq.symm
 
 /-- Let `φ` be a holomorphic immersion at `b`, let `W` be an affine open and `f` a function on it
 such that `Γ(X, W)[1/f]` is formally unramified over `A`, and let `φ b` land in the locus where `f`
@@ -233,7 +235,7 @@ lemma New.Variety.eq_zero_of_fderiv_ofSection_eq_zero {A : Type*} [CommRing A] {
       simp
     simp [IsScalarTower.algebraMap_apply A Γ(X, W) (Away f), jet, hA]
   have θ_eq : θ = ofHom ((inlHom ℂ ℂ).comp ((fstHom ℂ ℂ ℂ).toRingHom.comp θ.hom)) :=
-    hom_ext (RingHom.ext fun x ↦ (inl_fst_eq_of_formallyUnramified θ.hom θ_snd x).symm)
+    hom_ext (eq_inl_comp_fst_of_formallyUnramified θ.hom θ_snd)
   rw [← hτ.fst_comp]
   conv_lhs => rw [θ_eq]
   simp [specMap, Spec.map_comp]
@@ -361,6 +363,29 @@ lemma New.Variety.exists_smooth_open_of_standardSmooth_away {d : ℕ} {X : Schem
   · rw [← Scheme.Hom.isoOpensRange_inv_comp, Category.assoc]
     exact comp_of_isOpenImmersion _ _ _ c_smooth
 
+/-- If `B` is a finite-type `R`-algebra and the cotangent space `k ⊗[B] Ω[B⁄R]` at a `k`-point has
+dimension at most `d`, then `d` elements `z : Fin d → B` make `B[1/f]` a quotient of a standard
+étale algebra over `R[X₁, …, X_d]` for some `f : B` nonvanishing in `k`. -/
+private lemma New.Variety.exists_standardEtale_away_of_finrank_cotangent_le {d : ℕ}
+    {R B k : Type} [CommRing R] [CommRing B] [Field k] [Algebra R B] [Algebra B k]
+    [Algebra.FiniteType R B] (h_cot : Module.finrank k (k ⊗[B] Ω[B⁄R]) ≤ d) :
+    ∃ (z : Fin d → B) (f : B), algebraMap B k f ≠ 0 ∧
+      letI : Algebra (MvPolynomial (Fin d) R) B := (aeval z).toRingHom.toAlgebra
+      ∃ (C : StandardEtalePair (MvPolynomial (Fin d) R))
+        (π : C.Ring →ₐ[MvPolynomial (Fin d) R] Away f), Function.Surjective π := by
+  obtain ⟨z, z_span⟩ : ∃ z : Fin d → B, Submodule.span k
+      (Set.range fun i : Fin d ↦ TensorProduct.mk B k Ω[B⁄R] 1 (D R B (z i))) = ⊤ :=
+    exists_span_differentials h_cot
+  let A : Type := MvPolynomial (Fin d) R
+  let q : A →ₐ[R] B := aeval z
+  algebraize [q.toRingHom]
+  have : FiniteType A B := .of_restrictScalars_finiteType R A B
+  have unram : IsUnramifiedAt A (PrimeSpectrum.comap (algebraMap B k) ⊥).asIdeal :=
+    isUnramifiedAt_of_span_differentials (R := R) MvPolynomial.X
+      (by simpa [A, q, algebraMap_toAlgebra] using z_span)
+  obtain ⟨f, hf, C, π, hπ⟩ := unram.exists_hasStandardEtaleSurjectionOn
+  exact ⟨z, f, hf, C, π, hπ⟩
+
 /-- Let `s : X ⟶ Spec R` be locally of finite type, `R` a normal domain, `φ` a family of complex
 points of `X` and `arc` a point with values in a valuation subring `V` of `ℂ`. Assume:
 (a) `arc` extends `φ w₀`;
@@ -413,19 +438,11 @@ lemma New.Variety.exists_landsIn_smoothOfRelativeDimension {d : ℕ} {X : Scheme
     hρ.symm (by simpa only [reassoc_of% t_eq, t_eq, Category.assoc] using h_tangent)
   -- So `B` is unramified there over `A = R[X₁, …, X_d]`, `X i ↦ z i`, and some `B[1/f]` through
   -- which the arc factors is a quotient of a standard étale `A`-algebra.
-  obtain ⟨z, z_span⟩ : ∃ z : Fin d → B, Submodule.span k
-      (Set.range fun i : Fin d ↦ TensorProduct.mk B k Ω[B⁄R] 1 (D R B (z i))) = ⊤ :=
-    exists_span_differentials cotangent_le
+  obtain ⟨z, f, f_ne_zero, C, π, π_surj⟩ :=
+    exists_standardEtale_away_of_finrank_cotangent_le cotangent_le
   let A : Type := MvPolynomial (Fin d) R
   let q : MvPolynomial (Fin d) R →ₐ[R] B := aeval z
   algebraize [q.toRingHom]
-  have : FiniteType A B := .of_restrictScalars_finiteType R A B
-  have unram : IsUnramifiedAt A (PrimeSpectrum.comap (algebraMap B k) ⊥).asIdeal :=
-    isUnramifiedAt_of_span_differentials (R := R) MvPolynomial.X
-      (by simpa [A, q, algebraMap_toAlgebra] using z_span)
-  obtain ⟨f, f_ne_zero, C, π, π_surj⟩ : ∃ f : B, algebraMap B k f ≠ 0 ∧
-      ∃ (C : StandardEtalePair A) (π : C.Ring →ₐ[A] Away f), Function.Surjective π :=
-    unram.exists_hasStandardEtaleSurjectionOn
   obtain ⟨β, rfl⟩ : ∃ β : of (Away f) ⟶ of V, ofHom (algebraMap B (Away f)) ≫ β = α := by
     -- `f` is nonzero at the closed point and `ϑ` is local, so `α f` is a unit of `V`
     have αf_unit : IsUnit (α.hom f) := .of_map ϑ (α.hom f) (.mk0 _ f_ne_zero)
