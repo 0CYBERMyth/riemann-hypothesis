@@ -25,8 +25,6 @@ The characters modulo `M ^ k` with trivial square come from the fixed modulus `M
 zero-free region gives a disc about `1` without zeros, uniformly in `k`. Newman's contour argument
 on its boundary yields the prime.
 
-Independently, the first section proves `n ≤ φ n * (2 * log n + 1)` (`New.le_totient_mul_log`).
-
 Notions from other files:
 * `entireL χ` is `L(s, χ)`, times `s - 1` if `χ` is principal;
 * `regularL χ` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal.
@@ -40,47 +38,6 @@ Number Theory I, 2007, Cor. 11.19.
 -/
 
 @[expose] public section
-
-/-! ## A lower bound for Euler's totient -/
-
-section TotientBound
-
-open Finset Real Nat Prime
-
-/-- If every element of a finite set `S` of natural numbers exceeds `a`, then
-`∏ p ∈ S, (1 - p⁻¹) ≥ a / (a + #S)`. -/
-lemma New.div_add_card_le_prod_one_sub_inv (S : Finset ℕ) (a : ℕ) (ha : ∀ p ∈ S, a < p) :
-    (a : ℚ) / (a + #S) ≤ ∏ p ∈ S, (1 - (p : ℚ)⁻¹) := by
-  -- Remove the least element `b` of `S` and apply induction.
-  induction S using Finset.induction_on_min generalizing a with
-  | empty => simp [div_self_le_one]
-  | insert b S b_min ih =>
-    have hab : (a : ℚ) + 1 ≤ b := mod_cast ha b (mem_insert_self b S)
-    rw [prod_insert fun h ↦ (b_min b h).false, card_insert_of_notMem fun h ↦ (b_min b h).false]
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left (ih b b_min) (sub_nonneg.2 (cast_inv_le_one b)))
-    rw [Nat.cast_succ, ← mul_div_assoc, div_le_div_iff₀ (by positivity) (by linarith)]
-    nlinarith [mul_inv_cancel₀ (a := (b : ℚ)) (by linarith)]
-
-/-- Every positive integer satisfies `n ≤ φ n * (2 * log n + 1)`. -/
-lemma New.le_totient_mul_log {n : ℕ} (hn : 0 < n) : n ≤ φ n * (2 * Real.log n + 1) := by
-  -- If `n` has `j` distinct prime factors, then `2 ^ j ≤ n`, so `j ≤ 2 * log n`, and
-  -- `φ n / n = ∏ (1 - p⁻¹) ≥ 1 / (1 + j)`.
-  set j : ℕ := #n.primeFactors
-  have two_pow_le : 2 ^ j ≤ n :=
-    (pow_card_le_prod _ _ 2 fun _ hp ↦ (prime_of_mem_primeFactors hp).two_le).trans
-      (le_of_dvd hn n.prod_primeFactors_dvd)
-  have card_le : j * Real.log 2 ≤ Real.log n := by grw [← two_pow_le]; simp
-  have totient_ge : (n : ℝ) ≤ φ n * (1 + j) := by
-    have h_prod : ((1 : ℕ) : ℚ) / ((1 : ℕ) + j) ≤ ∏ p ∈ n.primeFactors, (1 - (p : ℚ)⁻¹) :=
-      div_add_card_le_prod_one_sub_inv _ 1 fun _ hp ↦ (prime_of_mem_primeFactors hp).one_lt
-    suffices h_rat : (n : ℚ) ≤ φ n * (1 + j) from mod_cast h_rat
-    rw [totient_eq_mul_prod_factors, mul_assoc]
-    exact le_mul_of_one_le_right (by positivity)
-      ((div_le_iff₀ (by positivity)).1 (mod_cast h_prod))
-  refine totient_ge.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-  nlinarith [log_two_gt_d9]
-
-end TotientBound
 
 /-!
 ## Primes congruent to 1 mod M^k in a logarithmic window via Newman's method
