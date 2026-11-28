@@ -3,8 +3,6 @@ module
 import TauCeti.LinearAlgebra.Matrix.Determinant.GaussSum
 
 import Mathlib.NumberTheory.MulChar.Lemmas
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.SimpleRing.Principal
 import TauCeti.Algebra.Group.AddChar.Basic
 public import Lib.Speed
 

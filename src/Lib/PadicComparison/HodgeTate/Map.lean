@@ -776,10 +776,8 @@ lemma HodgeTatePair.isSquareZero_toGeneric (A : HodgeTatePair) : IsSquareZero (t
     -- `thickeningOver.proj`, whose square is zero
     rw [pow_two, eq_bot_iff, mul_le]
     rintro ⟨⟨a, _, m⟩, ha⟩ ⟨⟩ ⟨⟨b, _, m'⟩, hb⟩ ⟨⟩
-    -- `a * b` lies in the square of the kernel of `thickeningProj`, which is zero
-    have h_fst : a * b = 0 :=
-      (pow_two _).ge.trans A.test.ker_thickeningProj_sq.le (mul_mem_mul ha hb)
-    exact Subtype.ext (Prod.ext h_fst (inr_mul_inr _ m m'))
+    exact Subtype.ext (Prod.ext (A.test.mul_eq_zero_of_mem_ker_thickeningProj ha hb)
+      (inr_mul_inr _ m m'))
 
 /-- The coefficients `genericCoeff` (`S ↦ T = S[1/p]`) are additive on `p`-adic tests
 (`HasPartitions`): a decomposition of the ring of a test by idempotents gives one of the group. -/

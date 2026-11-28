@@ -81,9 +81,7 @@ lemma exists_idele_v_eq_exp_neg_multiplicity {I : Ideal (𝓞 E)} (hI : I ≠ �
   obtain ⟨t, ht⟩ := exists_idele_eq_uniformizer_zpow (fun w ↦ -multiplicity w.asIdeal I)
     ((finite_factors hI).subset fun w hw ↦ dvd_of_multiplicity_pos (by simp_all [pos_iff_ne_zero]))
   refine ⟨t, fun w ↦ by simp [ht], fun w hw ↦ ?_⟩
-  have h_zero : multiplicity w.asIdeal I = 0 :=
-    Nat.eq_zero_of_not_pos fun h ↦ hw (dvd_iff_le.1 (dvd_of_multiplicity_pos h))
-  simp [ht, h_zero]
+  simp [ht, multiplicity_eq_zero_of_not_dvd (dvd_iff_le.not.2 hw)]
 
 /-- Let `I` be a nonzero ideal of `𝓞 E` and `t` an integral finite adele whose order at every finite
 place `w` is the multiplicity of `w` in `I`. Then the ideal `t Ô` of the ring `Ô` of integral finite
@@ -151,6 +149,16 @@ lemma exists_reduction_and_idele_generator {I : Ideal (𝓞 E)} (hI : I ≠ ⊥)
   exact ⟨e.symm.toRingHom.comp (mk T), h_extends, h_ker.trans (by rw [h_map]), t,
     ⟨h_int, h_one, fun x ↦ h_ker.trans (h_mem_T x)⟩, h_val,
     forall_smul_mem_Ô_iff_of_map_eq_span h_int h_map⟩
+
+variable (E) in
+/-- A finite idele generating the different identifies the trace dual of the integral adeles. -/
+lemma exists_idele_generator_traceDual :
+    ∃ t : (𝔸f E)ˣ,
+      (∀ w : FinPlace E, v (t.val w) = .exp (-multiplicity w.asIdeal (differentIdeal ℤ (𝓞 E)))) ∧
+      ∀ y : 𝔸f E, (∀ u ∈ Ô E, ψf E (u * y) = 1) ↔ t.val * y ∈ Ô E := by
+  obtain ⟨-, -, -, t, -, h_val, h_gen⟩ :=
+    exists_reduction_and_idele_generator (E := E) (differentIdeal_ne_bot (A := ℤ))
+  exact ⟨t, h_val, fun y ↦ forall_ψf_mul_eq_one_iff.trans (h_gen y)⟩
 
 end
 

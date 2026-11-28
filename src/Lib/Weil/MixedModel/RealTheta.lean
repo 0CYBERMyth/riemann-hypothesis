@@ -296,27 +296,28 @@ lemma realVec_realCoordSum (x : (InfinitePlace E × n → ℂ) × (InfinitePlace
   funext i
   rcases i with i | i <;> rfl
 
+omit [WeilData E] [Fintype n] [DecidableEq n] [DecidableEq p] in
+/-- The block of `realMatrix A` at `w` acts on the coordinates at `w` by the component of `A`. -/
+lemma realMatrix_mulVec_apply (y : InfinitePlace E × p → ℂ) (w : InfinitePlace E) (i : n) :
+    (realMatrix A *ᵥ y) (w, i) = ((A.map (evalInf w)) *ᵥ fun j ↦ y (w, j)) i := by
+  simp [realMatrix, mulVec, dotProduct, sum_prod_type, blockDiagonal_apply, ite_mul]
+
 omit [Fintype n] [DecidableEq n] [DecidableEq p] in
 /-- Acting by `realMatrix A` in Fock's coordinates is acting by `A` on real adelic vectors. -/
 lemma realVec_realMatrix_mulVec (y : InfinitePlace E × p → ℂ) :
     realVec (realMatrix A *ᵥ y) = A *ᵥ realVec y := by
   funext i
   refine Prod.ext (funext fun w ↦ ?_) ?_
-  · change (WeilData.scaleIdele E).val.1 w * (realMatrix A *ᵥ y) (w, i) = ((A *ᵥ realVec y) i).1 w
-    rw [mulVec, dotProduct, sum_prod_type_right, Finset.mul_sum,
-      mulVec, dotProduct, fst_sum, Finset.sum_apply]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have h_inner :
-        ∑ w' : InfinitePlace E, realMatrix A (w, i) (w', j) * y (w', j) =
-          (A i j).1 w * y (w, j) := by
-      simp only [realMatrix, submatrix_apply, Prod.swap_prod_mk, blockDiagonal_apply,
-        Matrix.map_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-      rfl
-    rw [h_inner]
-    exact mul_left_comm ((WeilData.scaleIdele E).val.1 w) ((A i j).1 w) (y (w, j))
-  · change (0 : 𝔸f E) = ((A *ᵥ realVec y) i).2
-    rw [mulVec, dotProduct, snd_sum]
-    exact (Finset.sum_eq_zero fun j _ ↦ mul_zero ((A i j).2)).symm
+  · let scale : ℂ := (WeilData.scaleIdele E).val.1 w
+    change scale * (realMatrix A *ᵥ y) (w, i) = evalInf w ((A *ᵥ realVec y) i)
+    have h_scale : evalInf w ∘ realVec y = scale • (fun j : p ↦ y (w, j)) := rfl
+    rw [realMatrix_mulVec_apply, (evalInf w).map_mulVec, h_scale, mulVec_smul]
+    rfl
+  · let evalFinite := RingHom.snd (InfinitePlace E → ℂ) (𝔸f E)
+    change (0 : 𝔸f E) = evalFinite ((A *ᵥ realVec y) i)
+    have h_zero : evalFinite ∘ realVec y = 0 := rfl
+    rw [evalFinite.map_mulVec, h_zero, mulVec_zero]
+    rfl
 
 omit [WeilData E] [DecidableEq n] [Fintype p] in
 /-- If `A` has orthonormal columns at the infinite places (and integral finite entries), then
@@ -339,25 +340,20 @@ lemma beta_eq_coords (y y' : n → 𝔸 E) :
         (adelicHeisenberg E 1).β (D.lCoord *ᵥ y) (D.kCoord *ᵥ y') *
         (adelicHeisenberg E s₀).β (D.iCoord *ᵥ y) (D.iCoord *ᵥ y') := by
   -- Split `y` along `k`, `ι`, `l` and pair each part with `y'`.
-  have h_k : star (D.lCoord *ᵥ y') ⬝ᵥ stdForm E 1 *ᵥ (D.kCoord *ᵥ y) =
-      star y' ⬝ᵥ stdForm E s *ᵥ ((D.kAdelic * D.kCoord) *ᵥ y) := by
-    rw [stdForm_one, one_mulVec, star_mulVec_dotProduct, D.conjTranspose_lCoord,
-      mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc]
-  have h_l : star (D.kCoord *ᵥ y') ⬝ᵥ stdForm E 1 *ᵥ (D.lCoord *ᵥ y) =
-      star y' ⬝ᵥ stdForm E s *ᵥ ((D.lAdelic * D.lCoord) *ᵥ y) := by
-    rw [stdForm_one, one_mulVec, star_mulVec_dotProduct, D.conjTranspose_kCoord,
-      mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc]
-  have h_i : star (D.iCoord *ᵥ y') ⬝ᵥ stdForm E s₀ *ᵥ (D.iCoord *ᵥ y) =
-      star y' ⬝ᵥ stdForm E s *ᵥ ((D.iAdelic * D.iCoord) *ᵥ y) := by
-    rw [star_mulVec_dotProduct, mulVec_mulVec, D.conjTranspose_iCoord, Matrix.mul_assoc,
-      Matrix.mul_assoc, stdForm_mul_self, Matrix.mul_one, mulVec_mulVec, mulVec_mulVec,
-      Matrix.mul_assoc]
+  have h_i : D.iCoordᴴ * stdForm E s₀ = stdForm E s * D.iAdelic := by
+    rw [D.conjTranspose_iCoord, Matrix.mul_assoc, stdForm_mul_self, Matrix.mul_one]
+  have h_form : D.lCoordᴴ * stdForm E 1 * D.kCoord + D.kCoordᴴ * stdForm E 1 * D.lCoord +
+      D.iCoordᴴ * stdForm E s₀ * D.iCoord = stdForm E s := by
+    rw [h_i, stdForm_one, Matrix.mul_one, Matrix.mul_one, D.conjTranspose_lCoord,
+      D.conjTranspose_kCoord]
+    simp only [Matrix.mul_assoc, ← Matrix.mul_add]
+    rw [add_right_comm, D.sum_frame_mul_coord_eq_one, Matrix.mul_one]
   have h_dot : star y' ⬝ᵥ stdForm E s *ᵥ y =
       star (D.lCoord *ᵥ y') ⬝ᵥ stdForm E 1 *ᵥ (D.kCoord *ᵥ y) +
       star (D.kCoord *ᵥ y') ⬝ᵥ stdForm E 1 *ᵥ (D.lCoord *ᵥ y) +
       star (D.iCoord *ᵥ y') ⬝ᵥ stdForm E s₀ *ᵥ (D.iCoord *ᵥ y) := by
-    rw [h_k, h_l, h_i, ← dotProduct_add, ← dotProduct_add, ← mulVec_add, ← mulVec_add,
-      ← add_mulVec, ← add_mulVec, add_right_comm, D.sum_frame_mul_coord_eq_one, one_mulVec]
+    simpa only [star_mulVec_dotProduct, mulVec_mulVec, Matrix.mul_assoc, add_mulVec,
+      dotProduct_add] using congrArg (fun A ↦ star y' ⬝ᵥ A *ᵥ y) h_form.symm
   simp only [adelicHeisenberg, h_dot, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul]
 
 /-- If a bounded map `L : 𝒮 V → 𝒮 V₀` is (a) invariant under the Heisenberg operators along `k`

@@ -4,7 +4,7 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 public import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Algebra.Lie.Weights.Linear
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
+import TauCeti.RingTheory.PolynomialLaw.Determinant
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.LinearAlgebra.PID
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
@@ -195,25 +195,17 @@ lemma New.exists_eigenvector_of_functional (hS : ∀ m : ι, ∀ x ∈ S, φ m x
     ∃ x ∈ S, x ≠ 0 ∧ ∀ m : ι, φ m x = η m • x := by
   -- Take a joint generalised eigenspace, of a character `χ`, on which `l` does not vanish.
   have ker_ne : l.ker.comap S.subtype ≠ ⊤ := by simpa using hl_ne
-  obtain ⟨χ, not_le, eigenvector⟩ :
-      ∃ χ : ι → k,
-        ¬⨅ m, End.maxGenEigenspace (restrict (φ m) (hS m)) (χ m) ≤ l.ker.comap S.subtype ∧
-        ∃ x ∈ S, x ≠ 0 ∧ ∀ m, φ m x = χ m • x :=
-    exists_eigenvector_of_commute φ hS h_comm ker_ne
+  obtain ⟨χ, not_le, eigenvector⟩ := exists_eigenvector_of_commute φ hS h_comm ker_ne
   suffices η_eq : η = χ by rwa [η_eq]
   refine funext fun m ↦ by_contra fun h_ne ↦ ?_
-  -- As `l (ψ x) = (η m - χ m) * l x` for `ψ = φ m - χ m`, the form `l` kills every `ker (ψ ^ n)`.
-  let ψ : End k S := restrict (φ m) (hS m) - χ m • 1
-  have kills (n : ℕ) : ∀ x : S, (ψ ^ n) x = 0 → l x = 0 := by
-    induction n with
-    | zero => simp +contextual
-    | succ n ih =>
-      intro x hx
-      have h_zero : l (ψ x) = 0 := ih (ψ x) (by simpa [pow_succ] using hx)
-      simpa [ψ, sub_eq_zero, hl, h_ne] using h_zero
+  -- The functional intertwines the restriction with the scalar operator of eigenvalue `η m`.
+  let L := l.comp S.subtype
+  let T : End k k := η m • 1
+  have hL : T.comp L = L.comp ((φ m).restrict (hS m)) :=
+    LinearMap.ext fun x ↦ (hl m x).symm
   refine not_le (iInf_le_of_le m fun x hx ↦ ?_)
-  obtain ⟨n, hn⟩ := (End.mem_maxGenEigenspace _ _ _).1 hx
-  exact kills n x hn
+  exact Submodule.disjoint_def.mp (T.disjoint_genEigenspace h_ne 1 ⊤) (L x)
+    (End.mem_eigenspace_iff.mpr rfl) (End.mapsTo_genEigenspace_of_comp L hL _ ⊤ hx)
 
 /-- Let Φ map words (lists of letters s) to endomorphisms of a finite-dimensional space over an
 algebraically closed field, with Φ[s]Φ(L) = Φ(Ls). Suppose that the Φ[s] commute and have no
@@ -716,15 +708,8 @@ lemma amitsur_charpoly_mem_of_span
 characteristic polynomial by `a ^ (card n - k)`. -/
 lemma charpoly_smul_coeff (a : A) (M : Matrix n n A) (k : ℕ) :
     (a • M).charpoly.coeff k = a ^ (Fintype.card n - k) * M.charpoly.coeff k := by
-  nontriviality A
-  by_cases! h : card n < k
-  · simp [coeff_eq_zero_of_natDegree_lt, h]
-  -- The universal coefficient of degree `k` is homogeneous of degree `card n - k` in the entries.
-  have eval (B : Matrix n n A) : _ = B.charpoly.coeff k :=
-    Matrix.charpoly.univ_coeff_eval₂Hom n (RingHom.id A) (Function.uncurry B) k
-  rw [← eval (a • M), ← eval M]
-  exact (Matrix.charpoly.univ_coeff_isHomogeneous A n k _ (Nat.add_sub_cancel' h)).eval_smul
-    a (Function.uncurry M)
+  simpa using
+    (TauCeti.Determinant.algHomDet (AlgHom.id A (Matrix n n A))).coeff_charpoly_smul a M k
 
 end New
 
