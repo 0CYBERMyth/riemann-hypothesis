@@ -203,20 +203,23 @@ lemma block_diag {B : Matrix p q (𝔸 E)} (hB : IsOrthoIntegral B) :
   · -- Each entry is an entry of `A`, an entry of `B`, or zero.
     simp [Sum.forall, hA.snd_mem_Ô, hB.snd_mem_Ô]
 
+omit [Fintype p] in
+/-- Selecting distinct columns preserves orthonormality at the infinite places and integrality
+at the finite places. -/
+lemma submatrix_cols (e : p → n) (he : e.Injective := by simp [Function.Injective]) :
+    IsOrthoIntegral (A.submatrix id e) := by
+  refine ⟨fun w ↦ ?_, fun i j ↦ hA.snd_mem_Ô i (e j)⟩
+  rw [← submatrix_map, conjTranspose_submatrix, ← submatrix_mul _ _ e id e Function.bijective_id,
+    hA.conjTranspose_map_mul_map w, submatrix_one e he]
+
 /-- If `B = A.submatrix id e * C`, that is, the matrix of the columns `e j` of `A` times `C`, where
 `e` is injective, and `A` and `C` are orthonormal at infinity and integral, then so is `B`. When
 `he` is not given, `simp` proves that `e` is injective. -/
 lemma of_eq_submatrix_mul {C : Matrix p q (𝔸 E)} (e : p → n) (hC : IsOrthoIntegral C)
     {B : Matrix m q (𝔸 E)} (h_eq : B = A.submatrix id e * C)
     (he : e.Injective := by simp [Function.Injective]) : IsOrthoIntegral B := by
-  -- Selecting distinct columns of `A` keeps them orthonormal and integral: at `w` the Gram matrix
-  -- of the chosen columns is the `(e, e)` block of that of `A`, which is `1` as `e` is injective.
-  have h_cols : IsOrthoIntegral (A.submatrix id e) := by
-    refine ⟨fun w ↦ ?_, fun i j ↦ hA.snd_mem_Ô i (e j)⟩
-    rw [← submatrix_map, conjTranspose_submatrix, ← submatrix_mul _ _ e id e Function.bijective_id,
-      hA.conjTranspose_map_mul_map w, submatrix_one e he]
-  subst h_eq
-  exact h_cols.mul hC
+  rw [h_eq]
+  exact (hA.submatrix_cols e he).mul hC
 
 end
 
@@ -301,6 +304,23 @@ structure Space.Splitting (p : Type*) [Fintype p] [DecidableEq p] where
   /-- The rank of V is the rank of V₀ plus twice the number of columns of k. -/
   protected card_eq : card n = card n₀ + 2 * card p
 
+/-- On a space indexed by two copies of `p`, dual isotropic frames give a splitting over the
+zero space. The empty frame and its Gram identities are then forced. -/
+@[simps] def Space.Splitting.ofDualFrames {t : p ⊕ p → ℤˣ} {W : Space E (p ⊕ p) t}
+    (k l : Matrix (p ⊕ p) p E)
+    (h : kᴴ * W.J * k = 0 ∧ lᴴ * W.J * l = 0 ∧ lᴴ * W.J * k = 1) :
+    W.Splitting (stdSpace E Empty) p where
+  k := k
+  l := l
+  i := 0
+  gram_kk := h.1
+  gram_ll := h.2.1
+  gram_lk := h.2.2
+  gram_ii := Subsingleton.elim ..
+  gram_ik := by simp
+  gram_il := by simp
+  card_eq := by simp [two_mul]
+
 variable (p) in
 /-- The orthogonal sum of hyperbolic space of rank 2p and V₀. -/
 def Exchange.hyperbolicSum : Space E ((p ⊕ p) ⊕ n₀) (hyperbolicSigns p ⊕ᵥ s₀) :=
@@ -384,6 +404,22 @@ lemma gram_li : D.lᴴ * V.J * D.i = 0 := by
 end
 
 attribute [simp high] gram_kk gram_ll gram_lk gram_kl gram_ii gram_ik gram_il gram_ki gram_li
+
+omit [WeilData E] in
+/-- The two isotropic frames and the middle space resolve the identity in rational coordinates.
+The coordinates on the middle space use the inverse of its Gram matrix. -/
+lemma sum_rat_frame_mul_coord_eq_one :
+    D.k * (D.lᴴ * V.J) + D.i * (V₀.J⁻¹ * D.iᴴ * V.J) + D.l * (D.kᴴ * V.J) = 1 := by
+  let middle := V₀.J⁻¹ * D.iᴴ * V.J
+  have h_card : card ((p ⊕ n₀) ⊕ p) = card n := by simp +arith [D.card_eq]
+  -- Pairing the coordinate rows with the frame columns gives the identity block matrix.
+  have h_coord_frame : ((D.lᴴ * V.J).fromRows middle).fromRows (D.kᴴ * V.J) *
+      (D.k.fromCols D.i).fromCols D.l = 1 := by
+    rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
+    simp [middle, Matrix.mul_assoc V₀.J⁻¹,
+      nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V₀.isUnit_J)]
+  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows,
+    fromCols_mul_fromRows] at h_coord_frame
 
 /-- For a splitting, the adelic `p × n` matrix `lAdelicᴴ ε`, with `ε = stdForm E s`; it sends
 `lAdelic a + iAdelic w + kAdelic b` to `b`. -/
@@ -788,8 +824,6 @@ private lemma eq_of_mul_kAdelic_of_mul_iAdelic_of_mul_lAdelic {M N : Matrix n n 
   rw [← M.mul_one, ← N.mul_one, ← D.sum_frame_mul_coord_eq_one]
   simp only [Matrix.mul_add, ← Matrix.mul_assoc, h_k, h_i, h_l]
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Levi decomposition of the stabiliser of `range k`. Let `g` in `G` act on the adelic frame `k` by
 an adelic `p × p` matrix `a`, that is `g k = k a`. Then `g = radicalElement c b * levi (t, g₀)` for
 some parameters `c`, `b`, where `t` in `GL_p(𝔸)` has matrix `a` and `g₀` in `G(V₀)` has as matrix
@@ -969,8 +1003,6 @@ lemma exists_isAdapted_and_frame_eq :
 
 /-! ### Rational elements -/
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 omit [WeilData E] in
 /-- The Levi element of a rational matrix `a` in `GL_p(E)` and a rational point `g₀` of `V₀` is a
 rational point of `V`. -/
@@ -1175,9 +1207,8 @@ variable (D)
 /-- In a splitting without middle part every vector is the sum of its components along the frames
 `k` and `l`. -/
 lemma k_mul_add_l_mul_eq_one : D.k * (D.lᴴ * V.J) + D.l * (D.kᴴ * V.J) = 1 := by
-  have h_card : Fintype.card n = Fintype.card (p ⊕ p) := by simp [D.card_eq, two_mul]
-  rw [← fromCols_mul_fromRows, mul_eq_one_comm_of_card_eq _ _ _ h_card, fromRows_mul_fromCols,
-    D.gram_lk, D.gram_ll, D.gram_kk, D.gram_kl, fromBlocks_one]
+  have h_middle : D.i = 0 := Subsingleton.elim _ _
+  simpa [h_middle] using D.sum_rat_frame_mul_coord_eq_one
 
 /-- Let `D` be a splitting of `V` without middle part. The stabilizers of the spans of the two
 isotropic frames `D.k` and `D.l` generate the rational unitary group of `V`. -/

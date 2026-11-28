@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.RingTheory.Etale.StandardEtale
+import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
 import Mathlib.CategoryTheory.ExtremalEpi
 public import Lib.Cohomology.ProjectiveLine.TiltedLineFormula
@@ -342,12 +343,26 @@ lemma isFiniteLerayHirsch_of_prod_projLine
   refine (congrArg _ map_pullbackAlong).trans ?_
   -- Write the product with `eta` as `sliceEquiv` of the product with `etaClass`, and `etaClass` in
   -- terms of `ξ`.
-  -- `erw`: the cup class of the theory on elements matches the goal only after unfolding.
-  conv_rhs =>
-    erw [map_zero, add_zero, ← TorsionCoeff.sliceEquiv_mulClass,
-      ← map_restrictAlong_etaClass (g := 𝟭 _), ← hξ, map_pullbackAlong, map_comp_assoc,
-      map_homClass, sliceEquiv, AddEquiv.ofBijective_apply, AddMonoidHom.comp_apply,
-      map_pullbackAlong]
+  rw [map_zero, add_zero]
+  refine .trans ?_ (t.theory.toTorsionCoeff.sliceEquiv_mulClass _)
+  let ξt : TotalH (t.toTestOver ⋙ relFreeAb S') (tateModule t.toTestOver) :=
+    TotalH.map (restrictAlong t.toTestOver) ξ
+  let y := pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π (ℓ • 𝟙 (relFreeAb V)))) x
+  have hη : (etaClass t.toTestOver).toTotalH =
+      pullbackAlong ((restrictAlong t.toTestOver).map (π S')) ξt :=
+    (map_restrictAlong_etaClass (g := 𝟭 (TestOver A)) t.toTestOver).symm.trans
+      ((congrArg (TotalH.map (restrictAlong t.toTestOver)) hξ.symm).trans map_pullbackAlong)
+  have h_mul : t.theory.mulClass (etaClass t.toTestOver).toTotalH y =
+      pullbackAlong ((abTensor _).map ((restrictAlong t.toTestOver).map (π S')))
+        (t.theory.mulClass ξt y) :=
+    (congrArg (t.theory.mulClass · y) hη).trans
+      ((congrArg (comp · _) map_pullbackAlong).trans (TotalH.comp_assoc ..))
+  refine .trans ?_ (congrArg sliceEquiv h_mul.symm)
+  have h_res := map_pullbackAlong (Φ := restrictAlong (elementsProj (projLineAlong t.toTestOver)))
+    (f := (abTensor _).map ((restrictAlong t.toTestOver).map (π S')))
+    (x := t.theory.mulClass ξt y)
+  refine .trans ?_ (congrArg
+    (fun z ↦ comp (homClass ((tensorPoint (freeAbMap tautologicalSection)).app _)) z) h_res.symm)
   refine TotalH.comp_assoc_of_sq ?_ _
   -- What remains is a square of morphisms of functors, which commutes on generators.
   exact (homClass_comp ..).symm.trans
@@ -386,20 +401,18 @@ private lemma exists_eq_add_mul_and_sub_derivative_mem {P : StandardEtalePair R}
     {t : c.obj} {m : Ideal c.obj} (w : AdjoinRoot P.f →ₐ[A] c.obj) (ψ : R[X] →ₐ[A] c.obj)
     (ht : t ∈ m) (hX : ψ X = w (root P.f) + t) (hC : ∀ r : R, w r = ψ (C r)) (p : R[X]) :
     ∃ s : c.obj, ψ p = w (AdjoinRoot.mk P.f p) + s * t ∧ s - ψ (derivative p) ∈ m := by
-  induction p using Polynomial.recOnHorner with
-  | M0 => exact ⟨0, by simp⟩
-  | MC p a _h_coeff _h_ne ih => simpa [hC, add_right_comm _ (ψ (C a))] using ih
-  | MX p _h_ne ih =>
-    obtain ⟨s, h_eq, h_slope⟩ := ih
-    refine ⟨s * w (root P.f) + ψ p, ?_, ?_⟩
-    · simp only [map_mul, AdjoinRoot.mk_X, hX, h_eq]
-      ring
-    · have h_diff : s * w (root P.f) + ψ p - ψ (derivative (p * X)) =
-          (s - ψ (derivative p)) * w (root P.f) - ψ (derivative p) * t := by
-        rw [derivative_mul, derivative_X, mul_one, map_add, map_mul, hX]
-        ring
-      rw [h_diff]
-      exact sub_mem (m.mul_mem_right _ h_slope) (m.mul_mem_left _ ht)
+  let coeff := ψ.toRingHom.comp C
+  have eval_at (φ : R[X] →+* c.obj) (hφ : φ.comp C = coeff) (q : R[X]) :
+      (q.map coeff).eval (φ X) = φ q := by
+    rw [eval_map, ← hφ, ← hom_eval₂, eval₂_C_X]
+  have eval_ψ (q : R[X]) : (q.map coeff).eval (ψ X) = ψ q := eval_at ψ.toRingHom rfl q
+  have eval_w : (p.map coeff).eval (w (root P.f)) = w (AdjoinRoot.mk P.f p) :=
+    eval_at (w.toRingHom.comp (AdjoinRoot.mk P.f)) (RingHom.ext hC) p
+  obtain ⟨k, hk⟩ := (p.map coeff).binomExpansion (ψ X) (-t)
+  simp only [show ψ X + -t = w (root P.f) by simp [hX], eval_w, derivative_map, eval_ψ] at hk
+  refine ⟨ψ (derivative p) - k * t, ?_, ?_⟩
+  · linear_combination -hk
+  · simpa using m.neg_mem (m.mul_mem_left k ht)
 
 /-- Near the prime `m` of the test ring, the pair `(w, ψ)` lies in `rootPairs P`: `w` is a root of
 `P.f`, `ψ` a point of `Spec R[X]`, they agree on `R` (`hC`), `ψ X = w (root P.f) + t` with
@@ -514,8 +527,6 @@ private lemma isZariskiLocallyTop_range_rootPairsToProdLine_sup :
 
 /-! ### Principal open sets of affine space and standard étale charts -/
 
--- Keeps definitional checks from unfolding the Ext groups.
-seal CategoryTheory.Abelian.Ext in
 /-- Alexander duality for a principal open set of `Spec T ⊆ (ℙ¹)^d`, embedded by the presentation
 `e` of `T` as a polynomial ring. `D.IsFiniteLerayHirsch N` requires, among other things, that
 `w ↦ ∑ i, (w i restricted along g) · D.comparison i` be a bijection from families in total
@@ -644,8 +655,6 @@ lemma isFiniteLerayHirsch_principal_open
         (shortExact_nsmul_abCoker (N := relFreeAb _)).2 L).1 L)
   exact h_descent.2 (D.isFiniteLerayHirsch_topPoints_of_surjective W lh_rel.2 hG)
 
--- Keeps definitional checks from unfolding the Ext groups.
-seal CategoryTheory.Abelian.Ext in
 /-- Assume `L`: the pair of the point and its part away from the special fibre is good for `D`.
 Let `e` present `R[X]` as the polynomial ring in `d` variables over `A`, and let `P = (f, g)` be
 a standard étale pair over `R`. In `Spec R[X][1 / g]`, let `U` be the union of the part where `f`
@@ -683,9 +692,10 @@ lemma isFiniteLerayHirsch_offClosedFiber_sup_testUnitLocus_preimage
       · exact .inr h
       · exact .inl ⟨ψ, ⟨hψg, hψf⟩, rfl⟩
   rw [← h_pre]
-  exact D.isFiniteLerayHirsch_of_shortExact (relFreeAb.shortExact_triple (j P.g) (W (P.g * P.f))).2
+  -- Elaborated without the goal, whose unification with the result unfolds the cokernels.
+  exact (D.isFiniteLerayHirsch_of_shortExact (relFreeAb.shortExact_triple (j P.g) (W (P.g * P.f))).2
     (D.isFiniteLerayHirsch_principal_open e L (P.g * P.f))
-    (by simpa only [h_sup, W] using D.isFiniteLerayHirsch_principal_open e L P.g)
+    (by simpa only [h_sup, W] using D.isFiniteLerayHirsch_principal_open e L P.g) :)
 
 /-- Standard étale charts are good. A pair `U ⊆ Y` is good for the compared theory `D` if
 `D.IsFiniteLerayHirsch` holds for `ℤ[Y]/ℤ[U]`: in particular
