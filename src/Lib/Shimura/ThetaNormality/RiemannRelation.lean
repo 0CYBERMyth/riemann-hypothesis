@@ -246,7 +246,7 @@ private lemma thetaProduct_mem_thetaSpace {p : K → 𝓞 E × 𝓞 E} (hp : IsR
 
 /-- Multiplying the `-x.torsionLift s` and `x.torsionLift s` twisted translates of two Riemann
 theta products with the same weighted index sum `t` cancels the canonical multiplier and phase
-factors, leaving the product with indices shifted by `-a s` and `+a' s`. -/
+factors, leaving the product with `μ k` shifted by `-(p k).1 • s` and `μ' k` by `(q k).1 • s`. -/
 private lemma thetaShift_neg_mul_thetaShift_thetaProduct {p : K → 𝓞 E × 𝓞 E}
     (hp : IsRiemannTuple p D) (ht : ∑ k : K, star (p k).1 • μ k = t) {q : K → 𝓞 E × 𝓞 E}
     (hq : IsRiemannTuple q D) (ht' : ∑ k : K, star (q k).1 • μ' k = t) (s : D.dualTorsion)
