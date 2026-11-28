@@ -261,12 +261,12 @@ lemma exists_petersson_eq_diagonalPeriodForm (D : Data P)
     have hv : v.val ∈ levelOf (D.levelPlaces ϑ).placeAt ⊥ := by
       refine D.chosenLevel_inf_trivialOn_le ϑ ⟨hv_chosen, ?_⟩
       -- At the primes of `ϑ` it is trivial: they are none of those on which it is supported.
-      have h_notMem (w : FinPlace D.E) (hw : w ∈ ϑ.Q ∨ star w ∈ ϑ.Q) :
-          w ∉ (D.gridModulus 1).places := by
-        simp [places_twistModulus, IsChosen, toAutChar_one_and_toTwist_one_and_Q_one,
-          (normQ_mem_and_notMem_of_mem_Q D ϑ.toTwist.toTameChar hw).2]
-      simpa using fun w hw ↦ mem_supportedOn.1 hv_supp w (h_notMem w (.inl hw))
-        (h_notMem (star w) (.inr (by simpa using hw)))
+      have h_disjoint :
+          Disjoint (↑ϑ.Q : Set (FinPlace D.E)).conjClosure (D.gridModulus 1).places :=
+        Set.disjoint_left.2 fun w hw ↦ by
+          simp [places_twistModulus, IsChosen, toAutChar_one_and_toTwist_one_and_Q_one,
+            (normQ_mem_and_notMem_of_mem_Q D ϑ.toTwist.toTameChar hw).2]
+      exact Gf.supportedOn_le_trivialOn_of_disjoint h_disjoint.conjClosure_right.symm hv_supp
     calc conjPeriod φ (ρ u y)
       _ = star (diagonalPeriodForm ϑ zero_le g ((D.gridSpace 0 false 0 0).formRep
             (D.gridKernel false 0 0 true) (u * v).val (conjForm he_star y)) φ) := by
