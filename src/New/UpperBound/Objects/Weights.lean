@@ -562,7 +562,7 @@ lemma sum_paramX (j : ℕ) (τ : D.Φ) :
       2 * D.firstRowExcess τ - 2 * (D.t + 1) * ∑ i ∈ range j, (D.liftWeight (i + 1) τ : ℤ) := by
   induction j with
   | zero =>
-    simp [n_zero, paramX, sum_congr rfl fun p hp ↦ if_pos (mem_range.1 hp),
+    simp [n_zero, paramX, sum_congr rfl fun p hp ↦ ite_eq_left (mem_range.1 hp),
       sum_add_distrib, sum_twiceBlockEntry, D.k_pos]
   | succ j ih =>
     rw [n_succ, sum_range_add, ih, sum_congr rfl fun b hb ↦ D.paramX_block j τ (mem_range.1 hb),

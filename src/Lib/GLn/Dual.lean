@@ -484,20 +484,6 @@ lemma GL.exists_weylGram_mul_eq_hookNumber_dual_smul
     _ = hookNumber κ' (rankAt n) • 1 := by
         rw [h_gram, h_fock, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, h_inv]
 
-/-- The hook number of the dual weight clears denominators. Let `κ'` be `κ` with its column counts
-reversed, `κ' τ h = κ τ (|n_τ| - h)` for `1 ≤ h < |n_τ|`, and let `f` be a Borel semi-invariant
-polynomial of weight `κ` over a commutative ring `R` (`f ∈ nablaFamily R n κ`). Then
-`hookNumber κ' (rankAt n) • f` equals `toPoly n κ ζ = Σ_i (Gζ)_i b_i` for some vector `ζ` of the
-Weyl module, where `ζ` has coordinates indexed by `WeylIndexFamily n κ`, `G` is the integer Gram
-matrix `weylGram`, `b_i` are the basis minor products `nablaBasis`, and the hook number is the Fock
-norm `F(∂)F(0)` of the product `F` of the leading principal `h×h` minors raised to `κ'_τ(h)`. -/
-lemma GL.exists_toPoly_eq_hookNumber_dual_smul {R : Type} [CommRing R]
-    (hκ : ∀ τ : Φ, ∀ h ∈ Ico 1 (rankAt n τ), κ' τ h = κ τ (rankAt n τ - h))
-    {f : MatrixPoly (Sigma n) R} (hf : f ∈ nablaFamily R n κ) :
-    ∃ ζ : WeylIndexFamily n κ → R, toPoly n κ ζ = hookNumber κ' (rankAt n) • f := by
-  obtain ⟨B, hB⟩ := exists_weylGram_mul_eq_hookNumber_dual_smul hκ
-  exact exists_toPoly_eq_smul_of_weylGram_mul hB hf
-
 end Duality
 
 /-!

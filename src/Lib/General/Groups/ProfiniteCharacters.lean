@@ -76,11 +76,6 @@ lemma isAddTorsion : IsAddTorsion QZ := by
   rintro ⟨x⟩
   exact isOfFinAddOrder_iff_exists_rat_eq_div.2 ⟨x, by simp⟩
 
-/-- For `n` positive, the class of `1 / n` in `ℚ/ℤ` has order `n`. -/
-lemma addOrderOf_mk_inv (hn : 0 < n) : addOrderOf (mk (n : ℚ)⁻¹) = n := by
-  rw [← one_div]
-  exact addOrderOf_period_div hn
-
 /-- Every element of `ℚ/ℤ` is the class of a rational number. -/
 lemma mk_surjective : Surjective mk := mk'_surjective (AddSubgroup.zmultiples 1)
 
