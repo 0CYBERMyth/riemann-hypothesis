@@ -498,43 +498,36 @@ lemma IsReductionMod.surjective {R A B : Type*} [SMul R A] [Zero B] {m : R} {g :
 lemma IsReductionMod.exact {R A B : Type*} [SMul R A] [Zero B] {m : R} {g : A → B}
     (h_red : IsReductionMod m g) : Exact (m • ·) g := h_red.right
 
-private lemma subsingleton_wittVector {q : ℕ} {R : Type*} [Subsingleton R] :
-    Subsingleton (WittVector q R) :=
-  ⟨fun x y ↦ WittVector.ext fun n ↦ Subsingleton.elim (x.coeff n) (y.coeff n)⟩
-
-/-- For a perfect algebra `S` over a domain `M` of characteristic `p`, the zeroth Witt coefficient
-`W(S) → S` is reduction modulo `p` (`New.Variety.IsReductionMod`). -/
-lemma isReductionMod_constantCoeff [IsDomain M] [CharP M p] [PerfectRing S p] :
-    IsReductionMod p (constantCoeff : WittVector p S →+* S) := by
-  refine ⟨constantCoeff_surjective p, ?_⟩
+private lemma subsingleton_or_charP [IsDomain M] [CharP M p] :
+    Subsingleton (WittVector p S) ∨ CharP S p := by
   cases subsingleton_or_nontrivial S
-  · have : Subsingleton (WittVector p S) := subsingleton_wittVector
-    simp [Exact, nontriviality]
-  · -- Now `S` has characteristic `p`, and the kernel is the `x` with `x.coeff 0 = 0`.
-    have : CharP S p := .of_ringHom_of_ne_zero (algebraMap M S) p NeZero.out
-    simp [Exact, mul_comm, ← mem_span_singleton', mem_span_p_iff_coeff_zero_eq_zero]
-
-/-- For a perfect algebra `S` over a domain `M` of characteristic `p`, the Witt vectors `W(S)` have
-no `p`-torsion and are `p`-adically complete. -/
-lemma isCompleteTorsionFree_wittVector [IsDomain M] [CharP M p] [PerfectRing S p] :
-    IsCompleteTorsionFree (WittVector p S) := by
-  cases subsingleton_or_nontrivial S
-  · have : Subsingleton (WittVector p S) := subsingleton_wittVector
-    exact ⟨.of_right_eq_zero_of_smul (by simp [nontriviality]), inferInstance⟩
-  · have : CharP S p := .of_ringHom_of_ne_zero (algebraMap M S) p NeZero.out
-    refine ⟨.of_right_eq_zero_of_smul ?_, inferInstance⟩
-    simpa [mul_comm] using eq_zero_of_p_mul_eq_zero
+  · exact .inl ⟨fun x y ↦ WittVector.ext fun n ↦ Subsingleton.elim (x.coeff n) (y.coeff n)⟩
+  · exact .inr (.of_ringHom_of_ne_zero (algebraMap M S) p NeZero.out)
 
 /-- For a perfect algebra `S` over a domain `M` of characteristic `p`, a Witt vector is a multiple
 of `p ^ k` exactly when its first `k` coefficients vanish. -/
 lemma coeff_lt_eq_zero_iff_exists_p_pow_smul_eq [IsDomain M] [CharP M p] [PerfectRing S p]
     (k : ℕ) (x : WittVector p S) :
     (∀ i < k, x.coeff i = 0) ↔ ∃ y : WittVector p S, p ^ k • y = x := by
-  cases subsingleton_or_nontrivial S
-  · have : Subsingleton (WittVector p S) := subsingleton_wittVector
-    simp [nontriviality]
-  · have : CharP S p := .of_ringHom_of_ne_zero (algebraMap M S) p NeZero.out
-    simp [mul_comm, ← mem_span_singleton', mem_span_p_pow_iff_le_coeff_eq_zero]
+  obtain _ | _ := subsingleton_or_charP (p := p) M S
+  · simp [Subsingleton.elim x 0]
+  · simp [mul_comm, ← mem_span_singleton', mem_span_p_pow_iff_le_coeff_eq_zero]
+
+/-- For a perfect algebra `S` over a domain `M` of characteristic `p`, the zeroth Witt coefficient
+`W(S) → S` is reduction modulo `p` (`New.Variety.IsReductionMod`). -/
+lemma isReductionMod_constantCoeff [IsDomain M] [CharP M p] [PerfectRing S p] :
+    IsReductionMod p (constantCoeff : WittVector p S →+* S) :=
+  ⟨constantCoeff_surjective p, fun x ↦ by
+    simpa using coeff_lt_eq_zero_iff_exists_p_pow_smul_eq M S 1 x⟩
+
+/-- For a perfect algebra `S` over a domain `M` of characteristic `p`, the Witt vectors `W(S)` have
+no `p`-torsion and are `p`-adically complete. -/
+lemma isCompleteTorsionFree_wittVector [IsDomain M] [CharP M p] [PerfectRing S p] :
+    IsCompleteTorsionFree (WittVector p S) := by
+  obtain _ | _ := subsingleton_or_charP (p := p) M S
+  · exact ⟨.of_right_eq_zero_of_smul (by simp [nontriviality]), inferInstance⟩
+  · exact ⟨.of_right_eq_zero_of_smul (by simpa [mul_comm] using eq_zero_of_p_mul_eq_zero),
+      inferInstance⟩
 
 /-- For a perfect algebra `S` over a domain of characteristic `p`, the zeroth Witt coefficient is
 reduction modulo `p` and its kernel is `(p)`. The Witt vectors are `p`-adically complete and
@@ -545,14 +538,12 @@ lemma isReductionMod_constantCoeff_and_isCompleteTorsionFree [IsDomain M] [CharP
     IsCompleteTorsionFree (WittVector p S) ∧
     RingHom.ker (constantCoeff : WittVector p S →+* S) = span {↑p} ∧
     ∀ (k : ℕ) (x : WittVector p S),
-      (∀ i < k, x.coeff i = 0) ↔ ∃ y : WittVector p S, p ^ k • y = x := by
-  refine ⟨isReductionMod_constantCoeff M S, isCompleteTorsionFree_wittVector M S, ?_,
+      (∀ i < k, x.coeff i = 0) ↔ ∃ y : WittVector p S, p ^ k • y = x :=
+  ⟨isReductionMod_constantCoeff M S, isCompleteTorsionFree_wittVector M S,
+    by
+      ext x
+      simpa [mem_span_singleton', mul_comm] using (isReductionMod_constantCoeff M S).exact x,
     coeff_lt_eq_zero_iff_exists_p_pow_smul_eq M S⟩
-  cases subsingleton_or_nontrivial S
-  · have : Subsingleton (WittVector p S) := subsingleton_wittVector
-    exact Subsingleton.elim _ _
-  · have : CharP S p := .of_ringHom_of_ne_zero (algebraMap M S) p NeZero.out
-    exact WittVector.ker_constantCoeff
 
 variable {S M M' L : Type} [CommRing S] [AddCommGroup M] [Module S M] [AddCommGroup M']
   [Module S M'] [AddCommGroup L] [Module S L] (f : M →ₗ[S] M') {m : ℕ}

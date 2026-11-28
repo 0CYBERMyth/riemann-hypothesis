@@ -164,6 +164,13 @@ lemma thickeningProj_surjective_and_ker_thetaGeneric :
 lemma ker_thickeningProj_sq : ker c.thickeningProj ^ 2 = ⊥ := by
   simp [thickeningProj, ker_quotient_lift, ← Ideal.map_pow]
 
+/-- The product of two elements in the kernel of the thickening projection is zero. -/
+lemma mul_eq_zero_of_mem_ker_thickeningProj {a b : c.Thickening}
+    (ha : a ∈ ker c.thickeningProj) (hb : b ∈ ker c.thickeningProj) : a * b = 0 := by
+  have h_sq : ker c.thickeningProj * ker c.thickeningProj = ⊥ :=
+    (pow_two (ker c.thickeningProj)).symm.trans c.ker_thickeningProj_sq
+  exact h_sq.le (mul_mem_mul ha hb)
+
 /-- The structure map `ℚ̄_p → ℂ_p → R[1/p]` lifts uniquely along `thickeningProj` to a
 `ℤ_p`-algebra map into the thickening, since `ℚ̄_p` is formally étale over `ℤ_p`. -/
 lemma existsUnique_lift_thickening :
@@ -381,9 +388,8 @@ def proj : thickeningOver (k := k) ⟶ genericOver where
 μ = [ε] − 1. It is well defined since θ is onto and μ · ker θ ⊆ (ker θ)². -/
 def mulMu : genericOver c →+ thickeningOver c :=
   c.thickeningProj.toAddMonoidHom.liftOfSurjective c.thickeningProj_surjective
-    ⟨AddMonoidHom.mulLeft ⟦algebraMap Ainf _ mu⟧, fun b hb ↦ by
-      -- `μ` and `b` both lie in the kernel of `thickeningProj`, whose square is zero.
-      exact (sq _).ge.trans_eq c.ker_thickeningProj_sq (mul_mem_mul c.thetaGeneric_mu hb)⟩
+    ⟨AddMonoidHom.mulLeft ⟦algebraMap Ainf _ mu⟧,
+      fun _ hb ↦ c.mul_eq_zero_of_mem_ker_thickeningProj c.thetaGeneric_mu hb⟩
 
 /-- `mulMu` sends `θ(b)` to `μ b`. -/
 lemma mulMu_thickeningProj (b : c.Thickening) :
