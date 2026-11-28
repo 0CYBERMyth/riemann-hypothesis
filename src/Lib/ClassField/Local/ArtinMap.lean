@@ -688,9 +688,8 @@ lemma exists_localArtin_eq_of_isFrob_pow {g : Γ} {n : ℕ} (hg : IsFrob A (w.q 
   -- `uniformizer w` and of all units, hence on the dense range of `localArtin`; so `χ s = ψ s = 0`.
   have hφ_residue : IsFrob A (residueCard (fixedFieldOf (K := K) (decompGroup Γ A)) A) φ := by
     rwa [q_eq]
-  obtain ⟨ψ, ⟨ψ_unr, ψ_frob⟩, -⟩ : ∃! ψ : QZChar (decompGroup Γ A),
-      (∀ t ∈ inertiaGroup (decompGroup Γ A) A, ψ.val t = 0) ∧ ψ.val φ = χ.val φ :=
-    existsUnique_unramified_char hφ_residue (χ.val φ)
+  let ψ := unramifiedCharOfFrobValue hφ_residue (χ.val φ)
+  obtain ⟨ψ_unr, ψ_frob⟩ := unramifiedCharOfFrobValue_spec hφ_residue (χ.val φ)
   let E : Subgroup (LocField w)ˣ :=
     ((abelianLift ψ).eqLocus (abelianLift χ)).comap (localArtin Γ A w)
   have unif_mem : uniformizer w ∈ E := by simpa [E, φ_art]
@@ -702,11 +701,9 @@ lemma exists_localArtin_eq_of_isFrob_pow {g : Γ} {n : ℕ} (hg : IsFrob A (w.q 
       hχ _ ⟨u, ⟨locIdele w u, locIdele_mem_idelesUnitOff hu, ideleAt_locIdele ..⟩, rfl⟩
     exact hψu.trans hχu.symm
   -- Every `x` is a unit times a power of `uniformizer w`.
-  have cancel_log (x : (LocField w)ˣ) : v x.val * exp (-(v x.val).log) = 1 := by
-    rw [exp_neg, exp_log (by simp), mul_inv_cancel₀ (by simp)]
   have mem_E (x : (LocField w)ˣ) : x ∈ E :=
     (mul_mem_cancel_right (zpow_mem unif_mem (v x.val).log)).mp
-      (unit_mem _ (by simpa using cancel_log x))
+      (unit_mem _ (v_mul_uniformizer_zpow_log_eq_one x (v_uniformizer w)))
   have agree : ∀ σ : TopologicalAbelianization (decompGroup Γ A),
       abelianLift ψ σ = abelianLift χ σ := h.denseRange_localArtin.eq mem_E
   exact (agree s).symm.trans (ψ_unr s s_mem)
