@@ -88,7 +88,6 @@ primitive `m`-th root of unity `ζ` of `ℚ̄_ℓ` and `m` is prime to `ℓ`, th
 `O` has at least `m` elements. -/
 lemma le_card_residueField_of_isPrimitiveRoot {O : CoeffRing ℓ} {m : ℕ} (hm : ¬ℓ ∣ m) {ζ : ↑O}
     (hζ : IsPrimitiveRoot (ζ : PadicAlgCl ℓ) m) : m ≤ Nat.card (ResidueField O) := by
-  have : Finite (ResidueField O) := PadicIntegerRing.finite_residueField ℓ
   have hm_unit : IsUnit (m : ↑O) := by
     simpa only [map_natCast] using (PadicInt.isUnit_natCast_iff.mpr hm).map (algebraMap ℤ_[ℓ] O)
   have hζO : IsPrimitiveRoot ζ m := .coe_submonoidClass_iff.1 hζ

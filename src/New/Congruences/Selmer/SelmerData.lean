@@ -697,7 +697,7 @@ lemma length_torsionBy_characterModule_eq {ℓ : ℕ} [ThePrime ℓ] [PadicInteg
   have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := by
     rw [h_range, ← Nat.card_congr (LinearEquiv.ofInjective pullback h_injective).toEquiv]
     exact (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
-  exact le_antisymm (length_le_of_card_dvd ℓ h_card.dvd) (length_le_of_card_dvd ℓ h_card.symm.dvd)
+  exact le_antisymm (length_le_of_card_dvd h_card.dvd) (length_le_of_card_dvd h_card.symm.dvd)
 
 variable {ℓ : ℕ} [ThePrime ℓ] [PadicIntegerRing O ℓ] {E : Type} [Field E]
   [EmbeddedNumberField E] [NumberField.IsCMField E] {ρ : Gal(Ω/E) →* Matrix n n O}
