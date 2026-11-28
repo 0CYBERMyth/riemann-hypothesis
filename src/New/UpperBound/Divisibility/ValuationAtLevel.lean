@@ -386,8 +386,6 @@ lemma norm_gluedFactor_le {i : ℕ} (hi : i ≤ D.ϱ) :
     _ ≤ (D.N : ℝ) ^ (2 * D.f * D.b) := by
       rw [mul_right_comm, rpow_mul_natCast (Nat.cast_nonneg _), prod_const, card_univ]
 
-attribute [local irreducible] IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegers
-
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.univ in
 open scoped Classical in
@@ -422,7 +420,8 @@ lemma liftInPairs_gluedDoubleLiftDatum (v : ∀ j : ℕ, (D.homX j).finitePart) 
         D.liftCharAtN ϑ (2 * i + 1) (D.n (2 * i + 1))
           (diagN (N := D.N) (D.InitIndex (2 * i)) D.piNPlaces) •
           ρ (D.diagPointN (2 * i + 1))⁻¹ (D.liftAtN ϑ (2 * i) (v (2 * i)) (liftFn f) φ) := by
-    simpa [ρ, liftAtN_apply] using D.lift_schrodingerOpAt_comp ϑ _ _ f (diagN (N := D.N) _ D.piNPlaces) 1 φ
+    simpa [ρ, liftAtN_apply] using
+      D.lift_schrodingerOpAt_comp ϑ _ _ f (diagN (N := D.N) _ D.piNPlaces) 1 φ
   let k₂ : GL (D.X (2 * i + 1 + 1)) (LocProd D.nonInducedPlaces) :=
     diagN (N := D.N) (D.InitIndex (2 * i + 1 + 1)) (D.nonInducedPlaces \ D.piNPlaces)
   have h_second
