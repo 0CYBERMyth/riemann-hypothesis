@@ -4,6 +4,8 @@ import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 public import Lib.Adelic.Hecke.Basic
 public import Lib.General.Groups.BesselGroups
 
@@ -59,6 +61,17 @@ Witt's extension theorem for unimodular hermitian lattices and for the Iwasawa d
 @[expose] public section
 
 noncomputable section
+
+/-- A submatrix of a product can be computed by restricting the summation index to an injective
+selection when every summand off its range vanishes. -/
+lemma Matrix.submatrix_mul_of_eq_zero_outside {R m n k a b c : Type*}
+    [AddCommMonoid R] [Mul R] [Fintype n] [Fintype b]
+    (A : Matrix m n R) (B : Matrix n k R) (u : a → m) (e : b → n) (v : c → k)
+    (he : Function.Injective e)
+    (h_zero : ∀ i j t, t ∉ Set.range e → A (u i) t * B t (v j) = 0) :
+    (A * B).submatrix u v = A.submatrix u e * B.submatrix e v := by
+  ext i j
+  exact (Fintype.sum_of_injective e he _ _ (h_zero i j) fun _ ↦ rfl).symm
 
 /-!
 ## Generalised inverses and matrix factorisations over a field
@@ -302,12 +315,15 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {R : Type*} [CommRing R] {O : S
 noncomputable def invTransposeGL : GL n R ≃* GL n R :=
   ⟨Equiv.mk (fun g ↦ transposeGL g⁻¹) (fun g ↦ transposeGL g⁻¹), by simp [← val_inj]⟩
 
+/-- A matrix lies in `intGL n O` exactly when its transpose does. -/
 lemma transposeGL_mem_intGL_iff (k : GL n R) : transposeGL k ∈ intGL n O ↔ k ∈ intGL n O := by
   rw [mem_intGL, mem_intGL]
   exact and_congr forall_comm forall_comm
 
+/-- The inverse-transpose automorphism `invTransposeGL` evaluates to `(g⁻¹)ᵀ`. -/
 lemma invTransposeGL_apply (g : GL n R) : invTransposeGL g = transposeGL g⁻¹ := rfl
 
+/-- The inverse-transpose of `k` lies in `intGL n O` exactly when `k` does. -/
 @[simp]
 lemma invTransposeGL_mem_intGL (k : GL n R) : invTransposeGL k ∈ intGL n O ↔ k ∈ intGL n O := by
   rw [invTransposeGL_apply, transposeGL_mem_intGL_iff, inv_mem_iff]
@@ -471,6 +487,7 @@ variable {R M N}
 /-- The index of M ∩ M' in M', as additive groups (0 if infinite). -/
 abbrev submoduleIndex (M M' : Submodule R (m → A)) : ℕ := M.toAddSubgroup.relIndex M'.toAddSubgroup
 
+/-- The sum of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.add (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M + N) :=
   fun i j ↦ R.add_mem (hM i j) (hN i j)
 
@@ -580,11 +597,48 @@ lemma HasLeftInv.map {S : Type*} [CommRing S] {X : Matrix n k R} (hX : HasLeftIn
   obtain ⟨L, hL⟩ := hX
   exact ⟨L.map φ, by rw [← Matrix.map_mul, hL, Matrix.map_one _ φ.map_zero φ.map_one]⟩
 
+/-- If the image of `L` is a left inverse of the image of `X` under a local ring homomorphism,
+then `L * X` is invertible. Multiplying `L` on the left by its inverse undoes `X`. -/
+lemma HasLeftInv.of_map_mul_eq_one {S : Type*} [CommRing S] [Fintype k]
+    (f : R →+* S) [IsLocalHom f] {X : Matrix n k R} (L : Matrix k n R)
+    (h : L.map f * X.map f = 1) : HasLeftInv X := by
+  have hu : IsUnit (L * X) := (Matrix.isUnit_map_iff f _).1 <| by
+    rw [Matrix.map_mul, h]
+    exact isUnit_one
+  exact ⟨hu.unit⁻¹.val * L, by rw [Matrix.mul_assoc, hu.val_inv_mul]⟩
+
+/-- A rectangular matrix has a left inverse exactly when its image under a surjective local ring
+homomorphism does. Surjectivity lifts the entries of the proposed inverse. -/
+lemma hasLeftInv_map_iff_of_surjective {S : Type*} [CommRing S] [Fintype k]
+    (f : R →+* S) [IsLocalHom f] (hf : Function.Surjective f) {X : Matrix n k R} :
+    HasLeftInv (X.map f) ↔ HasLeftInv X := by
+  refine ⟨?_, fun h ↦ h.map f⟩
+  rintro ⟨L, hL⟩
+  obtain ⟨M, rfl⟩ := Matrix.map_surjective hf L
+  exact HasLeftInv.of_map_mul_eq_one f M hL
+
 /-- The submodule of R^n spanned by the columns of the matrix X. -/
 abbrev colSpan [Fintype k] : Submodule R (n → R) := X.mulVecLin.range
 
+/-- The product of two rectangular matrices with left inverses has a left inverse. -/
+lemma HasLeftInv.mul {m : Type*} [Fintype k] [DecidableEq m] {X : Matrix n k R}
+    {Y : Matrix k m R} (hX : HasLeftInv X) (hY : HasLeftInv Y) : HasLeftInv (X * Y) := by
+  obtain ⟨L, hL⟩ := hX
+  obtain ⟨M, hM⟩ := hY
+  refine ⟨M * L, ?_⟩
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc L, hL, Matrix.one_mul, hM]
+
 /-- The matrix X has entries in the subring O and a left inverse with entries in O. -/
 def IsPrimitiveMatrix : Prop := IsIntMatrix O X ∧ ∃ L : Matrix k n R, IsIntMatrix O L ∧ L * X = 1
+
+/-- Selecting distinct columns preserves primitivity. The matching rows of an integral left
+inverse give an integral left inverse of the selected columns. -/
+lemma IsPrimitiveMatrix.submatrix_cols {j : Type*} [DecidableEq j] {O : Subring R}
+    {X : Matrix n k R} (hX : IsPrimitiveMatrix O X) {p : j → k} (hp : Function.Injective p) :
+    IsPrimitiveMatrix O (X.submatrix id p) := by
+  obtain ⟨hX, L, hL, hLX⟩ := hX
+  refine ⟨fun i t ↦ hX i (p t), L.submatrix p id, fun t i ↦ hL (p t) i, ?_⟩
+  rw [← submatrix_mul L X p id p Function.bijective_id, hLX, submatrix_one p hp]
 
 end New
 

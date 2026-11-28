@@ -2,9 +2,10 @@ module
 
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
-import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Topology.Algebra.Valued.ResidueField
 public import Lib.GaloisRep.Main.SelmerModules
 import Lib.General.NumberTheory.PadicLimitsValuation
 
@@ -61,16 +62,26 @@ lemma ellVal_zero : ellVal (0 : PadicAlgCl ℓ) = ⊤ := ellVal_eq_top_iff.2 rfl
 lemma ellVal_congr_norm {x y : PadicAlgCl ℓ} (h_norm : ‖x‖ = ‖y‖) : ellVal x = ellVal y :=
   le_antisymm (ellVal_le_ellVal h_norm.ge) (ellVal_le_ellVal h_norm.le)
 
+/-- The truncated valuation is additive on products when both factors have norm at most one. -/
+lemma ellVal_mul_eq_add_of_norm_le_one {x y : PadicAlgCl ℓ} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) :
+    ellVal (x * y) = ellVal x + ellVal y := by
+  obtain rfl | hx_ne := eq_or_ne x 0
+  · simp [ellVal]
+  obtain rfl | hy_ne := eq_or_ne y 0
+  · simp [ellVal]
+  have hx_norm : ‖x‖ ≠ 0 := (norm_pos_iff.2 hx_ne).ne'
+  have hy_norm : ‖y‖ ≠ 0 := (norm_pos_iff.2 hy_ne).ne'
+  have hℓ : (1 : ℝ) < ℓ := mod_cast (Fact.out : ℓ.Prime).one_lt
+  have h_nonneg (z : PadicAlgCl ℓ) (hz : ‖z‖ ≤ 1) : 0 ≤ -Real.logb ℓ ‖z‖ :=
+    neg_nonneg.2 (Real.logb_nonpos hℓ (norm_nonneg z) hz)
+  rw [ellVal, ellVal, ellVal, norm_mul, ite_eq_right (mul_ne_zero hx_norm hy_norm),
+    ite_eq_right hx_norm, ite_eq_right hy_norm, Real.logb_mul hx_norm hy_norm, neg_add]
+  exact ENNReal.ofReal_add (h_nonneg x hx) (h_nonneg y hy)
+
 /-- The valuation `v = ellVal` is additive on products of elements of `ℤ̄_ℓ = intQpBar ℓ`. (Outside
 this ring it is cut off at `0` and is not additive.) -/
-lemma ellVal_val_mul (x y : intQpBar ℓ) : ellVal (x * y).val = ellVal x.val + ellVal y.val := by
-  obtain rfl | hx := eq_or_ne x 0
-  · simp [ellVal_zero]
-  obtain rfl | hy := eq_or_ne y 0
-  · simp [ellVal_zero]
-  have h_nonneg (z : intQpBar ℓ) : 0 ≤ -Real.logb ℓ ‖z.val‖ := neg_nonneg.2 <| Real.logb_nonpos
-    (mod_cast (Fact.out : ℓ.Prime).one_lt) (norm_nonneg z.val) (norm_coe_le_one z)
-  simp [ellVal, hx, hy, Real.logb_mul, add_comm, ENNReal.ofReal_add (h_nonneg x) (h_nonneg y)]
+lemma ellVal_val_mul (x y : intQpBar ℓ) : ellVal (x * y).val = ellVal x.val + ellVal y.val :=
+  ellVal_mul_eq_add_of_norm_le_one (norm_coe_le_one x) (norm_coe_le_one y)
 
 /-- The ultrametric inequality for `v = ellVal` on the integral elements `ℤ̄_ℓ = intQpBar ℓ`:
 `min(v(x), v(y)) ≤ v(x + y)`. -/
@@ -132,18 +143,10 @@ lemma ellVal_prod (s : Finset ι) (f : ι → intQpBar ℓ) :
 
 /-! ### Roots of monic polynomials -/
 
-/-- A monic polynomial over `ℤ̄_ℓ = intQpBar ℓ` splits: its roots in `ℚ̄_ℓ` are integral over this
-valuation ring, which is integrally closed. -/
-lemma splits_of_monic {g : (intQpBar ℓ)[X]} (hg : g.Monic) : g.Splits := by
-  have h_splits : (g.map (algebraMap (intQpBar ℓ) (PadicAlgCl ℓ))).Splits := IsAlgClosed.splits _
-  refine h_splits.of_splits_map_of_injective Subtype.val_injective fun α hα ↦ ?_
-  exact IsIntegrallyClosed.algebraMap_eq_of_integral
-    ⟨g, hg, (eval₂_eq_eval_map _).trans (isRoot_of_mem_roots hα)⟩
-
 /-- A monic polynomial of nonzero degree over `ℤ̄_ℓ = intQpBar ℓ` has a root in this ring. -/
 lemma exists_eval_eq_zero_of_monic {g : (intQpBar ℓ)[X]} (hg : g.Monic) (h_deg : g.degree ≠ 0) :
     ∃ α : intQpBar ℓ, g.eval α = 0 :=
-  (splits_of_monic hg).exists_eval_eq_zero h_deg
+  (TauCeti.IsAbsolutelyIntegrallyClosed.splits hg).exists_eval_eq_zero h_deg
 
 /-- Every nonnegative rational number `ρ` is the valuation `v = ellVal`, normalised by `v(ℓ) = 1`,
 of some element `π` of `ℤ̄_ℓ = intQpBar ℓ`. -/
@@ -162,13 +165,8 @@ lemma exists_ellVal_eq (ρ : ℚ≥0) : ∃ π : intQpBar ℓ, ellVal π.val = (
 
 /-- The residue field of `ℤ̄_ℓ = intQpBar ℓ`, the ring of integral elements of `ℚ̄_ℓ`, is
 algebraically closed. -/
-instance isAlgClosed_residueField : IsAlgClosed (ResidueField (intQpBar ℓ)) := by
-  refine .of_exists_root _ fun f hf h_irred ↦ ?_
-  obtain ⟨g, rfl, h_deg, hg⟩ :=
-    lifts_and_degree_eq_and_monic (mem_lifts_of_surjective residue_surjective f) hf
-  obtain ⟨α, hα⟩ := exists_eval_eq_zero_of_monic hg
-    (h_deg.trans_ne (degree_pos_of_irreducible h_irred).ne')
-  exact ⟨residue _ α, by rw [eval_map_apply, hα, map_zero]⟩
+instance isAlgClosed_residueField : IsAlgClosed (ResidueField (intQpBar ℓ)) :=
+  Valued.instIsAlgClosedResidueField (K := PadicAlgCl ℓ)
 
 /-! ### The Gauss valuation -/
 
@@ -399,7 +397,7 @@ lemma exists_one_add_pow_eq {m j : ℕ} (hj : j ∈ Set.Icc 1 m) {x : intQpBar �
   let g : (intQpBar ℓ)[X] := (X + C 1) ^ j - C (1 + x)
   have hg : g.IsMonicOfDegree j := by
     simpa [g] using ((isMonicOfDegree_X_add_one 1).pow j).sub (q := C (1 + x)) (by simpa)
-  have h_splits : g.Splits := splits_of_monic hg.monic
+  have h_splits : g.Splits := TauCeti.IsAbsolutelyIntegrallyClosed.splits hg.monic
   have h_card : g.roots.card = j := h_splits.natDegree_eq_card_roots.symm.trans hg.natDegree_eq
   have h_prod : -x = (g.roots.map fun α ↦ -α).prod := by
     simpa [g] using h_splits.eval_eq_prod_roots_of_monic hg.monic 0
