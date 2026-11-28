@@ -709,7 +709,7 @@ theorem exists_choiceFn_approx : ∃ (F₀ : GInf D.E (D.signsW j) → ℂ) (C :
       simp [ι, G.sum, Pi.mul_def, ← map_mul]
     rw [sum_eq, h_point, sub_eq_iff_eq_add,
       ← MeasureTheory.integral_add diff_int (F₀_bound (ι h)).1]
-    simp [A, F₀, φ, m₁, ← add_mul, ← mul_add]
+    simp [A, φ, m₁, ← add_mul, ← mul_add]
   have norm_one : ‖F₀ 1‖ = J * (‖φ g₁‖ * ‖cP 1 1‖) := by simp [F₀_one, abs_of_pos J_pos]
   calc ‖∑ i, c i * choiceFn j i (g * (h, 1)) - F₀ h‖
     _ ≤ 2 * ‖φ g₁‖ * ε * D.b ^ nStar D * J := by rwa [h_diff]
