@@ -12,7 +12,7 @@ import Lib.General.NumberTheory.PadicLimitsValuation
 import Lib.PadicComparison.Descent.TestCategory
 
 /-!
-# Height bounds for families over pairs and the product formula
+# Height bounds for families over pairs
 
 Heights of families of complex numbers indexed by the pairs `ι` of a prime `l` and an isomorphism
 `ℂ ≃+* ℚ̄_l`. The pairs (`TauCeti.PrimePadicIso`), the bound `TauCeti.PrimePadicIso.HeightLe y c`
