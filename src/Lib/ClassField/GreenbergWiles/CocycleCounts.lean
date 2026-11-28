@@ -327,7 +327,8 @@ end SymbolMaps
 lemma AddMonoidHom.card_eq_card_ker_mul_card_mul_card_range {T J D : Type} [AddCommGroup T]
     [AddCommGroup J] [AddCommGroup D] (r : T →+ J) (p : r.ker →+ D) (hp : p.range = ⊤) :
     Nat.card T = Nat.card p.ker * Nat.card D * Nat.card r.range := by
-  rw [← r.ker.card_mul_index, ← p.ker.card_mul_index, index_ker, index_ker, hp, card_top]
+  rw [← AddSubgroup.card_ker_mul_card_range r,
+    ← AddSubgroup.card_ker_mul_card_of_surjective (p.range_eq_top.mp hp)]
 
 /-- Counting along `d : A → B` and a surjection `j` from `(ι → A) × ker d` onto `H`:
 `#A ^ (#ι + 1) = #H * #(range d) * #(ker j)`. -/
@@ -335,9 +336,9 @@ lemma AddMonoidHom.card_pow_succ_eq_card_mul_card_range_mul_card_ker {ι A B H :
     [AddCommGroup A] [AddCommGroup B] [AddCommGroup H] (d : A →+ B) (j : (ι → A) × d.ker →+ H)
     (hj : Function.Surjective j) :
     Nat.card A ^ (Fintype.card ι + 1) = Nat.card H * Nat.card d.range * Nat.card j.ker := by
-  rw [pow_succ, ← card_eq_fintype_card, ← Nat.card_fun, ← d.ker.card_mul_index, ← mul_assoc,
-    ← Nat.card_prod, ← j.ker.card_mul_index, index_ker, index_ker, j.range_eq_top.mpr hj,
-    card_top, mul_rotate]
+  rw [pow_succ, ← card_eq_fintype_card, ← Nat.card_fun,
+    ← AddSubgroup.card_ker_mul_card_range d, ← mul_assoc, ← Nat.card_prod,
+    ← AddSubgroup.card_ker_mul_card_of_surjective hj, mul_rotate]
 
 /-- Count of the trivialised cocycles, for split places indexed by `ι`. Let `V` be finite, killed by
 the prime `l`, fixed by `U`, Higman-projective over `G ⧸ U`, with `z - n` injective; let `U` fix
