@@ -132,6 +132,14 @@ its vectors. -/
 noncomputable def classForm (h : Gf E n) : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] O.FormV :=
   deltaForm (stdSpace E n).embFin ((stdSpace E n).weightRep O.columnCount O.detExp) O.levelChar h
 
+/-- The inner product of two forms on `V` is the class sum of the pairings of their values under
+`gramForm`, the hermitian form `(ξ, η) ↦ ξ* G η` of the integral Gram matrix `G` of the weight. The
+class sum `stdClassSum` of a function `f` for the level group of `O` is the sum of
+`f (g_c) / #Aut (g_c)` over the double cosets `c` of the rational points and that group. -/
+lemma inner_eq_stdClassSum_gramForm (φ φ' : O.FormV) :
+    inner ℂ φ φ' = stdClassSum O.levelGroup fun g : Gf E n ↦ gramForm (φ g) (φ' g) :=
+  LevelPlaces.LevelForm.innerAt_eq_stdClassSum 1 φ φ'
+
 /-- Let `h` be a point of the finite unitary group `Gf E n` of `V`. The inner product of the form
 `δ_h (v) = classForm O h v`, supported on the class of `h`, with a form `φ` is the Gram pairing
 `gramForm` of `v` with the value of `φ` at `h`. -/
@@ -142,19 +150,12 @@ lemma inner_classForm (h : Gf E n) (φ : O.FormV) (v : WeylIndex n O.columnCount
   let L (g : Gf E n) : (WeylIndex n O.columnCount → ℂ) →+ ℂ := (gramForm.flip (φ g)).toAddMonoidHom
   have h_sum : inner ℂ (classForm O h v) φ =
       stdClassSum O.levelGroup fun g : Gf E n ↦ L g (classForm O h v g) :=
-    LevelPlaces.LevelForm.innerAt_eq_stdClassSum 1 (classForm O h v) φ
+    inner_eq_stdClassSum_gramForm (classForm O h v) φ
   refine h_sum.trans (classSum_deltaForm L fun γ k ↦ ?_)
-  set ρ : Representation ℂ (U (stdSpace E n).J) (WeylIndex n O.columnCount → ℂ) :=
-    (stdSpace E n).weightRep O.columnCount O.detExp
-  have h_equivariant : φ ((stdSpace E n).embFin γ * h * k) = O.levelChar k • ρ γ (φ h) :=
-    levelSpace_smoothFormRep_apply φ.property γ h k
-  have h_unitary : gramForm (ρ γ v) (ρ γ (φ h)) = gramForm v (φ h) := by
-    simp only [ρ, Space.weightRep_apply, gramForm_conjWeylRep]
-  have h_unit : conj (O.levelChar k) * O.levelChar k = 1 := by
-    rw [Complex.conj_mul', (LevelPlaces.isOfFinOrder_level_char k).norm_eq_one]
-    simp
-  change gramForm (O.levelChar k • ρ γ v) (φ ((stdSpace E n).embFin γ * h * k)) = gramForm v (φ h)
-  rw [h_equivariant, LinearMap.map_smulₛₗ₂, map_smul, smul_smul, h_unit, one_smul, h_unitary]
+  change gramForm (O.levelChar k • (stdSpace E n).weightRep O.columnCount O.detExp γ v)
+    (φ ((stdSpace E n).embFin γ * h * k)) = _
+  rw [levelSpace_smoothFormRep_apply φ.property γ h k]
+  exact O.gramForm_levelChar_smul_weightRep γ k v (φ h)
 
 /-- Let `h` be a point of the finite unitary group `Gf E n` of `V` and `g` a point of the adelic
 unitary group `G E O.signs` of the space `O.W` of rank `r`. The descent `O.normalizedDescent` is the

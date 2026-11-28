@@ -4,6 +4,7 @@ import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.LinearAlgebra.Span.TensorProduct
+import TauCeti.Algebra.Ring.GeomSum
 public import Lib.PadicHodge.Kisin.Modules
 import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Kisin.FrameTheorem
@@ -276,9 +277,9 @@ lemma isPrimitiveRoot_thetaPhiInv_teichmuller_epsTilt :
 lemma sum_pow_eq_zero_of_isPrimitiveRoot {R : Type*} [CommRing R] [IsDomain R] {ζ : R}
     {q N m : ℕ} (hζ : IsPrimitiveRoot ζ q) (hN : q ∣ N) (hm : ¬q ∣ m) :
     ∑ l : Fin N, (ζ ^ m) ^ l.val = 0 := by
-  apply mul_left_cancel₀ (sub_ne_zero.2 (mt (hζ.pow_eq_one_iff_dvd m).1 hm) : ζ ^ m - 1 ≠ 0)
-  rw [← sum_range, mul_geom_sum, pow_right_comm, (hζ.pow_eq_one_iff_dvd N).2 hN]
-  simp
+  have h_ne : ζ ^ m ≠ 1 := mt (hζ.pow_eq_one_iff_dvd m).mp hm
+  rw [← sum_range, TauCeti.geom_sum_eq_zero_iff_pow_eq_one h_ne, pow_right_comm,
+    (hζ.pow_eq_one_iff_dvd N).mpr hN, one_pow]
 
 /-- The Galois elements for the step n = 0 of the depth lemma. There are p^c elements t_l of the
 Galois group Γ' of the chart (`k.galMonoid`) such that for every s in the ring S of the chart and
@@ -355,6 +356,7 @@ abbrev stdOrdersPart (l : ℕ) (i : Letter) : Submodule k.S L.Ambient :=
 variable {a i c} {L' : JumpLattice O} {c' : ℕ → ℤ → ℤ} {μ : L.Functional} {x : L.Ambient}
   {g : k.galMonoid}
 
+/-- `L.valueAt a μ x` is the form `μ` evaluated at `φ^{-a} x`. -/
 lemma valueAt_def : L.valueAt a μ x = μ ((φ ^ a)⁻¹ • x) := rfl
 
 @[simp]
@@ -693,12 +695,20 @@ lemma span_kisinLoc : span Ainf (L.kisinLoc : Set L.Ambient) = L.kisinLocAinf :=
   exact span_eq_of_le _ (fun x ↦ mem_kisinLocAinf_of_mem_kisinLoc)
     fun x hx ↦ saturateBy_induction hx h_base h_step
 
+/-- An S-linear map f: A_inf → S preserves linear relations among elements v_i of `L.fracSpan` on
+which all Γ'-equivariant forms take values in the field 𝒦₀ = `valueField 0`. This is a part of
+`frame_theorem`. -/
+lemma sum_map_smul_eq_zero_of_mem_valueFieldPoints (f : Ainf →ₗ[k.S] k.S) {ι : Type} [Fintype ι]
+    {v : ι → L.Ambient} {b : ι → Ainf} (hv : ∀ i : ι, v i ∈ L.valueFieldPoints L.fracSpan)
+    (h_zero : ∑ i : ι, b i • v i = 0) : ∑ i : ι, f (b i) • v i = 0 :=
+  L.frame_theorem.sum_map_smul_eq_zero f v b hv h_zero
+
 /-- An S-linear map f: A_inf → S preserves linear relations among elements v_i of `L.kisinLoc`, the
 Kisin module with all φ^a E inverted: if ∑ b_i v_i = 0 with b_i in A_inf, then ∑ f(b_i) v_i = 0. -/
 lemma sum_map_smul_eq_zero_of_mem_kisinLoc (f : Ainf →ₗ[k.S] k.S) {ι : Type} [Fintype ι]
     {v : ι → L.Ambient} {b : ι → Ainf} (hv : ∀ i : ι, v i ∈ L.kisinLoc)
     (h_zero : ∑ i : ι, b i • v i = 0) : ∑ i : ι, f (b i) • v i = 0 := by
-  refine L.frame_theorem.sum_map_smul_eq_zero f _ _ (fun i ↦ ?_) h_zero
+  refine sum_map_smul_eq_zero_of_mem_valueFieldPoints f (fun i ↦ ?_) h_zero
   exact ⟨kisinLocAinf_le_fracSpan (hv i).1, (hv i).2⟩
 
 /-- Let L be a Galois lattice over the Kummer chart and a ≥ 0. Let μ be a form, that is, an

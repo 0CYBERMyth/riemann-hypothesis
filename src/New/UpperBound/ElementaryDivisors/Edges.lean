@@ -149,6 +149,13 @@ section Edges
 variable {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W] [IsLocalRing W] [CommRing O]
   (T : FrobeniusCycle N W O)
 
+/-- A coefficient vector `v` lies in `T.translatesIn n τ I B` if and only if its translates by the
+Levi subgroup of the labelling `τ` have their coefficients at the exponents in `B` in `I`. -/
+lemma mem_translatesIn_iff {τ : Fin k → ℕ} {I : Ideal O} {B : Set (Exponents N k n)}
+    {v : Exponents N k n → O} :
+    v ∈ T.translatesIn n τ I B ↔ ∀ g ∈ levi W τ, ∀ β ∈ B, (T.letterRep n g *ᵥ v) β ∈ I :=
+  Iff.rfl
+
 /-- Let `v` be a coefficient vector whose translates `T.letterRep n g *ᵥ v`, for `g` in the Levi
 subgroup of the labelling `τ`, have their coefficients at the exponents in `B` in the maximal ideal
 of `O`. Then the translates of the reduction of `v`, for the Frobenius cycle pushed to the residue
@@ -157,6 +164,7 @@ lemma residue_mem_translatesIn [IsLocalRing O] {τ : Fin k → ℕ} {B : Set (Ex
     {v : Exponents N k n → O} (hv : v ∈ T.translatesIn n τ (maximalIdeal O) B) :
     (fun β : Exponents N k n ↦ residue O (v β)) ∈
       (T.map (residue O)).translatesIn n τ (⊥ : Ideal (ResidueField O)) B := by
+  rw [mem_translatesIn_iff] at hv ⊢
   intro g hg β hβ
   have h_residue : ((T.map (residue O)).letterRep n g *ᵥ fun α ↦ residue O (v α)) β =
       residue O ((T.letterRep n g *ᵥ v) β) := by simp [letterRep_map, mulVec, dotProduct]
@@ -236,18 +244,13 @@ exponent `β` is `w ^ depth β`, where `depth β` is the degree in the variables
 even letters and `b < r` in odd letters. -/
 lemma commute_depthScaling_letterRep {r : ℕ} {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r)) :
     Commute (T.depthScaling k n r) (T.letterRep n g) := by
-  have h_letter (s : ZMod N) :
-      (diagonal fun b : Fin k ↦ T.sqrtPrime ^ T.deepIndicator r (b, s)) * T.letterMatrix s g =
-        T.letterMatrix s g * diagonal fun b : Fin k ↦ T.sqrtPrime ^ T.deepIndicator r (b, s) := by
-    ext i j
-    rw [diagonal_mul, mul_diagonal, mul_comm]
-    by_cases hij : twoBlock k r i = twoBlock k r j
-    · have h_depth : T.deepIndicator r (i, s) = T.deepIndicator r (j, s) := by
-        grind [deepIndicator, twoBlock]
-      rw [h_depth]
-    · simp [T.letterMatrix_eq_zero_of_mem_levi hg s hij]
   simp only [commute_iff_eq, depthScaling_eq_kroneckerPi, letterRep_apply, ← kroneckerPi_mul,
-    ← map_mul, h_letter]
+    ← map_mul]
+  refine congrArg kroneckerPi <| funext fun s ↦ congrArg (symPowMatrix n) <| Matrix.ext fun i j ↦ ?_
+  rw [diagonal_mul, mul_diagonal, mul_comm]
+  by_cases hij : twoBlock k r i = twoBlock k r j
+  · grind [deepIndicator, twoBlock]
+  · simp [T.letterMatrix_eq_zero_of_mem_levi hg s hij]
 
 /-- The forms that lie in the halfway lattices of all edges from the origin, in the normalized
 coefficients `v` of one edge. The form is `w ^ (-m) h` for an integral form `h`; every edge from
@@ -413,7 +416,7 @@ lemma dvd_depthScaling_mulVec_of_dvd_edgeRestriction {r : ℕ} {src : E → X} {
   -- Write `γ = u * g e` with `u` parahoric and `src e = y`.
   obtain ⟨e, rfl, he⟩ : ∃ e : E, src e = y ∧ g e * γ⁻¹ ∈ parahoric W (twoBlock k r) := by
     simpa [QuotientGroup.eq] using h_surj (y, ↑γ⁻¹)
-  have hu : γ * (g e)⁻¹ ∈ parahoric W (twoBlock k r) := by simpa using inv_mem he
+  have hu : γ * (g e)⁻¹ ∈ parahoric W (twoBlock k r) := inv_mem he
   obtain ⟨A, hA : T.depthScaling k n r * T.letterRep n (γ * (g e)⁻¹) = A * T.depthScaling k n r⟩ :=
     T.exists_depthScaling_mul_letterRep_eq hu
   have h_translate : T.depthScaling k n r * T.letterRep n γ =

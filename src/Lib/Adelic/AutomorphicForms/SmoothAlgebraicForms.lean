@@ -256,6 +256,15 @@ def smoothPairing
     (fun φ ψ₁ ψ₂ ↦ by simp [classIntegral_add, ← Pi.add_def, hB])
     (fun c φ ψ ↦ by simp)
 
+/-- The value of `New.smoothPairing` at two forms is the integral of their pointwise pairing. -/
+lemma smoothPairing_apply
+    (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
+      B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v')
+    (φ φ' : V.forms κ) :
+    smoothPairing B hB φ φ' =
+      classIntegral V.Γf (stdLevel E n) fun g : Gf E n ↦ B (φ.val g) (φ'.val g) :=
+  rfl
+
 /-- The pairing `New.smoothPairing` of forms of weight κ on the definite space V, by a form `B`
 invariant under `New.Space.weightRep`, is unchanged when both forms are translated on the right by
 the same finite adelic point `a`. -/
@@ -266,6 +275,7 @@ lemma smoothPairing_formTranslation
     smoothPairing B hB (V.formTranslation κ a φ) (V.formTranslation κ a φ') =
       smoothPairing B hB φ φ' := by
   -- The integral over Γ\G_f does not change under right translation of the integrand.
+  rw [smoothPairing_apply, smoothPairing_apply]
   exact classIntegral_map_mul_right (.id ℂ) a (pairing_mem_smoothInvariants hB φ φ') fun g ↦ by simp
 
 end SmoothFormPairing
@@ -439,9 +449,8 @@ lemma IsHCParam.eq_hcParameter (h : IsHCParam κ e l) (w : Φ) (i : n) :
     simpa [Fin.exists_iff] using (h w).2
   have hv_inj : v.Injective := fun j k hjk ↦ h.injective w (by rw [hv j, hv k, hjk])
   have hv_bij : v.Bijective := (bijective_iff_injective_and_card v).2 ⟨hv_inj, by simp⟩
-  have h_position : decreasingPosition (l w) i = v i := by
-    rw [decreasingPosition, ← Fin.card_Iio (v i)]
-    exact card_bijective v hv_bij (by simp [hv, hcParameter_strictAnti.lt_iff_gt])
+  have h_position := decreasingPosition_eq_of_bijective (l := l w) hv_bij
+    (fun j k ↦ by simp [hv, hcParameter_strictAnti.lt_iff_gt]) i
   rw [h_position, hv]
 
 /-- For a parameter `l` of `(κ, e)`, every position q < |n| is taken: some index i is at position q

@@ -113,15 +113,43 @@ instance [HasFlatValues F] : IsExactFunctor (abTensor.flip F) := by
 
 /-! ### Total cohomology and the Yoneda product -/
 
+/-- The zero class of `Ext^a(N, F)`, as a named constant for `New.Variety.addCommGroupH`. -/
+@[reducible]
+def H.zero : H N F a := 0
+
 /-- The sum `x + y` of two classes in `Ext^a(N, F)`, as a named constant for
 `New.Variety.addCommGroupH`. -/
 @[reducible]
 def H.add (x y : H N F a) : H N F a := x + y
 
-/-- The abelian group structure of `Ext^a(N, F)`, equal to Mathlib's by definition. The addition is
-written through `New.Variety.H.add` for elaboration only: without the named constant,
-definitional equality checks on sums of classes time out in later files. -/
-instance addCommGroupH : AddCommGroup (H N F a) := { Ext.instAddCommGroup with add := .add }
+/-- The negative `-x` of a class in `Ext^a(N, F)`, as a named constant for
+`New.Variety.addCommGroupH`. -/
+@[reducible]
+def H.neg (x : H N F a) : H N F a := -x
+
+/-- The difference `x - y` of two classes in `Ext^a(N, F)`, as a named constant for
+`New.Variety.addCommGroupH`. -/
+@[reducible]
+def H.sub (x y : H N F a) : H N F a := x - y
+
+/-- The multiple `k • x` of a class in `Ext^a(N, F)` by a natural number, as a named constant for
+`New.Variety.addCommGroupH`. -/
+@[reducible]
+def H.nsmul (k : ℕ) (x : H N F a) : H N F a := k • x
+
+/-- The multiple `k • x` of a class in `Ext^a(N, F)` by an integer, as a named constant for
+`New.Variety.addCommGroupH`. -/
+@[reducible]
+def H.zsmul (k : ℤ) (x : H N F a) : H N F a := k • x
+
+/-- The abelian group structure of `Ext^a(N, F)`, equal to Mathlib's by definition. Its operations
+are written through the named constants `New.Variety.H.zero`, `New.Variety.H.add`, … for
+elaboration only. Mathlib's operations are transported along `Ext.homEquiv`, so a definitional
+equality check between two of them at different but equal arguments unfolds both into the derived
+category; between two applications of a named constant it compares the arguments first. -/
+instance addCommGroupH : AddCommGroup (H N F a) :=
+  { Ext.instAddCommGroup with
+    zero := .zero, add := .add, neg := .neg, sub := .sub, nsmul := .nsmul, zsmul := .zsmul }
 
 /-- The total Ext group, the direct sum of the Ext^n(N,F) over all n ≥ 0. -/
 abbrev TotalH (N F : AbFunctor C) : Type 2 := DirectSum ℕ (H (C := C) N F)
@@ -398,13 +426,21 @@ lemma exact_triangle (h : S.ShortExact) (F : AbFunctor C) :
     · exact .inr ⟨n, add_comm 1 n,
         (L.exact_delta_f n y).1 (h_zero.1 (hy (n + 1) (zero_add (n + 1))))⟩
 
+/-- The cohomology Ext(`freeAb (reprBy c)`, G) of the free abelian functor ℤ[Hom(c, −)] on a
+representable functor is concentrated in degree zero. -/
+lemma bijective_directSum_of_zero_reprBy (G : AbFunctor C) (c : C) :
+    Bijective (DirectSum.of (H (freeAb (reprBy c)) G) 0) :=
+  ⟨of_injective 0, fun x ↦ ⟨x 0, ext fun
+    | 0 => rfl
+    | _ + 1 => by subsingleton⟩⟩
+
 /-- The Yoneda isomorphism from G(c) to the total Ext(ℤ[h_c], G), which is concentrated in
 degree 0; here h_c = Hom(c, −). -/
 def sectionEquiv (G : AbFunctor C) (c : C) : G c ≃+ TotalH (freeAb (reprBy c)) G :=
   -- Yoneda identifies the sections with the classes of degree zero, and these are all classes.
   (homReprEquiv c G).symm.trans
     ((addEquiv₀ (C := AbFunctor C)).symm.trans
-      (AddEquiv.ofBijective _ ⟨of_injective 0, fun x ↦ ⟨x 0, ext fun | 0 => rfl | _ + 1 => by subsingleton⟩⟩))
+      (AddEquiv.ofBijective _ (bijective_directSum_of_zero_reprBy G c)))
 
 end TotalH
 

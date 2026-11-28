@@ -414,20 +414,15 @@ lemma New.Variety.isOpenSubfunctor_fieldLocus_eq_imp_mem {k : Type} [CommRing k]
     IsOpenSubfunctor
       (fieldLocus fun (K : CommAlg k) (x : W.obj K) ↦ u.app K x = u'.app K x → x ∈ V.obj K) := by
   refine isOpenSubfunctor_fieldLocus fun A x ↦ ?_
-  obtain ⟨J, hJ⟩ : ∃ J : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
-      X.map φ (u.app A x) = X.map φ (u'.app A x) ↔ J ≤ ker φ.hom :=
-    IsSeparatedFunctor.exists_ideal A (u.app A x) (u'.app A x)
+  obtain ⟨J, hJ⟩ := IsSeparatedFunctor.exists_ideal_coincidence u u' x
   obtain ⟨I, hI⟩ : ∃ I : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
       W.map φ x ∈ V.obj B ↔ I.map φ.hom = ⊤ := hV A x
   -- Over a field: `φ` kills `J` exactly at a coincidence, and does not kill `I` exactly on `V`.
   refine ⟨I ⊔ J, fun K φ hK ↦ ?_⟩
   let h_field : Field K := hK.toField
-  have h_coin : u.app K (W.map φ x) = u'.app K (W.map φ x) ↔ J ≤ ker φ.hom := by
-    rw [u.naturality_apply, u'.naturality_apply]
-    exact hJ K φ
   have h_mem : W.map φ x ∈ V.obj K ↔ ¬I ≤ ker φ.hom := by
     rw [hI K φ, ← isAtom_top.ne_bot_iff_eq le_top, Ne, I.map_eq_bot_iff_le_ker]
-  rw [h_coin, h_mem, sup_le_iff, not_and]
+  rw [hJ K φ, h_mem, sup_le_iff, not_and]
   exact imp_not_comm
 
 /-- A point `x` with coordinates `v` on the cone of `g`, the coordinates of a field point `η`,
@@ -515,6 +510,14 @@ lemma New.Variety.hodgeTateMap_ne_zero_of_isCoincidenceSet {p : ℕ} {k : Type} 
       map_pointClass_eq_sum_of_isCoincidenceSet proj t ht, h_sum, map_zero, map_zero]
   exact hodgeTateMap_pointClass_ne_zero Q (by rw [hη, hη₀, map_zero])
 
+/-- A functor with a map `j` to a separated functor `X` that is injective on points is separated. -/
+lemma New.Variety.isSeparatedFunctor_of_injective {k : Type} [CommRing k] {W X : CommAlg k ⥤ Type 1}
+    [hX : IsSeparatedFunctor X] (j : W ⟶ X) (hj : ∀ A : CommAlg k, Function.Injective (j.app A)) :
+    IsSeparatedFunctor W :=
+  ⟨fun A y y' ↦ by
+    simpa only [← (hj _).eq_iff, j.naturality_apply] using
+      hX.exists_ideal A (j.app A y) (j.app A y')⟩
+
 /-- Let `k` be algebraically closed of characteristic zero with an embedding in Q̄_p, and let `Y` be
 a scheme over Spec `R`, embedded in projective space by `L` and having an atlas of étale charts of
 dimension `d`. Let `pointClass d z` denote the class of a `k`-point `z` of `Y` in degree-`d` Hodge
@@ -594,9 +597,7 @@ lemma New.Variety.exists_map_separating_class {p : ℕ} {k : Type} [Field k] [Em
     have h_nat := α.naturality_apply σ (⟨ψ⟩ : (reprBy C.coordRing).obj A)
     change α.app A ⟨ψ ≫ σ⟩ = _ at h_nat
     exact (congrArg (fun f : U.coordRing ⟶ A ↦ α.app A ⟨f⟩) h_comp).symm.trans h_nat
-  have h_sep : IsSeparatedFunctor O.toFunctor := ⟨fun A y y' ↦ by
-    simpa only [← (hj _).eq_iff, j.naturality_apply] using
-      IsSeparatedFunctor.exists_ideal A (j.app A y) (j.app A y')⟩
+  have h_sep : IsSeparatedFunctor O.toFunctor := isSeparatedFunctor_of_injective j hj
   -- Pull-back along `proj` is injective, by the Noether normalisation `Λ`.
   have h_inj :
       Function.Injective
