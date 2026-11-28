@@ -631,17 +631,6 @@ lemma theta_iterate_frobEnd_mu (j : ℕ) : theta (frobEnd^[j] mu) = 0 := by
 /-- `θ μ = 0`, since `μ = [ε] - 1` and `ε^♯ = 1`. -/
 lemma theta_mu : theta mu = 0 := by simpa using theta_iterate_frobEnd_mu 0
 
-/-- `θ (φ ^ j ξ) = p` for all `j ≥ 1`. -/
-lemma theta_iterate_frobEnd_xi (j : ℕ) : theta (frobEnd^[j + 1] xi) = p := by
-  -- `φ ^ (j + 1) ξ = ∑_{i < p} [ε ^ p ^ j] ^ i`, and `θ [ε ^ p ^ j] = 1`, so the sum goes to `p`
-  have h_iter :
-      frobEnd^[j + 1] xi = ∑ i ∈ Finset.range p, teichmuller p (epsTilt ^ p ^ j) ^ i := by
-    rw [xi_eq_sum, ← RingHom.coe_pow, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    -- `φ ^ (j + 1) [ε^{1/p}] = [(ε^{1/p}) ^ p ^ (j + 1)] = [ε ^ p ^ j]`
-    rw [map_pow, RingHom.coe_pow, iterate_frobEnd_teichmuller, epsTilt, ← pow_mul, ← pow_succ']
-  simp [h_iter]
-
 /-- `θ ξ = 0`, because `θ ξ * θ τ = θ μ = 0` and `θ τ ≠ 0`. -/
 @[simp]
 lemma theta_xi : theta xi = 0 := by
@@ -675,9 +664,7 @@ lemma toWittResidue_smul_of_isFrob {n : ℕ} (h_isFrob : IsFrob (intQpBar p) (p 
   -- condition on `ℂ_p` (balls are open and closed)
   have h_frob (y : ℂ_[p]) : dist y 0 ≤ 1 → dist (g⁻¹ • y - y ^ p ^ n) 0 < 1 := by
     induction y using UniformSpace.Completion.induction_on with
-    | hp =>
-      exact isClosed_imp (isOpen_closedBall _ one_ne_zero) <| (isClosed_ball 0 1).preimage <|
-        (continuous_const_smul _).fun_sub (continuous_pow _)
+    | hp => exact isClosed_frobenius_congruence (continuous_const_smul g⁻¹) (p ^ n)
     | ih y =>
       obtain ⟨-, h_cong⟩ := h_isFrob
       intro h_le
@@ -757,16 +744,19 @@ lemma existsUnique_shiftDiff_eq_of_pow_eq_zero {R : Type} [CommRing R] {r : R} {
 nilpotent. -/
 lemma OFlat.exists_pow_coeff_eq_zero (h : ¬IsUnit t) (k : ℕ) :
     ∃ N : ℕ, PreTilt.coeff k t ^ N = 0 := by
-  -- With `μ₀` the constant coefficient of `μ = ξ * τ`, some `t ^ N` is divisible by `μ₀ ^ p ^ k`,
-  -- whose `k`-th coordinate is the zeroth one of `μ₀`, that is `θ μ` modulo `p`; and `θ ξ = 0`.
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, constantCoeff mu ^ p ^ k ∣ t ^ N :=
-    exists_dvd_pow h (pow_ne_zero _ constantCoeff_mu_ne_zero)
-  rw [← xi_mul_tau] at hN
-  -- `theta_xi` in the unfolded form that the simplifier meets
-  have h_xi : fontaineTheta OC p xi = 0 := theta_xi
-  refine ⟨N, ?_⟩
-  simpa [OFlat, ← iterate_frobenius, PreTilt.coeff_iterate_frobenius', h_xi,
-    ← mk_fontaineTheta] using map_dvd (PreTilt.coeff k) hN
+  -- The untilt of a nonunit is a nonunit, so a power of it is divisible by `p`.
+  have h_untilt : ¬IsUnit t.untilt := by
+    simpa [OFlat, isUnit_iff_dvd_one, ← untilt_dvd_iff] using h
+  obtain ⟨N, hN⟩ := OC.exists_dvd_pow h_untilt
+    (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero)
+  have h_zero : PreTilt.coeff 0 t ^ N = 0 := by
+    rw [← PreTilt.mk_untilt_eq_coeff_zero, ← map_pow (Ideal.Quotient.mk _)]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr hN)
+  -- The `p ^ k`-th power of coordinate `k` is the zeroth coordinate.
+  have h_pow : PreTilt.coeff k t ^ p ^ k = PreTilt.coeff 0 t := by
+    simpa only [zero_add, iterate_frobenius, map_pow] using
+      (PreTilt.coeff_iterate_frobenius 0 k t)
+  exact ⟨p ^ k * N, by rwa [pow_mul, h_pow]⟩
 
 /-- If `t ∈ O^♭` is not a unit, then `O^♭` is `t`-adically separated. -/
 lemma OFlat.isHausdorff_span_singleton_of_not_isUnit (h : ¬IsUnit t) :

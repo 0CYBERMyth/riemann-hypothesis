@@ -184,7 +184,7 @@ lemma New.Selmer.relLength_le_of_comesFromClass {ℓ : ℕ} [ThePrime ℓ] {R Γ
       fun s hs ↦ orthogonal s (hN s hs)
   -- A relative index is the cardinality of the quotient whose length is `relLength`.
   change relLength N A ≤ relLength (crysCocycles L.tateDual.ρ) H
-  exact length_le_of_card_dvd ℓ index_dvd
+  exact length_le_of_card_dvd index_dvd
 
 /-- Let `Γ` be a group with a map to the absolute Galois group of `ℚ_ℓ` with open image
 (`OverGp Γ ℓ`), and let `R` be the integer ring of a finite extension of `ℚ_ℓ`. Let `InClass F K U`

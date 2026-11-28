@@ -2,6 +2,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import Lib.General.Measure.HaarModulus
@@ -108,25 +109,19 @@ lemma continuous_ideleAt : Continuous (ideleAt v) := (continuous_evalAt v).units
 lemma finite_setOf_valued_val_ne_one : {v : FinPlace K | Valued.v (a.val v) ≠ 1}.Finite :=
   unitsEquiv_finite_valued_eq_one a
 
+private lemma idelesUnitOff_eq_sIntegralUnits :
+    idelesUnitOff S = sIntegralUnits (NumberField.RingOfIntegers K) K S := by
+  ext a
+  simp [idelesUnitOff, ← val_inj, ideleAt]
+
 /-- The ideles that are units at every place are the units of the ring of integral adeles. -/
 lemma idelesUnitOff_empty : idelesUnitOff ∅ = (Ô K).units := by
-  -- both sides consist of the ideles whose components all have valuation one
-  ext a
-  have h_mem : a ∈ idelesUnitOff ∅ ↔ ∀ w : FinPlace K, Valued.v (a.val w) = 1 := by
-    simp [idelesUnitOff, ← val_inj, ideleAt]
-  simp only [h_mem, Submonoid.mem_units_iff, Subring.mem_toSubmonoid, mem_Ô]
-  refine ⟨fun h ↦ ⟨fun w ↦ (h w).le, fun w ↦ ?_⟩, fun ⟨h, h_inv⟩ w ↦ ?_⟩ <;>
-    obtain ⟨h_eq, h_ne⟩ := idele_inv_apply_and_ne_zero w a
-  · simp [h_eq, h w]
-  · have h_le := h_inv w
-    rw [h_eq, map_inv₀, inv_le_one₀ ((Valuation.pos_iff _).2 h_ne)] at h_le
-    exact le_antisymm (h w) h_le
+  rw [idelesUnitOff_eq_sIntegralUnits, sIntegralUnits_empty]
+  exact integralUnits_eq_units_integralAdeles (NumberField.RingOfIntegers K) K
 
 lemma isOpen_idelesUnitOff : (idelesUnitOff S).IsOpen := by
-  -- It contains the open subgroup `idelesUnitOff ∅`, the units of `Ô K`.
-  have h_le : idelesUnitOff ∅ ≤ idelesUnitOff S := biInf_mono fun v _ ↦ Set.notMem_empty v
-  refine Subgroup.isOpen_mono h_le ?_
-  simpa only [idelesUnitOff_empty] using Submonoid.isOpen_units isOpen_Ô
+  rw [idelesUnitOff_eq_sIntegralUnits]
+  exact TauCeti.isOpen_sIntegralUnits (NumberField.RingOfIntegers K) K S
 
 variable {S a v} {w : FinPlace K}
 
@@ -141,7 +136,19 @@ lemma ideleAt_locIdele_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : ideleAt w (
 @[simp]
 lemma mem_idelesUnitOff :
     a ∈ idelesUnitOff S ↔ ∀ v : FinPlace K, v ∉ S → Valued.v (a.val v) = 1 := by
-  simp [idelesUnitOff, ← val_inj, ideleAt]
+  rw [idelesUnitOff_eq_sIntegralUnits, mem_sIntegralUnits_iff]
+
+/-- Two finite ideles have the same valuations outside `S` exactly when their quotient is a
+unit outside `S`. -/
+lemma div_mem_idelesUnitOff_iff {b : (𝔸f K)ˣ} :
+    a / b ∈ idelesUnitOff S ↔
+      ∀ w : FinPlace K, w ∉ S → Valued.v (a.val w) = Valued.v (b.val w) := by
+  rw [mem_idelesUnitOff]
+  refine forall₂_congr fun w _ ↦ ?_
+  change Valued.v (↑(ideleAt w (a / b)) : LocField w) = 1 ↔
+    Valued.v (↑(ideleAt w a) : LocField w) = Valued.v (↑(ideleAt w b) : LocField w)
+  rw [map_div, Units.val_div_eq_div_val, map_div₀]
+  exact div_eq_one_iff_eq (by simp)
 
 lemma idelesUnitOff_mono {T : Set (FinPlace K)} (h_sub : S ⊆ T) :
     idelesUnitOff S ≤ idelesUnitOff T :=
@@ -251,16 +258,6 @@ variable {K : Type*} [Field K] [NumberField K] {R S : Set (FinPlace K)}
 attribute [-simp] WithZero.inv_exp
 attribute [local simp] WithZero.exp_neg
 
-/-- Two nonzero fractional ideals with the same exponent at every prime are equal. -/
-@[ext]
-lemma fractionalIdeal_count_ext {I J : (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ}
-    (h_count : ∀ v : FinPlace K, count K v I.val = count K v J) :
-    I = J := by
-  -- A nonzero fractional ideal is the product of the primes raised to its exponents.
-  rw [Units.ext_iff, ← finprod_heightOneSpectrum_factorization' K I.ne_zero,
-    ← finprod_heightOneSpectrum_factorization' K J.ne_zero]
-  simp only [h_count]
-
 /-- The divisor map: a homomorphism `d` from the finite ideles to the nonzero fractional ideals such
 that (a) an idele `a` is integral at `w` exactly when the exponent of `w` in `d a` is nonnegative,
 (b) the kernel is the group of ideles that are units everywhere, (c) the chosen uniformiser at `w`
@@ -277,54 +274,24 @@ lemma exists_idele_divisor_hom :
         FractionalIdeal.mk0 K ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩) ∧
       -- (d)
       ∀ x : Kˣ, d (principalIdele x) = toPrincipalIdeal (𝓞 K) K x := by
-  classical
-  -- The divisor of an idele `a` is the fractional ideal `∏ w ^ ord_w(a)`. The claims are
-  -- checked exponent by exponent, since the exponents determine a nonzero fractional ideal
-  -- (`fractionalIdeal_count_ext`).
-  have h_exists_divisor (a : (𝔸f K)ˣ) : ∃ I : (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ,
-      ∀ w : FinPlace K, count K w I.val = -log (v (a.val w)) := by
-    refine ⟨.mk0 _ ?_, fun w ↦ count_finprod K w _ ?_⟩
-    · -- a finite product of powers of nonzero primes is nonzero
-      exact finprod_ne_zero fun w ↦ zpow_ne_zero _ (by simp [ne_bot])
-    · -- the exponent is `0` wherever `a` is a unit, so at all but finitely many places
-      exact .mono (finite_setOf_valued_val_ne_one a) fun w' (h_unit : v (a.val w') = 1) ↦ by
-        simp [h_unit]
-  choose d hd using h_exists_divisor
-  have hd_eq (a : (𝔸f K)ˣ) (I : (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ) :
-      d a = I ↔ ∀ w : FinPlace K, (v (a.val w))⁻¹ = exp (count K w I.val) := by
-    simp [New.fractionalIdeal_count_ext_iff, hd, isUnit_iff.mp, ← exp_inj (M := ℤ)]
-  have hd_mul (a b : (𝔸f K)ˣ) : d (a * b) = d a * d b := by
-    simp [hd_eq, hd, count_mul, isUnit_iff.mp, mul_comm]
-  -- For `x = a / b` the order of `x` at `w` is the exponent of `w` in `(x) = (a) / (b)`.
-  have h_val_principal (x : K) (hx : x ≠ 0) (w : FinPlace K) :
-      (w.valuation K x)⁻¹ = exp (count K w (spanSingleton (nonZeroDivisors (𝓞 K)) x)) := by
-    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (𝓞 K) x
-    obtain ⟨ha_ne, hb_ne⟩ : a ≠ 0 ∧ b ≠ 0 := by simpa using hx
-    -- `(a / b) = (b)⁻¹ (a)`
-    have h_span_eq : spanSingleton (nonZeroDivisors (𝓞 K))
-        (algebraMap (𝓞 K) K a / algebraMap (𝓞 K) K b) =
-        spanSingleton (nonZeroDivisors (𝓞 K)) (algebraMap (𝓞 K) K b)⁻¹ *
-          (Ideal.span {a} : Ideal (𝓞 K)) := by
-      rw [coeIdeal_span_singleton, ← div_spanSingleton, spanSingleton_div_spanSingleton]
-    -- the order of `a / b` is the order of `a` minus the order of `b`
-    rw [count_well_defined K w (spanSingleton_ne_zero_iff.2 hx) h_span_eq, map_div₀,
-      valuation_of_algebraMap, valuation_of_algebraMap, intValuation_if_neg w ha_ne,
-      intValuation_if_neg w hb_ne, ← exp_sub, ← exp_neg, neg_sub_neg, neg_sub]
-  -- A uniformiser at `p` gives an idele of order one at `p` and zero elsewhere.
-  have h_val_uniformizer (p w : FinPlace K) :
-      (v ((locIdele p (uniformizer p)).val w))⁻¹ = exp (if p = w then 1 else 0) := by
-    obtain rfl | h_eq := eq_or_ne p w
-    · simp [v_uniformizer]
-    · simp [locIdele_apply_of_ne h_eq.symm, h_eq]
-  refine ⟨.mk' d hd_mul, fun a w ↦ ?_, ext fun a ↦ ?_, fun p ↦ ?_, fun x ↦ ?_⟩
-  · -- (a) `v (a w) ≤ 1` exactly when its order `-log (v (a w))` is nonnegative
-    simp [hd, isUnit_iff.mp, ← exp_le_exp (G := ℤ)]
-  · -- (b) the divisor is trivial exactly when every order is `0`
-    simp [hd_eq, count_one, mem_idelesUnitOff]
-  · -- (c) the uniformiser at `p` has order `1` at `p` and `0` elsewhere
-    simpa [hd_eq, count_maximal] using h_val_uniformizer p
-  · -- (d) the orders of `x` are the exponents of the principal ideal `(x)`
-    simpa [hd_eq, principalIdele] using h_val_principal x x.ne_zero
+  refine ⟨IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal, fun a w ↦ ?_, ext fun a ↦ ?_,
+    fun w ↦ ?_,
+    -- (d) principal ideles map to principal fractional ideals
+    IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_unitEmbedding⟩
+  · -- (a) `v (a w) ≤ 1` iff its order `-log (v (a w))` is nonnegative
+    simp [IsDedekindDomain.FiniteAdeleRing.count_coe_toFractionalIdeal,
+      IsDedekindDomain.FiniteAdeleRing.adicOrd_def, isUnit_iff.mp, ← exp_le_exp (G := ℤ)]
+  · -- (b) the divisor is trivial iff `a` is a unit at every finite place
+    simp [IsDedekindDomain.FiniteAdeleRing.ker_toFractionalIdeal,
+      IsDedekindDomain.FiniteAdeleRing.mem_integralUnits_iff, mem_idelesUnitOff]
+  · -- (c) the uniformiser at `w` has order `1` at `w` and `0` elsewhere
+    rw [IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_apply, finprod_eq_single _ w]
+    · simp only [IsDedekindDomain.FiniteAdeleRing.adicOrd_def, locIdele_apply_self, v_uniformizer,
+        WithZero.log_exp, neg_neg, zpow_one]
+      exact Units.ext (IsDedekindDomain.HeightOneSpectrum.coe_unitOfPrime w K)
+    · intro u hu
+      rw [IsDedekindDomain.FiniteAdeleRing.adicOrd_eq_zero_iff.2
+        (by simp [locIdele_apply_of_ne hu]), zpow_zero]
 
 /-- The ideal class attached to a finite idele. -/
 @[no_expose]
