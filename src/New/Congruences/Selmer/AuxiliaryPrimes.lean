@@ -155,6 +155,7 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
     rfl
   have h_order_dvd : q ∣ orderOf g := by simp [h_order]
   obtain ⟨log, h_log⟩ := exists_zmod_log_of_dvd_orderOf h_gen h_order_dvd
+  -- `lg` is `residueUnit` followed by the character of the residue units that sends `g` to `1`.
   let lg : (LocField P)ˣ →* Multiplicative (ZMod q) := log.comp residueUnit
   have hlg_u : lg u = ofAdd 1 := by
     change log (residueUnit u) = ofAdd 1
