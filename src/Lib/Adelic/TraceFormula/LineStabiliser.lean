@@ -518,8 +518,7 @@ lemma apply_lineTranslate (hy : y ∈ levelSpace ρ (lineStabilizer w i)) (hz : 
     simpa only [mulVec_zero] using (mulVec_injective_iff_isUnit.2 (reduceGL k).isUnit).ne hz
   have h_col : (reduceGL (k * l)).val.col i =
       (1 : ResField w) • (reduceGL k).val *ᵥ (reduceGL l).val.col i := by
-    rw [one_smul, reduceGL_mul, Units.val_mul, ← mulVec_single_one, ← mulVec_single_one,
-      mulVec_mulVec]
+    rw [one_smul, reduceGL_mul, Units.val_mul, col_mul_eq_mulVec_col]
   rw [lineTranslate_eq_apply_of_col_eq_smul hy hz (one_smul _ _).symm,
     lineTranslate_eq_apply_of_col_eq_smul hy h_ne h_col, Subgroup.coe_mul,
     map_mul, mul_apply_eq_comp]

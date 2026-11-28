@@ -199,10 +199,9 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
       finsum_eq_sum_of_fintype, mulMoebius, finrank_pi_fintype]
   -- The new factor `S` has a root `x ^ |k| ^ e`, and its degree is `[k'(x) : k']`.
   have hzP : Polynomial.aeval z P = 0 := by simpa [hzS] using map_dvd (aeval z) h_dvd
-  have h_dvd_iff (d : ℕ) : S.natDegree ∣ d ↔ finrank k' k'⟮x⟯ ∣ d := by
-    rw [adjoin.finrank hx_int, natDegree_dvd_iff_of_common_root k' hP hS hzS hzP,
-      natDegree_dvd_iff_of_common_root k' hP (irreducible hx_int) (minpoly.aeval k' x) hx]
-  have degree_eq : S.natDegree = finrank k' k'⟮x⟯ := Nat.dvd_right_iff_eq.mp h_dvd_iff
+  have degree_eq : S.natDegree = finrank k' k'⟮x⟯ := by
+    rw [adjoin.finrank hx_int, natDegree_eq_div_gcd_of_common_root k' hP hS hzP hzS,
+      natDegree_eq_div_gcd_of_common_root k' hP (irreducible hx_int) hx (minpoly.aeval k' x)]
   obtain ⟨e, he, rfl⟩ : ∃ e < P.natDegree, x ^ Nat.card k ^ e = z :=
     exists_pow_card_pow_eq_of_root hP hx hzP
   -- the statement for `c`, by induction

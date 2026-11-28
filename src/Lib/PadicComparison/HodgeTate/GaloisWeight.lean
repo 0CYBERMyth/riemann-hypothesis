@@ -96,11 +96,13 @@ lemma thickeningOver.mulMu_twist [EmbeddedInQpBar p k] (g : Gp p) (c : PadicTest
       algebraMap Ainf c.Thickening (g • a) = algebraMap Ainf c'.Thickening a := by
     refine congrArg (algebraMap (WittVector p c.TiltRing) c.Thickening) ?_
     ext : 1
-    exact (congrArg _ (pow_one _)).trans (tiltMap_comp ..).symm
+    exact (congrArg (PreTilt.map p c.structureMap) (pow_one _)).trans
+      (RingHom.congr_fun (PreTilt.map_comp p c.structureMap (toRingHom (Gp p) OC g)) _).symm
   have h_mu : mu = g • ((cyclotomicGp g⁻¹).val • mu + mu ^ 2 * a) :=
     inv_smul_eq_iff.mp (eq_add_of_sub_eq' ha)
-  have h_sq : algebraMap Ainf c'.Thickening mu ^ 2 = 0 :=
-    c'.ker_thickeningProj_sq.le (Ideal.pow_mem_pow c'.thetaGeneric_mu 2)
+  have h_sq : algebraMap Ainf c'.Thickening mu ^ 2 = 0 := by
+    simpa only [pow_two] using
+      c'.mul_eq_zero_of_mem_ker_thickeningProj c'.thetaGeneric_mu c'.thetaGeneric_mu
   rw [mulMu_thickeningProj, h_mu, h_tw]
   -- Lift the scalar to the thickening and move it out of `mulMu`.
   let χ := (cyclotomicGp g⁻¹).val
@@ -190,7 +192,7 @@ private lemma mapThickening_twist {c d : PadicTest (p := p)} (u : c ⟶ d) :
       PadicTest.mapThickening u' (Ideal.Quotient.mk _ y) =
         Ideal.Quotient.mk (RingHom.ker d'.thetaGeneric ^ 2)
           (IsLocalization.map (Localization.Away (p : WittVector p d'.TiltRing))
-            (WittVector.map (p := p) (tiltMap u'.toRingHom : c'.TiltRing →+* d'.TiltRing))
+            (WittVector.map (p := p) (PreTilt.map p u'.toRingHom : c'.TiltRing →+* d'.TiltRing))
             (powers_le_comap_powers p _) y) :=
     rfl
   exact Ideal.Quotient.mk_surjective.forall.2 fun y ↦

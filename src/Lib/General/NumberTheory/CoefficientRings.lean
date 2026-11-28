@@ -94,14 +94,6 @@ lemma length_le_of_card_dvd [AddCommGroup X] [Module R X] [AddCommGroup Y] [Modu
     exact length_le_of_card_le (Nat.le_of_dvd Nat.card_pos h_card)
   · simp [length_eq_top_of_infinite (R := R) (Y := Y)]
 
-/-- Let `R` be a local ring with finite residue field, and let `X` and `Y` be `R`-modules. If `#X`
-divides `#Y`, or if `#X ≤ #Y` and `X` is finite, then `length R X ≤ length R Y`. Here `Nat.card`
-is `0` for an infinite type, so finiteness of `X` is needed in the second case only. -/
-lemma length_le_of_card_dvd_or_le [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
-    (h_card : Nat.card X ∣ Nat.card Y ∨ (Nat.card X ≤ Nat.card Y ∧ Finite X)) :
-    length R X ≤ length R Y :=
-  h_card.elim length_le_of_card_dvd fun ⟨h_le, _⟩ ↦ length_le_of_card_le h_le
-
 end LocalRingLength
 
 variable (ℓ : ℕ) [ThePrime ℓ]

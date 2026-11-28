@@ -113,8 +113,8 @@ lemma thetaGeneric_algebraMap_ainf (a : Ainf) :
       c.genericStructureMap (theta a) := by
   -- On `A_inf` the algebra map to `W(R♭)` is induced by the tilt of `O_C → R`, by definition.
   change c.thetaGeneric (algebraMap (WittVector p c.TiltRing) _
-    (WittVector.map (tiltMap c.structureMap) a)) = _
-  rw [thetaGeneric, IsLocalization.map_eq, fontaineTheta_map_tiltMap, genericStructureMap_coe]
+    (WittVector.map (PreTilt.map p c.structureMap) a)) = _
+  rw [thetaGeneric, IsLocalization.map_eq, WittVector.theta_natural, genericStructureMap_coe]
 
 /-- `θ` kills the element `μ = [ε] - 1` of `A_inf`. -/
 lemma thetaGeneric_mu :
@@ -163,6 +163,13 @@ lemma thickeningProj_surjective_and_ker_thetaGeneric :
 
 lemma ker_thickeningProj_sq : ker c.thickeningProj ^ 2 = ⊥ := by
   simp [thickeningProj, ker_quotient_lift, ← Ideal.map_pow]
+
+/-- The product of two elements in the kernel of the thickening projection is zero. -/
+lemma mul_eq_zero_of_mem_ker_thickeningProj {a b : c.Thickening}
+    (ha : a ∈ ker c.thickeningProj) (hb : b ∈ ker c.thickeningProj) : a * b = 0 := by
+  have h_sq : ker c.thickeningProj * ker c.thickeningProj = ⊥ :=
+    (pow_two (ker c.thickeningProj)).symm.trans c.ker_thickeningProj_sq
+  exact h_sq.le (mul_mem_mul ha hb)
 
 /-- The structure map `ℚ̄_p → ℂ_p → R[1/p]` lifts uniquely along `thickeningProj` to a
 `ℤ_p`-algebra map into the thickening, since `ℚ̄_p` is formally étale over `ℤ_p`. -/
@@ -242,7 +249,7 @@ lemma thickeningProj_mapThickening :
       d.thickeningProj (mapThickening f x) = mapGeneric f (c.thickeningProj x) := by
   rintro ⟨x⟩
   change d.thetaGeneric _ = mapGeneric f (c.thetaGeneric x)
-  simp [thetaGeneric, mapGeneric, IsLocalization.map_map, RingHom.comp, fontaineTheta_map_tiltMap,
+  simp [thetaGeneric, mapGeneric, IsLocalization.map_map, RingHom.comp, WittVector.theta_natural,
     tilt, wittFunctor]
 
 lemma mapThickening_uniqueLift (z : PadicAlgCl p) :
@@ -381,9 +388,8 @@ def proj : thickeningOver (k := k) ⟶ genericOver where
 μ = [ε] − 1. It is well defined since θ is onto and μ · ker θ ⊆ (ker θ)². -/
 def mulMu : genericOver c →+ thickeningOver c :=
   c.thickeningProj.toAddMonoidHom.liftOfSurjective c.thickeningProj_surjective
-    ⟨AddMonoidHom.mulLeft ⟦algebraMap Ainf _ mu⟧, fun b hb ↦ by
-      -- `μ` and `b` both lie in the kernel of `thickeningProj`, whose square is zero.
-      exact (sq _).ge.trans_eq c.ker_thickeningProj_sq (mul_mem_mul c.thetaGeneric_mu hb)⟩
+    ⟨AddMonoidHom.mulLeft ⟦algebraMap Ainf _ mu⟧,
+      fun _ hb ↦ c.mul_eq_zero_of_mem_ker_thickeningProj c.thetaGeneric_mu hb⟩
 
 /-- `mulMu` sends `θ(b)` to `μ b`. -/
 lemma mulMu_thickeningProj (b : c.Thickening) :
@@ -422,12 +428,12 @@ lemma isLeftRegular_xi {p : ℕ} [ThePrime p] (c : PadicTest) :
     IsLeftRegular (algebraMap Ainf (Localization.Away (p : WittVector p c.TiltRing)) xi) := by
   -- `ξ` is distinguished in `A_inf`, hence also in `W(R♭)`, and its zeroth coordinate vanishes
   -- modulo `p`; so `ξ` is a nonzerodivisor in `W(R♭)`, hence also after inverting `p`.
-  let ξ : WittVector p c.TiltRing := WittVector.map (tiltMap c.structureMap) xi
+  let ξ : WittVector p c.TiltRing := WittVector.map (PreTilt.map p c.structureMap) xi
   have h_dist : ξ.IsDistinguished :=
     (TauCeti.Perfectoid.IsIntegralPerfectoid.isDistinguished_of_ker_fontaineTheta_eq_span
-      ker_theta_eq_span_xi).map (tiltMap c.structureMap)
+      ker_theta_eq_span_xi).map (PreTilt.map p c.structureMap)
   have h_coeff : PreTilt.coeff 0 (ξ.coeff 0) = 0 := by
-    rw [← mk_fontaineTheta, fontaineTheta_map_tiltMap, theta_xi, map_zero, map_zero]
+    rw [← mk_fontaineTheta, WittVector.theta_natural, theta_xi, map_zero, map_zero]
   have : IsHausdorff (span {ξ.coeff 0}) c.TiltRing :=
     Perfection.isHausdorff_span_singleton_of_coeff_zero_eq_zero h_coeff
   exact (isRegular_iff_mem_nonZeroDivisors.mpr <| IsLocalization.nonZeroDivisors_le_comap
