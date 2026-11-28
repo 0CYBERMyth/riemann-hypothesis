@@ -84,9 +84,9 @@ the line of `e_i`, exactly when `h e_i` lies on the line of `g e_i`. -/
 lemma inv_mul_mem_parabolic_ne :
     g⁻¹ * h ∈ parabolic (· ≠ i) ↔
       ∃ c : F, (h : Matrix n n F).col i = c • (g : Matrix n n F).col i := by
-  have h_col (j : n) : (g⁻¹ * h) j i = ((g⁻¹ : GL n F) *ᵥ (h : Matrix n n F).col i) j := by
-    simp [Matrix.mul_apply, mulVec, dotProduct]
-  simp only [mem_parabolic_ne, h_col, ← exists_eq_smul_single_iff]
+  rw [mem_parabolic_ne, ← exists_eq_smul_single_iff]
+  change (∃ c : F, ((g⁻¹ * h : GL n F) : Matrix n n F).col i = c • Pi.single i 1) ↔ _
+  rw [Units.val_mul, col_mul_eq_mulVec_col]
   refine exists_congr fun c ↦ ?_
   rw [← mulVec_single_one (g : Matrix n n F), ← mulVec_smul]
   exact ⟨fun h_eq ↦ by simp [← h_eq, mulVec_mulVec],
