@@ -578,13 +578,16 @@ lemma DescendsOnCoset.induce [Finite Γ]
     rw [R.map_conj, h_conj_snd _ _ (R.apply_emb_eq_one v)]
   -- `F` is a class function, so the mean over `δ` of the count at `r δ` times `F δ` is `F γ`
   have h_mean_count : classInner (conjCount π s ∘ r) F = F γ := by
-    -- each `v` contributes `F (v⁻¹ * γ * v) = F γ`
-    have h_sum : ∑ δ : G, conj (conjCount π s (r δ)) * F δ = Nat.card G * F γ := by
-      -- `sum_boole` is left out so that the count stays a sum over `v` and the sums can be swapped;
-      -- `inv_inv` is left out so that `hF_class` matches `v⁻¹ * γ * v⁻¹⁻¹`
-      simp [h_count, apply_ite conj, -sum_boole, sum_comm (γ := G), ← map_inv,
-        hF_class, -inv_inv, sum_mul]
-    simp [classInner, finMean_eq, h_sum, ← Nat.card_eq_fintype_card, Nat.card_pos.ne']
+    -- For each `v`, the indicator selects one conjugate of `γ`.
+    have h_term (v : G) :
+        finMean (fun δ : G ↦ if δ = v⁻¹ * γ * v then F δ else 0) =
+          F γ / Nat.card G := by
+      have h_value : F (v⁻¹ * γ * v) = F γ := by simpa using hF_class γ v⁻¹
+      simp [finMean_eq, h_value, Nat.card_eq_fintype_card]
+    have h_card : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+    -- Leave out `sum_boole` so the count stays a sum over the conjugators `v`.
+    simp [classInner, h_count, apply_ite conj, -sum_boole, sum_mul, finMean_sum, h_term,
+      ← Nat.card_eq_fintype_card, field]
   calc induceClassFn π ρ h s
       = classInner ((conjCount π s ∘ r) ∘ ρ₀) f := h_induce
     _ = conj (classInner f ((conjCount π s ∘ r) ∘ ρ₀)) := (conj_classInner _ _).symm

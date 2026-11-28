@@ -405,6 +405,22 @@ end
 
 attribute [simp high] gram_kk gram_ll gram_lk gram_kl gram_ii gram_ik gram_il gram_ki gram_li
 
+omit [WeilData E] in
+/-- The two isotropic frames and the middle space resolve the identity in rational coordinates.
+The coordinates on the middle space use the inverse of its Gram matrix. -/
+lemma sum_rat_frame_mul_coord_eq_one :
+    D.k * (D.lᴴ * V.J) + D.i * (V₀.J⁻¹ * D.iᴴ * V.J) + D.l * (D.kᴴ * V.J) = 1 := by
+  let middle := V₀.J⁻¹ * D.iᴴ * V.J
+  have h_card : card ((p ⊕ n₀) ⊕ p) = card n := by simp +arith [D.card_eq]
+  -- Pairing the coordinate rows with the frame columns gives the identity block matrix.
+  have h_coord_frame : ((D.lᴴ * V.J).fromRows middle).fromRows (D.kᴴ * V.J) *
+      (D.k.fromCols D.i).fromCols D.l = 1 := by
+    rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
+    simp [middle, Matrix.mul_assoc V₀.J⁻¹,
+      nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V₀.isUnit_J)]
+  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows,
+    fromCols_mul_fromRows] at h_coord_frame
+
 /-- For a splitting, the adelic `p × n` matrix `lAdelicᴴ ε`, with `ε = stdForm E s`; it sends
 `lAdelic a + iAdelic w + kAdelic b` to `b`. -/
 def kCoord : Matrix p n (𝔸 E) := D.lAdelicᴴ * stdForm E s
@@ -437,15 +453,14 @@ lemma kCoord_mul_iAdelic : D.kCoord * D.iAdelic = 0 := by
   rw [kCoord, lAdelic, iAdelic, ratMap, ← Matrix.mul_assoc, V.gram_at_point_eq_map, D.gram_li]
   simp
 
-lemma lCoord_mul_kAdelic : D.lCoord * D.kAdelic = 0 := by
-  simpa [lCoord, kAdelic, D.gram_kk] using V.gram_at_point_eq_map D.k D.k
+lemma lCoord_mul_kAdelic : D.lCoord * D.kAdelic = 0 :=
+  D.symm.kCoord_mul_lAdelic
 
-lemma lCoord_mul_lAdelic : D.lCoord * D.lAdelic = 1 := by
-  simpa [lCoord, kAdelic, lAdelic, D.gram_kl] using V.gram_at_point_eq_map D.k D.l
+lemma lCoord_mul_lAdelic : D.lCoord * D.lAdelic = 1 :=
+  D.symm.kCoord_mul_kAdelic
 
-lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 := by
-  rw [lCoord, kAdelic, iAdelic, ratMap, ← Matrix.mul_assoc, V.gram_at_point_eq_map, D.gram_ki]
-  simp
+lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 :=
+  D.symm.kCoord_mul_iAdelic
 
 lemma iCoord_mul_kAdelic : D.iCoord * D.kAdelic = 0 := by
   simp [iCoord, kAdelic, iAdelic, ratMap, ← V.gram_point, conjTranspose_nonsing_inv,
@@ -453,11 +468,8 @@ lemma iCoord_mul_kAdelic : D.iCoord * D.kAdelic = 0 := by
   rw [← Matrix.mul_assoc D.iᴴ V.J, D.gram_ik]
   simp
 
-lemma iCoord_mul_lAdelic : D.iCoord * D.lAdelic = 0 := by
-  simp [iCoord, lAdelic, iAdelic, ratMap, ← V.gram_point, conjTranspose_nonsing_inv,
-    Matrix.mul_assoc, ← Matrix.map_mul]
-  rw [← Matrix.mul_assoc D.iᴴ V.J, D.gram_il]
-  simp
+lemma iCoord_mul_lAdelic : D.iCoord * D.lAdelic = 0 :=
+  D.symm.iCoord_mul_kAdelic
 
 lemma iCoord_mul_iAdelic : D.iCoord * D.iAdelic = 1 := by
   have h_point₀ : V₀.x.valᴴ * (V₀.J.map toAdele * V₀.x.val) = stdForm E s₀ := by
@@ -600,20 +612,28 @@ coordinates. -/
 abbrev ActsOnFrame (g : G E s) (c : Matrix p p (𝔸 E)) : Prop :=
   g.adeleMatrix * D.kAdelic = D.kAdelic * c
 
+/-- If a group element acts on the frame by an invertible matrix, its inverse acts by the
+inverse matrix. -/
+lemma ActsOnFrame.inv {a : GL p (𝔸 E)} (hk : D.ActsOnFrame g a.val) :
+    D.ActsOnFrame g⁻¹ a⁻¹.val := by
+  calc g⁻¹.adeleMatrix * D.kAdelic
+      = g⁻¹.adeleMatrix * (D.kAdelic * a.val) * a⁻¹.val := by simp [Matrix.mul_assoc]
+    _ = D.kAdelic * a⁻¹.val := by
+      rw [← hk, ← Matrix.mul_assoc, ← G.adeleMatrix_mul, inv_mul_cancel,
+        G.adeleMatrix_one, Matrix.one_mul]
+
+/-- Taking adjoints of the action on the frame gives the action of the inverse on its dual
+coordinate. -/
+lemma lCoord_mul_inv_adeleMatrix (hk : D.ActsOnFrame g a) :
+    D.lCoord * g⁻¹.adeleMatrix = aᴴ * D.lCoord := by
+  simpa [lCoord, adeleMatrix_inv, Matrix.mul_assoc] using
+    congrArg (fun M ↦ Mᴴ * stdForm E s) hk
+
 /-- If an element `g` of `G E s` acts on the adelic frame `kAdelic` by an invertible `a`
 (`g k = k a`), then `g` multiplies the `l`-coordinate by `a⁻ᴴ`: `lCoord g = a⁻ᴴ lCoord`. -/
 lemma lCoord_mul_adeleMatrix {a : GL p (𝔸 E)} (hk : D.ActsOnFrame g a.val) :
     D.lCoord * g.adeleMatrix = a⁻¹.valᴴ * D.lCoord := by
-  -- As `g k = k a`, the frame `k` is `g k a⁻¹`; take the adjoint and use that `g` preserves the
-  -- standard form.
-  have h_k : D.kAdelic = g.adeleMatrix * D.kAdelic * a⁻¹.val := by simp [hk]
-  calc D.lCoord * g.adeleMatrix
-    _ = (g.adeleMatrix * D.kAdelic * a⁻¹.val)ᴴ * stdForm E s * g.adeleMatrix := by
-      rw [← h_k, lCoord]
-    _ = a⁻¹.valᴴ * D.kAdelicᴴ * (g.adeleMatrixᴴ * stdForm E s * g.adeleMatrix) := by
-      simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = a⁻¹.valᴴ * D.lCoord := by
-      rw [g.conjTranspose_adeleMatrix_mul_stdForm_mul_adeleMatrix, lCoord, Matrix.mul_assoc]
+  simpa only [inv_inv] using D.lCoord_mul_inv_adeleMatrix (ActsOnFrame.inv D hk)
 
 /-- If an element `g` of `G E s` acts on the adelic frame `kAdelic` by a matrix `a`
 (`g k = k a`), then `a` is invertible. -/
@@ -900,14 +920,6 @@ abbrev IsMixedLaw (T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀) : Prop :=
       (adelicHeisenberg E 1).β (x + (x + D.lCoord *ᵥ y)) (D.kCoord *ᵥ y) •
         V₀.ϱ (D.iCoord *ᵥ y) (T (x + D.lCoord *ᵥ y) f)
 
-variable {D} in
-/-- If the family `T` obeys the law of a mixed model, then translating by a vector `l c` along the
-isotropic frame `l` of the splitting shifts the argument of `T` by `c`. -/
-lemma IsMixedLaw.apply_rho_lAdelic_mulVec {T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀} (hT : D.IsMixedLaw T)
-    (x c : p → 𝔸 E) (f : 𝒮 V) : T x (V.ϱ (D.lAdelic *ᵥ c) f) = T (x + c) f := by
-  -- The `k`- and `V₀`-coordinates of `l c` vanish and its `l`-coordinate is `c`.
-  simp [hT x, mulVec_mulVec]
-
 variable (g : G E s) (t : GL p (𝔸 E))
 
 /-- For `g` in `G` and `t` in `GL_p(𝔸)`, the adelic matrix `g⁻¹ (l (t⁻¹)ᴴ, k t, ι)`, where `l`, `k`,
@@ -1191,9 +1203,8 @@ variable (D)
 /-- In a splitting without middle part every vector is the sum of its components along the frames
 `k` and `l`. -/
 lemma k_mul_add_l_mul_eq_one : D.k * (D.lᴴ * V.J) + D.l * (D.kᴴ * V.J) = 1 := by
-  have h_card : Fintype.card n = Fintype.card (p ⊕ p) := by simp [D.card_eq, two_mul]
-  rw [← fromCols_mul_fromRows, mul_eq_one_comm_of_card_eq _ _ _ h_card, fromRows_mul_fromCols,
-    D.gram_lk, D.gram_ll, D.gram_kk, D.gram_kl, fromBlocks_one]
+  have h_middle : D.i = 0 := Subsingleton.elim _ _
+  simpa [h_middle] using D.sum_rat_frame_mul_coord_eq_one
 
 /-- Let `D` be a splitting of `V` without middle part. The stabilizers of the spans of the two
 isotropic frames `D.k` and `D.l` generate the rational unitary group of `V`. -/

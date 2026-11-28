@@ -268,11 +268,8 @@ radical is the element whose parameter is multiplied by the adele that is 1 on S
 elsewhere. -/
 lemma closurePart_radicalCentre (M : Matrix p p (𝔸 E)) :
     closurePart S (D.radicalCenter M) = D.radicalCenter (idemAdele S.conjClosure • M) := by
-  apply ext_adeleMatrix
-  simp only [adeleMatrix_closurePart, adeleMatrix_radicalCenter, conjTranspose_smul,
-    star_idemAdele_conjClosure,
-    Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, smul_add, Matrix.mul_smul, smul_mul]
-  module
+  simpa only [radicalCenter, AddChar.coe_mk, smul_zero, smul_comm (idemAdele S.conjClosure)] using
+    closurePart_radicalElement (S := S) (D := D) 0 (-toAdele (j * 2 : E) • M)
 
 /-! ### Fourier coefficients -/
 
@@ -403,9 +400,7 @@ lemma AgreesOnClosure.closurePart_self (g : G E s) : AgreesOnClosure S D (closur
 /-- A point supported on `S ∪ S̄` fixes the frame of `D` off `S ∪ S̄`. -/
 lemma mem_frameStabilizer_of_mem_supportedOn {g : Gf E n} (hg : g ∈ supportedOn n S) :
     ((1, g) : G E s) ∈ D.frameStabilizer (1 - idemAdele S.conjClosure) := by
-  have hg_on : componentOn n S g = g :=
-    eq_of_supportedOn componentOn_mem_supportedOn hg (by simp +contextual)
-  simpa [closurePart, Prod.map, hg_on] using
+  simpa [closurePart, Prod.map, componentOn_eq_self hg] using
     (AgreesOnClosure.closurePart_self (S := S) (D := D) (1, g)).mem_frameStabilizer
 
 /-- If `X`, `Y` agree with `g`, `k` on `S ∪ S̄` and fix the frame of `D` elsewhere, then `X * Y`

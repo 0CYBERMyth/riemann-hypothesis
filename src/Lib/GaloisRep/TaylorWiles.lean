@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
 public import Lib.GaloisRep.Main.AllRanks
 public import Lib.GaloisRep.Main.Defs
@@ -178,9 +179,7 @@ action through the components off `D.places` and its conjugates, as the plain tr
 lemma repOff_eq_of_mem_trivialOn (k : Gf E n) (hk : k ∈ trivialOn n D.places) :
     D.repOff k = V.formTranslation κ k := by
   -- Cutting off the components at `D.places` and its conjugates leaves `k` unchanged.
-  have h_cut : componentOn n (.conjClosure D.places)ᶜ k = k :=
-    Gf.ext fun w ↦ by simp_all [← supportedOn_compl]
-  rw [repOff, MonoidHom.comp_apply, h_cut]
+  exact congrArg (V.formTranslation κ) (componentOn_eq_self (supportedOn_compl.ge hk))
 
 /-- The `New.Patching.EllAdicIntegers`-algebra of ℂ-linear endomorphisms of the space of forms
 `New.Patching.BaseLevel.formsOfLevel` attached to the base data D and the family of finite places
@@ -227,9 +226,6 @@ lemma add_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a + b) y = a y + b
 
 @[simp]
 lemma sub_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a - b) y = a y - b y := rfl
-
-@[simp]
-lemma neg_apply (a : D.FormEnd L) (y : D.formsOfLevel L) : (-a) y = -a y := rfl
 
 @[simp]
 lemma mul_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a * b) y = a (b y) := rfl
@@ -815,15 +811,16 @@ lemma exists_orbit_weight {G H Δ : Type*} [Group G] [Group H] [Group Δ] [Finty
       simp [mul_smul, h_point, division_def]
     have h_mem : π (x (y⁻¹ • q) * y⁻¹ / x q) ∈ A q := mem_map_of_mem π h_stab_mem
     simp [hy, h_point, A, ← mul_mem_cancel_left (y := π (x q) / ψ d) h_mem]
-  · -- the stabiliser of the point `g Γ` in `K` embeds in `classAut Γ K g⁻¹` by conjugation
+  · -- The stabiliser of `g Γ` in `K` has the same order as `classAut Γ K g⁻¹` by conjugation.
     have h_stab (p : G ⧸ Γ) : Nat.card (stabilizer K p) ∣ c := by
       obtain ⟨g, rfl⟩ : ∃ a : G, (a : G ⧸ Γ) = p := QuotientGroup.mk_surjective p
-      let f : K →* G := (MulAut.conj g⁻¹).toMonoidHom.comp K.subtype
-      have h_le : stabilizer K (g : G ⧸ Γ) ≤ (classAut Γ K g⁻¹).comap f := fun k hk ↦ by
-        simpa [f, classAut, mul_assoc] using QuotientGroup.eq.mp hk.symm
-      calc _ ∣ Nat.card ((classAut Γ K g⁻¹).comap f) := card_dvd_of_le h_le
-        _ ∣ Nat.card (classAut Γ K g⁻¹) := card_comap_dvd_of_injective _ f (by simp [f])
-        _ ∣ c := h_aut g⁻¹
+      have h_classAut : TauCeti.mackeySubgroup g⁻¹ K Γ = classAut Γ K g⁻¹ := by
+        ext δ
+        simp
+      have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
+      rw [inv_inv, h_classAut] at h_card
+      rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
+      exact h_aut g⁻¹
     have h_dvd : Nat.card ((A q).comap ψ) ∣ c :=
       calc Nat.card ((A q).comap ψ)
         _ ∣ Nat.card (A q) := (A q).card_comap_dvd_of_injective _ hψ
