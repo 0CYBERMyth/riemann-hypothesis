@@ -28,7 +28,7 @@ induced by `χ` on the abelianisation, with values written multiplicatively.
 
 * `New.QZ.exists_extend`: for abelian groups, homomorphisms to a divisible group extend along any
   homomorphism whose kernel they kill.
-* `TauCeti.natCard_characterModule`: a finite abelian group and its dual have the same order.
+* `New.card_hom_QZ`: a finite abelian group and its dual have the same order.
 * `New.QZChar.mem_of_forall_abelianLift`, `New.QZChar.abelianization_ext`: characters separate a
   point from a closed subgroup of the abelianisation, and hence separate points.
 * `New.QZChar.exists_hom_abelianLift_eq`: every additive map from characters to `ℚ/ℤ` is evaluation
@@ -174,6 +174,12 @@ variable (A)
 
 /-! ### Duals of finite abelian groups -/
 
+/-- An abelian group `A` has `Nat.card (A →+ ℚ/ℤ) = Nat.card A` (for infinite `A`, both sides are
+`0`). -/
+@[simp]
+lemma card_hom_QZ : Nat.card (A →+ QZ) = Nat.card A :=
+  TauCeti.natCard_characterModule A
+
 instance [Finite A] : Finite (A →+ QZ) :=
   inferInstanceAs (Finite (CharacterModule A))
 
@@ -281,9 +287,9 @@ lemma exists_eval_eq_on_finset (t : QZChar G →+ QZ) (S : Finset (QZChar G)) :
     change ev (.ofMul g) χ = ev (.ofMul g) ψ
     exact DFunLike.congr_fun h_eq (ev.rangeRestrict (.ofMul g))
   have h_card : Nat.card (T →+ QZ) ≤ Nat.card E :=
-    calc Nat.card (T →+ QZ) = Nat.card T := TauCeti.natCard_characterModule T
+    calc Nat.card (T →+ QZ) = Nat.card T := card_hom_QZ T
       _ ≤ Nat.card (E →+ QZ) := card_le_card_of_injective _ h_inj
-      _ = Nat.card E := TauCeti.natCard_characterModule E
+      _ = Nat.card E := card_hom_QZ E
   obtain ⟨g, hg⟩ : ∃ g : Additive G, ev g = t.domRestrict T :=
     AddMonoidHom.range_eq_top.1 (E.eq_top_of_le_card h_card) _
   exact ⟨g.toMul, fun χ hχ ↦ DFunLike.congr_fun hg ⟨χ, AddSubgroup.subset_closure hχ⟩⟩

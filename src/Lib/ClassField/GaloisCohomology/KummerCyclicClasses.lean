@@ -9,7 +9,6 @@ public import Lib.General.Groups.ProfiniteCharacters
 import Lib.Adelic.Hecke.ClassSums
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.ProfiniteGalois
-import TauCeti.Algebra.Module.CharacterModule
 
 /-!
 # Cup products, Hilbert 90, Kummer cocycles and cyclic symbols in Galois cohomology
@@ -172,7 +171,7 @@ lemma index_ker_flip_dvd (e : QZ ≃+ C) (β : A →+ B →+ C) : β.flip.ker.in
   calc
     β.flip.ker.index ∣ f.ker.index := index_dvd_of_le h_ker_le
     _ ∣ Nat.card (A ⧸ β.ker →+ QZ) := card_dvd_of_injective (kerLift f) (kerLift_injective f)
-    _ = β.ker.index := TauCeti.natCard_characterModule (A ⧸ β.ker)
+    _ = β.ker.index := card_hom_QZ (A ⧸ β.ker)
 
 /-- Let `b : A × B → C` be biadditive and let `e` identify ℚ/ℤ (`New.QZ`) with `C`. For a subgroup
 `L` of `A` with annihilator `L^⊥ = pairingAnnihilator b L` in `B`,
