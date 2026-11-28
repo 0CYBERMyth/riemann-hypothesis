@@ -1202,13 +1202,6 @@ lemma simpleRootSum_mul (hh : h ∈ besselS) (hu : u ∈ besselS) :
 
 /-! ### Principal congruence subgroups and the factor `H` -/
 
-/-- An isometry lies in the congruence subgroup of level `g` over `Q` exactly when it lies in
-`GL(Q)` and `g⁻¹ (u - 1)` has entries in `Q`. -/
-lemma mem_unitaryLevel_splitGram_iff :
-    u ∈ unitaryLevel Q g T.splitGram ↔
-      u.val ∈ intGL 𝔰.BesselIndex Q ∧ IsIntMatrix Q (g⁻¹ • (u.val.val - 1)) :=
-  Iff.rfl
-
 /-- If `u` is integral over `Q` and congruent to `1` modulo `g` (`New.unitaryLevel`), the sum of
 its entries just above the diagonal on the frame is divisible by `g` in `Q`. -/
 lemma inv_mul_simpleRootSum_mem (hu : u ∈ unitaryLevel Q g T.splitGram) :
@@ -1217,7 +1210,7 @@ lemma inv_mul_simpleRootSum_mem (hu : u ∈ unitaryLevel Q g T.splitGram) :
   refine sum_mem fun a _ ↦ ?_
   have h_entry :
       (g⁻¹ • (u.val.val - 1)) (𝔰.besselFrame a.castSucc) (𝔰.besselFrame a.succ) ∈ Q :=
-    (mem_unitaryLevel_splitGram_iff.1 hu).right _ _
+    (mem_unitaryLevel_def.1 hu).right _ _
   have h_ne : 𝔰.besselFrame a.castSucc ≠ 𝔰.besselFrame a.succ :=
     besselFrame_injective.ne castSucc_lt_succ.ne
   rwa [Matrix.smul_apply, Matrix.sub_apply, one_apply_ne h_ne, sub_zero, Units.smul_def,
@@ -1269,11 +1262,11 @@ lemma mem_unitaryLevel_of_besselU_mul (hu : u ∈ besselU) (hh : h ∈ besselH)
     exact besselH_apply_eq_or h_conj (inv_mem hh) i j
   have h_one (i j : 𝔰.BesselIndex) : (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) i j ∈ Q := by
     simp only [Matrix.one_apply, apply_ite (· ∈ Q), one_mem, zero_mem, ite_self]
-  obtain ⟨h_intGL, h_congr⟩ := mem_unitaryLevel_splitGram_iff.1 h_level
+  obtain ⟨h_intGL, h_congr⟩ := mem_unitaryLevel_def.1 h_level
   obtain ⟨h_int, h_inv_int⟩ : (∀ i j : 𝔰.BesselIndex, (u * h).val i j ∈ Q) ∧
       ∀ i j : 𝔰.BesselIndex, (u * h)⁻¹.val i j ∈ Q := mem_intGL.1 h_intGL
   -- So integrality and the congruence modulo `g` pass from `u * h` to `h`, entry by entry.
-  refine mem_unitaryLevel_splitGram_iff.2 ⟨mem_intGL.2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩, fun i j ↦ ?_⟩
+  refine mem_unitaryLevel_def.2 ⟨mem_intGL.2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩, fun i j ↦ ?_⟩
   · obtain h_eq | h_eq := besselH_apply_eq_or hu hh i j <;> rw [h_eq]
     exacts [h_int i j, h_one i j]
   · rw [← Subgroup.coe_inv]
