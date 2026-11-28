@@ -224,6 +224,10 @@ lemma Gf.atPlace_componentOn :
 
 lemma Gf.componentOn_mem_supportedOn : componentOn n S g ∈ supportedOn n S := by simp_all
 
+/-- Projecting onto a set of places fixes every element supported there and at their conjugates. -/
+lemma Gf.componentOn_eq_self (hg : g ∈ supportedOn n S) : componentOn n S g = g :=
+  eq_of_supportedOn componentOn_mem_supportedOn hg (by simp +contextual)
+
 lemma Gf.componentOn_mem_stdLevel (hg : g ∈ stdLevel E n) : componentOn n S g ∈ stdLevel E n := by
   grind [atPlace_componentOn, mem_stdLevel_iff, one_mem]
 
@@ -413,6 +417,14 @@ def U.sum {J' : Matrix n n R} {J'' : Matrix (m ⊕ n) (m ⊕ n) R} (h : fromBloc
   (blockGL.comp ((U J).subtype.prodMap (U J').subtype)).codRestrict (U J'') <| by
     aesop (add simp [mem_unitaryGroupOf_iff, star_eq_conjTranspose, fromBlocks_conjTranspose,
       fromBlocks_multiply])
+
+/-- The block embedding a ↦ diag(a, 1) of U(diag ε) into the unitary group of the concatenated
+signs (ε, η). -/
+@[simps! apply_coe_val]
+noncomputable def U.inl {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
+    (ε : n → ℤˣ) (η : m → ℤˣ) :
+    U (signMatrix ε) →* U (signMatrix (Sum.elim ε η)) :=
+  (sum (signMatrix_sum ε η)).comp (MonoidHom.inl (U (signMatrix ε)) (U (signMatrix η)))
 
 /-- The block diagonal homomorphism U_m(R) × U_n(R) → U_{m+n}(R), (g, h) ↦ diag(g, h), between
 the unitary groups of identity matrices. -/
