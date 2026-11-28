@@ -97,8 +97,14 @@ to the floor or to `2ϱ` minus it) or in the middle block (level `ϱ`, floor `ϱ
 lemma floorOf_level_cases (i : 𝔰.BesselIndex) :
     (floorOf i = level i ∨ level i + floorOf i = 2 * 𝔰.ϱ) ∧ floorOf i < 𝔰.ϱ ∨
     level i = 𝔰.ϱ ∧ 𝔰.ϱ ≤ floorOf i ∧ floorOf i ≤ 𝔰.n := by
-  obtain a | (k | u) | a := i <;> simp [floorOf, level]
-  omega
+  obtain a | (k | u) | a := i
+  · simp only [floorOf, level, elim_inl, true_or, Fin.is_lt, and_self]
+  · simp only [floorOf, level, elim_inr, elim_inl, Nat.add_eq_left, one_ne_zero,
+      false_or, add_lt_iff_neg_left, not_lt_zero, and_false, le_add_iff_nonneg_right,
+      zero_le, Std.le_refl, and_self, or_true]
+  · simp only [floorOf, level, elim_inr, elim_inl, true_or, lt_self_iff_false,
+      and_false, Std.le_refl, le_add_iff_nonneg_right, zero_le, and_self, or_true]
+  · simp only [floorOf, level, elim_inr, Fin.is_lt, and_true]; lia
 
 lemma oppositeIndex_oppositeIndex (i : 𝔰.BesselIndex) : oppositeIndex (oppositeIndex i) = i := by
   obtain a | m | a := i <;> rfl
@@ -109,7 +115,12 @@ lemma floorOf_oppositeIndex (i : 𝔰.BesselIndex) : floorOf (oppositeIndex i) =
 /-- `oppositeIndex` reflects the level in `ϱ`. -/
 lemma level_oppositeIndex_add_level (i : 𝔰.BesselIndex) :
     level (oppositeIndex i) + level i = 2 * 𝔰.ϱ := by
-  obtain a | m | a := i <;> simp [oppositeIndex, level] <;> omega
+  obtain a | m | a := i
+  · change 2 * 𝔰.ϱ - a + a = 2 * 𝔰.ϱ
+    lia
+  · exact (two_mul 𝔰.ϱ).symm
+  · change a + (2 * 𝔰.ϱ - a) = 2 * 𝔰.ϱ
+    lia
 
 /-- `oppositeIndex` is an involution of the basis indices that keeps the floor `floorOf` and
 reflects the level in `ϱ`. -/
@@ -127,14 +138,13 @@ lemma splitGram_eq_ite_oppositeIndex (i j : 𝔰.BesselIndex)
     (h_pair : floorOf i < 𝔰.ϱ ∨ floorOf j < 𝔰.ϱ) :
     T.splitGram i j = if oppositeIndex i = j then 1 else 0 := by
   revert i j
-  simp [splitGram, Sum.forall, floorOf, oppositeIndex, Matrix.one_apply]
-
-omit [StarRing A] in
-/-- At an index of a hyperbolic pair, the coordinate of `J e`, where `J = T.splitGram`, is the
-coordinate of `e` at the other index of the pair. -/
-lemma splitGram_mulVec_apply {e : 𝔰.BesselIndex → A} (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
-    (T.splitGram *ᵥ e) i = e (oppositeIndex i) := by
-  simp [mulVec, dotProduct, splitGram_eq_ite_oppositeIndex _ _ (.inl hi), ite_mul]
+  simp only [splitGram, Sum.forall, floorOf, Fin.is_lt, or_true, forall_const,
+    add_lt_iff_neg_left, not_lt_zero, or_false, lt_self_iff_false, fromBlocks_apply₁₁,
+    Matrix.zero_apply, oppositeIndex, reduceCtorEq, ↓reduceIte, implies_true,
+    fromBlocks_apply₁₂, fromCols_apply_inl, inr.injEq, and_self,
+    fromCols_apply_inr, Matrix.one_apply, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
+    fromRows_apply_inl, inl.injEq, and_true, true_and, IsEmpty.forall_iff,
+    fromRows_apply_inr]
 
 open scoped Classical in
 /-- Write `e_a`, `e*_a` for the basis vectors `inl a`, `inr (inr a)`. On each floor `a < ϱ` where
@@ -233,12 +243,13 @@ private lemma dotProduct_eq_on_support {ι : Type*} [Fintype ι] {R : Type*} [Se
   by_cases hk : w k = 0 <;> simp [hk, h]
 
 /-- Read row `i` of `J g = (g⁻¹)ᴴ J`. On a hyperbolic pair the left side picks out the opposite
-row of `g`. The right side only uses entries of the inverse column where the Gram column is nonzero. -/
+row of `g`. On the right, only the nonzero entries of the Gram column contribute. -/
 private lemma row_eq_one_of_inv_col (i k : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ)
     (h : ∀ x, T.splitGram x k ≠ 0 → g⁻¹.val x i = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) x i) :
     g.val (oppositeIndex i) k = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (oppositeIndex i) k := by
   have row (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) :
-      (T.splitGram * M) i k = M (oppositeIndex i) k := splitGram_mulVec_apply (e := M.col k) i hi
+      (T.splitGram * M) i k = M (oppositeIndex i) k := by
+    simp [Matrix.mul_apply, splitGram_eq_ite_oppositeIndex _ _ (.inl hi), ite_mul]
   have h_form : T.splitGram * g.val.val = g⁻¹.val.valᴴ * T.splitGram := by
     simpa only [InvMemClass.coe_inv, coe_units_inv, inv_inv] using U.form_mul_inv_eq g⁻¹
   rw [← row g.val.val, h_form]
@@ -251,6 +262,7 @@ a hyperbolic pair. -/
 lemma floorGroup_apply_row (hg : g ∈ floorGroup l) (i j : 𝔰.BesselIndex) (hi : floorOf i < l)
     (hi_pair : floorOf i < 𝔰.ϱ) :
     g.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i j := by
+  -- The column `oppositeIndex i` of `g⁻¹` is that of `1`, so the identity gives row `i` of `g`.
   rw [← oppositeIndex_oppositeIndex i]
   apply row_eq_one_of_inv_col _ _ (by rwa [floorOf_oppositeIndex])
   exact fun x _ ↦ mem_floorGroup.1 (inv_mem hg) x _ (by rwa [floorOf_oppositeIndex])
@@ -283,7 +295,9 @@ lemma mem_partialUnitriangularGroup :
 
 /-- The floor of the frame vector number `b` is `b`. -/
 lemma floorOf_besselFrame : floorOf (𝔰.besselFrame b) = b := by
-  induction b using Fin.lastCases <;> simp [floorOf]
+  induction b using Fin.lastCases
+  · simp only [besselFrame_top, floorOf, Fin.val_last]
+  · simp only [besselFrame_castSucc, floorOf, Fin.val_castSucc]
 
 attribute [grind .] mem_floorGroup mem_unipotentBelow mem_partialUnitriangularGroup
   floorOf_besselFrame
@@ -298,8 +312,17 @@ lemma orbitPoint_eq_iff : orbitPoint b g = e ↔ g *ᵥ e = Pi.single (𝔰.bess
 lemma eq_besselFrame_of_floorOf_eq {i : 𝔰.BesselIndex} (h_floor : floorOf i = b)
     (h_level : level i ≤ b) : i = 𝔰.besselFrame b := by
   revert i
-  induction b using Fin.lastCases <;>
-    simp [Sum.forall, floorOf, level, besselFrame_top, besselFrame_castSucc] <;> lia
+  -- In each case for `b`, compare floor and level of each kind of index with those of `f_b`.
+  induction b using Fin.lastCases
+  · simp only [Fin.val_last, level, besselFrame_top, Sum.forall, floorOf, elim_inl,
+      Fin.is_le', reduceCtorEq, imp_false, not_true_eq_false, elim_inr, inr.injEq,
+      Std.le_refl, inl.injEq, forall_const, Nat.add_eq_left, one_ne_zero,
+      tsub_le_iff_right, not_le]
+    lia
+  · simp only [Fin.val_castSucc, level, besselFrame_castSucc, Sum.forall, floorOf, elim_inl,
+      Fin.val_fin_le, inl.injEq, elim_inr, reduceCtorEq, imp_false, not_le, Fin.is_lt,
+      implies_true, true_and]
+    lia
 
 /-- An element `s` of `H_b = floorGroup b` lies in `Q_{b+1} = partialUnitriangularGroup (b + 1)`
 exactly when it fixes the frame vector `f_b = 𝔰.besselFrame b`, that is, when
@@ -535,18 +558,33 @@ other index of the pair. -/
 @[simp]
 lemma splitGram_col (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     T.splitGram.col i = Pi.single (oppositeIndex i) 1 := by
-  ext k
-  rw [col_apply, splitGram_eq_ite_oppositeIndex _ _ (.inr hi), Pi.single_apply]
-  congr 1
-  exact propext ⟨fun h ↦ by rw [← h, oppositeIndex_oppositeIndex],
-    fun h ↦ by rw [h, oppositeIndex_oppositeIndex]⟩
+  revert i
+  simp only [funext_iff, col_apply, Pi.single_apply, Sum.forall, floorOf, Fin.is_lt,
+    true_or, splitGram_eq_ite_oppositeIndex, oppositeIndex, reduceCtorEq, ↓reduceIte,
+    implies_true, add_lt_iff_neg_left, not_lt_zero, or_true, inr.injEq, lt_self_iff_false,
+    and_self, inl.injEq, IsEmpty.forall_iff, and_true, true_and]
+
+/-- At an index of a hyperbolic pair, the coordinate of `J e`, where `J = T.splitGram`, is the
+coordinate of `e` at the other index of the pair. -/
+lemma splitGram_mulVec_apply (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
+    (T.splitGram *ᵥ e) i = e (oppositeIndex i) := by
+  revert i
+  simp only [splitGram, fromBlocks_mulVec, zero_mulVec, fromCols_mulVec, one_mulVec,
+    zero_add, fromRows_mulVec, add_zero, Sum.forall, floorOf, Fin.is_lt, elim_inl,
+    Function.comp_apply, oppositeIndex, imp_self, implies_true, elim_inr, Pi.add_apply,
+    Pi.zero_apply, add_lt_iff_neg_left, not_lt_zero, IsEmpty.forall_iff,
+    lt_self_iff_false, and_self]
 
 /-- At an index of a hyperbolic pair, the coordinate of `e J`, where `J = T.splitGram`, is the
 coordinate of `e` at the other index of the pair. -/
 lemma vecMul_splitGram_apply (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     (e ᵥ* T.splitGram) i = e (oppositeIndex i) := by
-  change e ⬝ᵥ T.splitGram.col i = _
-  rw [splitGram_col _ hi, dotProduct_single, mul_one]
+  revert i
+  simp only [splitGram, vecMul_fromBlocks, vecMul_zero, vecMul_fromRows, vecMul_one,
+    zero_add, vecMul_fromCols, add_zero, Sum.forall, floorOf, Fin.is_lt, elim_inl,
+    Function.comp_apply, oppositeIndex, imp_self, implies_true, elim_inr, Pi.add_apply,
+    Pi.zero_apply, add_lt_iff_neg_left, not_lt_zero, IsEmpty.forall_iff,
+    lt_self_iff_false, and_self]
 
 /-- Multiplication by `T.splitGram` on either side exchanges the two coordinates of a hyperbolic
 pair. -/
@@ -559,8 +597,15 @@ pair. -/
 zero. -/
 lemma inclMatrix_val_mulVec (u : {i : 𝔰.BesselIndex // l ≤ floorOf i} → A) (i : 𝔰.BesselIndex) :
     (inclMatrix A Subtype.val *ᵥ u) i = if h : l ≤ floorOf i then u ⟨i, h⟩ else 0 := by
-  by_cases hi : l ≤ floorOf i <;>
-    simp [inclMatrix, mulVec_eq_sum, Matrix.one_apply, Subtype.coe_eq_iff, hi, mul_ite]
+  by_cases hi : l ≤ floorOf i
+  · simp only [inclMatrix, mulVec_eq_sum, transpose_submatrix, transpose_one,
+      op_smul_eq_smul, Finset.sum_apply, Pi.smul_apply, submatrix_apply, Matrix.one_apply,
+      id_eq, Subtype.coe_eq_iff, hi, exists_true_left, smul_eq_mul, mul_ite, mul_one,
+      mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, ↓reduceDIte]
+  · simp only [inclMatrix, mulVec_eq_sum, transpose_submatrix, transpose_one,
+      op_smul_eq_smul, Finset.sum_apply, Pi.smul_apply, submatrix_apply, id_eq, ne_eq,
+      Subtype.coe_eq_iff, hi, not_exists, IsEmpty.forall_iff, one_apply_ne, smul_eq_mul,
+      mul_zero, Finset.sum_const_zero, ↓reduceDIte]
 
 end
 
@@ -595,7 +640,7 @@ lemma floorGroup_apply_besselFrame (hσ : σ ∈ floorGroup b)
   · rw [apply_eq_one_apply_of_mem_floorGroup hσ i _ (.inl ⟨hi, hi.trans_le b.is_le⟩),
       one_apply_ne (by rintro rfl; rw [floorOf_besselFrame] at hi; exact hi.false)]
   -- Compare `σ * 1` with `σ * s` term by term: row `i` of `σ` vanishes in the columns of floor
-  -- below `b`, and in the other rows the column `𝔰.besselFrame b` of `s` is that of `1`.
+  -- below `b`. At the indices where the row is nonzero, the column of `s` is that of `1`.
   conv_lhs => rw [← Matrix.mul_one σ.val.val]
   change _ ⬝ᵥ _ = _ ⬝ᵥ _
   rw [dotProduct_comm (σ.val.val i), dotProduct_comm (σ.val.val i)]
@@ -916,7 +961,13 @@ lemma leadingMinor_frameGram_weylElem {l : ℕ} (hl : l ≤ 𝔰.ϱ) (p : ℕ �
 /-- An index has level at most `ϱ` or is some `e*_b`, of floor `b`. -/
 lemma level_le_or_exists_eq_eStar (k : 𝔰.BesselIndex) :
     level k ≤ 𝔰.ϱ ∨ ∃ b : Fin 𝔰.ϱ, k = eStar b ∧ floorOf k = b := by
-  obtain a | m | a := k <;> simp [level, floorOf]
+  obtain a | m | a := k
+  · simp only [level, elim_inl, Fin.is_le', reduceCtorEq, floorOf, false_and,
+      exists_false, or_false]
+  · simp only [level, elim_inr, elim_inl, Std.le_refl, inr.injEq, reduceCtorEq,
+      false_and, exists_false, or_false]
+  · simp only [level, elim_inr, tsub_le_iff_right, inr.injEq, floorOf, exists_eq_left',
+      or_true]
 
 /-- If the coordinates `e*_b` of `v : 𝔰.BesselIndex → A` with `b < j` vanish (`j : ℕ`), an element
 of the unitriangular group `𝒩_{<j}` of the floors below `j` keeps the coordinates of `v` of floor at
@@ -925,6 +976,7 @@ lemma unipotentBelow_mulVec_apply (hg : g ∈ unipotentBelow j)
     (hv : ∀ b : Fin 𝔰.ϱ, b < j → v (eStar b) = 0) (i : 𝔰.BesselIndex)
     (hi : j ≤ floorOf i ∨ 𝔰.ϱ < level i) :
     (g *ᵥ v) i = v i := by
+  -- Compare with `1 *ᵥ v`. Where row `i` of `g` may differ from `1`, `v` vanishes.
   conv_rhs => rw [← one_mulVec v]
   apply dotProduct_eq_on_support
   intro k hk
@@ -937,6 +989,8 @@ with `b < a`. -/
 lemma partialUnitriangularGroup_apply_eStar (hs : s ∈ partialUnitriangularGroup j) (ha : a < j)
     (k : 𝔰.BesselIndex) (hk : ∀ b : Fin 𝔰.ϱ, b < a → k ≠ eStar b) :
     s.val (eStar a) k = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (eStar a) k := by
+  -- The column `inl a` of `s⁻¹` agrees with `1` at levels at least `a`.
+  -- Every row where the Gram column `k` is nonzero has such a level.
   apply row_eq_one_of_inv_col (inl a) k a.is_lt
   intro x hx
   apply mem_partialUnitriangularGroup.1 (inv_mem hs) x (inl a) _ (.inl ⟨ha, ha⟩)
@@ -953,6 +1007,7 @@ the coordinate `e*_a` of a `v : 𝔰.BesselIndex → A` that is a vector whose c
 `b < a` vanish. -/
 lemma partialUnitriangularGroup_mulVec_eStar (hs : s ∈ partialUnitriangularGroup j) (ha : a < j)
     (hv : ∀ b : Fin 𝔰.ϱ, b < a → v (eStar b) = 0) : (s.val.val *ᵥ v) (eStar a) = v (eStar a) := by
+  -- The two rows agree wherever `v` is nonzero.
   conv_rhs => rw [← one_mulVec v]
   exact dotProduct_eq_on_support fun k hk ↦
     partialUnitriangularGroup_apply_eStar hs ha k fun b hb h_eq ↦ hk (h_eq ▸ hv b hb)
