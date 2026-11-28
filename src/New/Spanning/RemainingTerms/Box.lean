@@ -68,7 +68,7 @@ lemma _root_.New.exists_measurableSet_existsUnique_add_mem {V : Type*} [AddCommG
   · -- Any least point of the coset has the same value of `f`.
     rintro l ⟨hl, hl_least⟩
     have h_least_l := mem_iInter.1 hl_least (l₀ - l)
-    simp only [least, mem_setOf_eq, AddSubgroup.coe_sub, ← add_assoc, sub_add_cancel] at h_least_l
+    simp only [least, mem_ofPred_eq, AddSubgroup.coe_sub, ← add_assoc, sub_add_cancel] at h_least_l
     have h_eq : l.val + w = l₀.val + w :=
       hf.injective ((h_least_l hl₀).antisymm (h_least l hl))
     exact Subtype.ext (add_right_cancel h_eq)
