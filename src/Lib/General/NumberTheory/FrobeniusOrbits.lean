@@ -214,6 +214,20 @@ private lemma minimalPeriod_frobenius_of_root {P : k[X]} (hP : Irreducible P) {x
   simpa only [← Function.isPeriodicPt_iff_minimalPeriod_dvd, Function.IsPeriodicPt,
     Function.IsFixedPt, pow_iterate] using root_pow_card_pow_eq_self_iff hP hx (n := n)
 
+/-- If `P` over `k` and `Q` over a finite extension `k'` are irreducible with a common root,
+the degree of `Q` is the degree of `P` divided by its gcd with `[k' : k]`. -/
+lemma natDegree_eq_div_gcd_of_common_root (k' : Type*) [Field k'] [Finite k'] [Algebra k k']
+    [Algebra k' K] {P : k[X]} {Q : k'[X]} (hP : Irreducible P) (hQ : Irreducible Q)
+    {x : K} (hxP : aeval x P = 0) (hxQ : aeval x Q = 0) :
+    Q.natDegree = P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') := by
+  have h_iterate :
+      (fun y : K ↦ y ^ Nat.card k)^[Module.finrank k k'] = fun y ↦ y ^ Nat.card k' := by
+    funext y
+    rw [pow_iterate, ← Module.natCard_eq_pow_finrank (K := k) (V := k')]
+  rw [← minimalPeriod_frobenius_of_root hQ hxQ, ← h_iterate,
+    Function.minimalPeriod_iterate_eq_div_gcd Module.finrank_pos.ne',
+    minimalPeriod_frobenius_of_root hP hxP]
+
 /-- Let `P` be irreducible over a finite field with `q` elements and `x` a root of `P` in `K`. Then
 `x^(q^a) = x^(q^b)` iff `a ≡ b` modulo the degree of `P`. -/
 lemma root_pow_card_pow_eq_iff_modEq {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
