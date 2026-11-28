@@ -133,6 +133,14 @@ lemma locIdele_apply_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : (locIdele v x
 lemma ideleAt_locIdele_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : ideleAt w (locIdele v x) = 1 :=
   ext (locIdele_apply_of_ne h_ne x)
 
+/-- The product of ideles supported at individual places has the prescribed component on the
+finite set of places, and component one outside it. -/
+lemma ideleAt_prod_locIdele [DecidableEq (FinPlace K)] (T : Finset (FinPlace K))
+    (x : ∀ u : FinPlace K, (LocField u)ˣ) :
+    ideleAt w (∏ u ∈ T, locIdele u (x u)) = if w ∈ T then x w else 1 := by
+  rw [map_prod, Finset.prod_eq_ite _ fun u _ hu ↦ ideleAt_locIdele_of_ne hu.symm _]
+  simp
+
 @[simp]
 lemma mem_idelesUnitOff :
     a ∈ idelesUnitOff S ↔ ∀ v : FinPlace K, v ∉ S → Valued.v (a.val v) = 1 := by
@@ -196,9 +204,8 @@ lemma mem_of_locIdele_mem {H : Subgroup (𝔸f K)ˣ} (hH : IsClosed H.carrier)
   set T' : Finset (FinPlace K) := T ∪ (finite_setOf_valued_val_ne_one a).toFinset with hT'
   set b : (𝔸f K)ˣ := ∏ v ∈ T', locIdele v (ideleAt v a) with hb
   have hb_mem : b ∈ H := prod_mem fun v _ ↦ ha v
-  have hb_at (w : FinPlace K) : ideleAt w b = if w ∈ T' then ideleAt w a else 1 := by
-    rw [hb, map_prod, Finset.prod_eq_ite _ fun v _ hv ↦ ideleAt_locIdele_of_ne hv.symm _]
-    simp
+  have hb_at (w : FinPlace K) : ideleAt w b = if w ∈ T' then ideleAt w a else 1 :=
+    ideleAt_prod_locIdele T' fun v ↦ ideleAt v a
   -- `a⁻¹ b` is `1` on `T'` and equals `a⁻¹`, a unit, elsewhere.
   have h_unit : a⁻¹ * b ∈ idelesUnitOff ∅ := by aesop (add simp [idelesUnitOff, hb_at, hT'])
   have h_notMem : a⁻¹ * b ∉ (fun x ↦ a⁻¹ * x) '' H.carrierᶜ := by simpa using hb_mem
