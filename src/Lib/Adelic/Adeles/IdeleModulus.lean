@@ -5,6 +5,7 @@ import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Places.HaarCharacter
 import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+import TauCeti.Topology.Algebra.Algebra.Norm
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
@@ -422,12 +423,14 @@ noncomputable abbrev adeleNorm : 𝔸f L →* 𝔸f K := Algebra.norm (S := 𝔸
 /-- The norm map from the finite adeles of `L` to those of `K` is continuous. -/
 @[fun_prop]
 lemma continuous_adeleNorm : Continuous (adeleNorm K L) := by
-  -- Pull back along the coordinates for a basis of `L / K`, a homeomorphism; there the norm is the
-  -- determinant of a matrix that depends linearly on the coordinates.
-  rw [(isHomeomorph_adeleCombination (finBasis K L)).isQuotientMap.continuous_iff]
-  simp only [Fintype.linearCombination, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_def,
-    norm_eq_matrix_det (Free.chooseBasis ..), map_sum, map_smul]
-  fun_prop
+  -- The basis of the extension identifies the finite adeles of `L` with a finite product of
+  -- copies of the finite adeles of `K`, so their topology is the module topology.
+  let b := finBasis K L
+  have h := isHomeomorph_adeleCombination b
+  have : IsModuleTopology (𝔸f K) (𝔸f L) :=
+    ⟨h.isQuotientMap.eq_coinduced.trans
+      (ModuleTopology.eq_coinduced_of_surjective h.surjective).symm⟩
+  exact TauCeti.continuous_algebraNorm (𝔸f K) (𝔸f L)
 
 /-- The norm of an element `x` of `L`, regarded as a finite adele, is the field norm of `x`. -/
 @[simp]
