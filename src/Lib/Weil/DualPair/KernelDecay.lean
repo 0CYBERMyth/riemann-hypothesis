@@ -554,13 +554,6 @@ lemma Rows.isPrimitiveMatrix_of_liftFn_ne_zero {ι : Type*} {Ψ : (ι → 𝔪.R
     by simp [IsIntMatrix], ?_⟩
   rw [← hY_coe, ← Matrix.map_mul, hL, Matrix.map_one _ (map_zero _) (map_one _)]
 
-/-- The height on the orthogonal sum of `S` and `T` is at most the product of the heights. -/
-lemma Space.height_sum_le (g : G E s) (h : G E s') :
-    (S.sum T).height (G.sum (g, h)) ≤ S.height g * T.height h := by
-  rw [height_sum]
-  exact max_le (le_mul_of_one_le_right (height_pos g).le (one_le_height h))
-    (le_mul_of_one_le_left (height_pos h).le (one_le_height g))
-
 variable [WeilData E]
 
 /-- The datum is linear in `Ψ`: it is the combination of the data of the indicator functions of
