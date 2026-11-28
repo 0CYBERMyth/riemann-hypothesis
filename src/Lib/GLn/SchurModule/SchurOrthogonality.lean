@@ -114,6 +114,16 @@ def IsHCParam : Prop :=
   ∀ w : Φ,
     (l w).Injective ∧ ∀ i : n, ∃ p < Fintype.card n, l w i = hcParameter κ e (Fintype.card n) w p
 
+omit [DecidableEq n] in
+/-- A bijection with `Fin k` that numbers the entries of `l` in decreasing order gives their
+decreasing positions. The entries strictly above `l i` correspond to the positions before `e i`. -/
+lemma decreasingPosition_eq_of_bijective {l : n → ℤ} {k : ℕ} {e : n → Fin k}
+    (he : e.Bijective) (h_order : ∀ i j, l i < l j ↔ e j < e i) (i : n) :
+    decreasingPosition l i = e i := by
+  classical
+  rw [decreasingPosition, ← Fin.card_Iio (e i)]
+  exact card_bijective e he (by simp [h_order])
+
 variable {κ}
 
 /-- The sesquilinear form (ξ,η) ↦ ξ* G η on complex coordinate vectors of weight κ, conjugate
@@ -186,7 +196,7 @@ lemma star_highestVector : star (highestVector κ l) = highestVector κ l := by
 
 /-- The form `gramForm` is hermitian: swapping the arguments conjugates the value. -/
 lemma conj_gramForm (ξ η : WeylIndex n κ → ℂ) : conj (gramForm ξ η) = gramForm η ξ :=
-  star_dotProduct_mulVec_comm weylGramOver_posDef.1 ξ η
+  weylGramOver_posDef.1.star_dotProduct_mulVec_comm ξ η
 
 open ComplexOrder in
 /-- The Gram form is non-degenerate: a vector is determined by its pairings with all vectors. -/
