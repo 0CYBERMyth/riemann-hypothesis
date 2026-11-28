@@ -5,7 +5,6 @@ public import New.Appendix.DiscreteSeries.Positions
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 import Lib.DiscreteSeries.Haar.GramPolar
-import Lib.Shimura.ComplexTheta.AppellHumbertData
 public import New.Appendix.DiscreteSeries.Periods
 import New.Appendix.DiscreteSeries.StationaryPosition
 
