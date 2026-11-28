@@ -698,8 +698,8 @@ lemma rankInner_greenCuspidal_mulMoebius {L : Type*} [Field L] [Finite L] [Algeb
   refine star_injective ?_
   simp only [rankInner_eq_classInner_simClassOf, classInner, finMean]
   rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
-  simp [induced, cls_conj, unit_eq, sum_eq_add_sum_subtype_ne _ (0 : L), mul_left_comm, Ne.symm,
-    mul_div, ← unitsEquivNeZero.sum_comp, Fintype.card_subtype, ← sum_boole, ← sum_comm_cycle,
+  simp [induced, cls_conj, unit_eq, New.sum_eq_add_sum_units (K := L), mul_left_comm, Ne.symm,
+    mul_div, Fintype.card_subtype, ← sum_boole, ← sum_comm_cycle,
     ← sum_div, mul_sum, field, card_congr (generalLinearEquiv k L).toEquiv, mul_comm _ (η _)]
 
 /-- The characteristic of a finite field is prime. -/
