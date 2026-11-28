@@ -7,6 +7,7 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.LinearAlgebra.Dimension.Submodule
 public import Lib.CM.FormalGroup.PrimeNotation
 public import New.UpperBound.Objects.Columns
 public import Lib.Adelic.AutomorphicForms.PAdicGauge
@@ -198,6 +199,7 @@ lemma IsShort.sub_translate {B : ℝ} {k : Gf E n} {φ : AlgForm n κ e} (hφ : 
     change weylNormSq (σ ∘ (φ.val g - φ.val (g * k))) ≤ 4 * B
     linarith [h_norm σ g, h_norm σ (g * k), weylNormSq_nonneg (σ ∘ (φ.val g + φ.val (g * k)))]
 
+omit [DecidableEq n] in
 /-- Let y be an array over ℂ_p with entries of absolute value at most 1. The evaluation vector
 `New.weylEval` at y has norm at most 1: its coordinates are the values at y of the products of
 minors `New.nablaBasis`, which are polynomials with integer coefficients. -/
@@ -860,7 +862,7 @@ lemma coe_mem_levelSpace_sup_zpowers {P : Parameters} (D : Data P) {z : unitary 
     have h_apply :
         (algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) z) φ.val).val g = F g := by
       rw [h_fixed]
-    simpa using h_apply
+    exact h_apply
   refine mem_levelSpace.2 fun k ↦ ?_
   ext g a
   have h_eq : F (g * k) = F g := sup_le h_level (zpowers_le.2 h_scalar) k.property g
@@ -916,11 +918,8 @@ lemma finrank_ker_one_sub_scalingGenerator_le {P : Parameters} (D : Data P) (w :
 the sum of the dimensions of the two kernels. -/
 lemma _root_.New.finrank_ker_mul_le {V : Type} [AddCommGroup V] [Module ℂ V] [Module.Finite ℂ V]
     (f g : End ℂ V) : finrank ℂ (f * g).ker ≤ finrank ℂ f.ker + finrank ℂ g.ker := by
-  have h_rank : Module.rank ℂ (f.ker.comap g) ≤ Module.rank ℂ f.ker + Module.rank ℂ g.ker := by
-    simpa only [Cardinal.lift_id] using g.lift_rank_comap_le f.ker
-  simp only [← finrank_eq_rank] at h_rank
-  rw [End.mul_eq_comp, LinearMap.ker_comp]
-  exact_mod_cast h_rank
+  rw [End.mul_eq_comp, LinearMap.ker_comp, LinearMap.finrank_comap]
+  exact Nat.add_le_add_right (Submodule.finrank_mono inf_le_right) _
 
 lemma ramifyingOp_empty {P : Parameters} (D : Data P) : D.ramifyingOp ∅ = 1 := by
   simp [ramifyingOp]
@@ -948,14 +947,11 @@ lemma finrank_ker_ramifyingOp_le {P : Parameters} (D : Data P) (s : Finset D.piN
   induction s using cons_induction with
   | empty => simp [ramifyingOp_empty, End.one_eq_id]
   | cons w s hw ih =>
-    have h_ker : finrank ℂ (D.ramifyingOp (cons w s hw)).ker ≤
-        finrank ℂ (1 - D.centralRep (D.scalingGenerator w)).ker +
-          finrank ℂ (D.ramifyingOp s).ker := by
-      exact (congrArg (fun f : Module.End ℂ D.SourceForm ↦ finrank ℂ f.ker)
-        (D.ramifyingOp_cons w hw)).trans_le (finrank_ker_mul_le _ _)
     calc (finrank ℂ (D.ramifyingOp (cons w s hw)).ker : ℝ)
         ≤ finrank ℂ (1 - D.centralRep (D.scalingGenerator w)).ker +
-            finrank ℂ (D.ramifyingOp s).ker := by exact_mod_cast h_ker
+            finrank ℂ (D.ramifyingOp s).ker := by
+          rw [D.ramifyingOp_cons w hw]
+          exact_mod_cast finrank_ker_mul_le _ _
       _ ≤ (D.N - 1 : ℝ)⁻¹ * finrank ℂ D.SourceForm +
             #s * ((D.N - 1 : ℝ)⁻¹ * finrank ℂ D.SourceForm) :=
           add_le_add (D.finrank_ker_one_sub_scalingGenerator_le w) ih
@@ -1011,7 +1007,12 @@ lemma span_isShort_eq_top {P : Parameters} (D : Data P) :
     simp [n]
   have h_bound : 4 ^ D.f * (6 * (D.q₁ * P.d) * (D.f * D.k) ^ 2 : ℝ) ^
       (6 * (D.k * D.f + D.f * D.a)) ≤ D.errorUnit.exp :=
-    Real.le_exp_of_log_le D.le_of_hasLogBound
+    Real.le_exp_of_log_le <| D.le_of_hasLogBound (h_exp := by
+      obtain ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩ := New.Data.scale_inequalities' D
+      -- `scale_arith D` splits the `max`es into too many cases; distribute them instead
+      simp only [Bool.false_eq_true, ↓reduceIte, Nat.cast_ofNat, neg_zero, ← max_add_add_right,
+        ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
+      constructorm* _ ∧ _ <;> linarith)
   have h_rank : Fintype.card (D.X 0) = D.k := by rw [card_X, n, zero_mul, add_zero]
   refine New.span_isShort_eq_top D.classAut_levelX_zero_eq_bot P.conductor_mem_differentIdeal
     (Nat.add_le_add_left h_boxes _) ?_
