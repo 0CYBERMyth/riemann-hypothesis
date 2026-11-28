@@ -364,9 +364,8 @@ variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
 /-- The map `W(C^♭) ⊗ L → W(C^♭) ⊗ L'` induced by an equivariant `F` commutes with the action of
 `m` in ℤ × Γ. -/
 @[simp] lemma Hom.wittMap_smul (x : L.Ambient) : F.wittMap (m • x) = m • F.wittMap x := by
-  induction x using DiagTensor.induction with
-  | h_mk a t => simp [F.isIntertwining]
-  | h_add x y hx hy => simp [hx, hy]
+  revert x
+  exact diagTensor_induction (by simp [F.isIntertwining])
 
 /-- The map induced by an O-linear `F : L → L'` sends the A_inf-span of the `1 ⊗ y`, y in L, into
 the corresponding span for L'. -/
@@ -430,19 +429,17 @@ lemma smul_eq_val_smul (s : k.S) : s • x = s.val • x := rfl
 /-- The map induced by an equivariant `F : L → L'` commutes with the projectors to the letter i. -/
 @[simp] lemma Hom.wittMap_letterProj (x : L.Ambient) :
     F.wittMap (L.letterProj i x) = L'.letterProj i (F.wittMap x) := by
-  induction x using DiagTensor.induction with
-  | h_mk a t => simp [letterProj]
-  | h_add x y hx hy => simp [hx, hy]
+  revert x
+  exact diagTensor_induction (by simp [letterProj])
 
 /-- If `m` in ℤ × Γ sends ω(i)⁻¹ to ω(i')⁻¹, it carries the projector to the letter i into the
 projector to the letter i'. -/
 lemma smul_letterProj {m : FrobGroup Γ}
     (h_teich : m • (k.letterTeich i⁻¹).val = k.letterTeich i'⁻¹) (x : L.Ambient) :
     m • L.letterProj i x = L.letterProj i' (m • x) := by
-  induction x using DiagTensor.induction with
-  | h_mk a t => simp [letterProj, smul_comm m, smul_sum, smul_eq_val_smul, h_teich,
-    frobGroup_smul_smul]
-  | h_add x y hx hy => simp [hx, hy]
+  revert x
+  exact diagTensor_induction (by
+    simp [letterProj, smul_comm m, smul_sum, smul_eq_val_smul, h_teich, frobGroup_smul_smul])
 
 /-- An element `g` of the Galois monoid of the chart commutes with the projector to each letter. -/
 lemma gal_smul_letterProj (x : L.Ambient) :
@@ -475,10 +472,8 @@ lemma letterProj_mem_letterPart : L.letterProj i x ∈ letterPart i := by
   -- `(letterOp i - 1) * ∑ n < q, letterOp i ^ n = letterOp i ^ q - 1`, and `letterOp i ^ q = 1`
   -- because `ζ ^ q = 1` and `i⁻¹ ^ q = 1`.
   have hζ : O.ζ.val ^ Fintype.card k.Letter = 1 := by simpa using O.ζ.property
-  have h_order (y : L.Ambient) : (L.letterOp i ^ Fintype.card k.Letter) y = y := by
-    induction y using DiagTensor.induction with
-    | h_mk a t => simp [← map_pow, hζ, map_one]
-    | h_add y z hy hz => rw [map_add, hy, hz]
+  have h_order : ∀ y : L.Ambient, (L.letterOp i ^ Fintype.card k.Letter) y = y :=
+    diagTensor_induction (by simp [← map_pow, hζ, map_one])
   change ((L.letterOp i - 1) * L.letterProj i) x = 0
   simp [letterProj, mul_geom_sum, h_order]
 
@@ -682,28 +677,30 @@ lemma exists_span_formsOfType_mod_pred (i : Letter) (u : ℤ) :
     mem_span_singleton.1 (μ.property.2 t)
   -- Write `μ (letterProj i (1 ⊗ t)) = a μ t • tUnit ^ (-u)` with `a μ t` in `B_dR⁺`.
   choose a ha using h_type
-  -- The leading coefficient can be computed from any expression `y • tUnit ^ (-u)`.
+  -- The leading coefficient can be computed from any expression `y • tUnit ^ (-u)`. (`hz` is an
+  -- explicit argument: as a default tactic it was slow to elaborate.)
   have theta_a {μ : L.formsOfType i u} {t : Rep.of (overZp L.ρ)} {z : ℂ_[p]} {y : BdRPlus}
       (h : μ.val (L.letterProj i (.mk 1 t)) = y • (tUnit ^ (-u)).val)
-      (hz : thetaBdR y = z := by simp +zetaDelta [smul_def', -toRingHom_ofId]) :
+      (hz : thetaBdR y = z) :
       thetaBdR (a μ t) = z := by
     rw [show a μ t = y from (smul_left_inj (Units.ne_zero _)).1 ((ha μ t).trans h), hz]
   let f (μ : L.formsOfType i u) : L.Carrier →ₛₗ[(ofId ℤ_[p] ℂ_[p] : ℤ_[p] →+* ℂ_[p])] ℂ_[p] :=
     { toFun := thetaBdR ∘ a μ
       map_add' _ _ := theta_a (by simp [add_smul, ← ha]) (map_add ..)
-      map_smul' c t := theta_a (y := c • a μ t) (by simp [← ha]) }
+      map_smul' c t := theta_a (y := c • a μ t) (by simp [← ha])
+        (by simp +zetaDelta [smul_def', -toRingHom_ofId]) }
   -- `g` multiplies `tUnit ^ (-u)` by the cyclotomic character to the power `-u`, and `ζ` acts on
   -- the letter `i` by `letterTeich i`.
   have f_gal (μ : L.formsOfType i u) (t : Rep.of (overZp L.ρ)) (g : k.subgroup) :
       f μ (L.ρ g t) = (χ g ^ (-u)).val • toGp g • f μ t :=
-    theta_a <| by
+    theta_a (hz := by simp +zetaDelta [smul_def', -toRingHom_ofId]) <| by
       have h_inv : μ.val (L.letterProj i (.mk 1 (L.ρ g t))) =
           toGp g.val • μ.val (L.letterProj i (.mk 1 t)) :=
         comp_letterProj_mem_forms μ.property.1 t g
       rw [h_inv, ← ha, smul_distrib_smul, smul_tUnit_zpow, smul_comm, ← smul_assoc]
   have f_ζ (μ : L.formsOfType i u) (t : Rep.of (overZp L.ρ)) :
       f μ (O.ζ.val • t) = theta (k.letterTeich i) * f μ t :=
-    theta_a <| by
+    theta_a (hz := by simp +zetaDelta [smul_def', -toRingHom_ofId]) <| by
       have h_mk : (DiagTensor.mk 1 (O.ζ.val • t) : L.Ambient) = L.mulZeta.wittMap (.mk 1 t) := by
         simp [mulZeta]
       rw [h_mk, ← mulZeta.wittMap_letterProj (.mk 1 t),
@@ -733,7 +730,10 @@ lemma exists_span_formsOfType_mod_pred (i : Letter) (u : ℤ) :
     c_fixed g m
   refine ⟨c', fun t g ↦ ?_, fun t ↦ ?_⟩
   · -- The difference is invariant, since `Γ'` fixes the coefficients.
-    simp_all [μ.property.1 t, (ν _).property.1 t, smul_sub, smul_sum, smul_def', -toRingHom_ofId]
+    have c'_fixed (m) : toGp g.val • algebraMap _ BdR (c' m) = algebraMap _ BdR (c' m) :=
+      (BdR.smul_algebraMap_padicAlgCl _ _).trans (congrArg _ (mem_localFieldOf.1 (hc' m) g))
+    simp only [LinearMap.sub_apply, LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply,
+      μ.property.1 t, (ν _).property.1 t, smul_sub, smul_sum, smul_def', smul_mul', c'_fixed]
   · -- The leading coefficient of the difference vanishes, so its pole has order at most `u - 1`.
     have lead : thetaBdR (a μ t - ∑ m, c' m • a (ν m) t) = 0 := by
       simpa [← hν, c_eq, smul_def', sub_eq_zero, -toRingHom_ofId] using!

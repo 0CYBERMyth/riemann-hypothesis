@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Norm
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 public import Lib.Shimura.Uniformisation.AdelicFrames
 public import Lib.Weil.Unramified.HeckeGL
@@ -104,9 +105,18 @@ def fixedToEigen {H : Type*} [Group H] (ι : H →* G) (J : Subgroup H := K.coma
       ∀ ⦃W : Type⦄ [AddCommGroup.{0} W] [Module k W] ⦃π : Representation k G W⦄ ⦃v : W⦄,
         v ∈ levelSpace π K →
         π.asAlgebraHom a v ∈ levelSpace (π.comp ι) J χ}
-  add_mem' := by simp_all
-  zero_mem' := by simp_all
-  smul_mem' := by simp_all [smul_smul, mul_comm]
+  add_mem' ha hb := by
+    intro W _ _ π v hv
+    rw [map_add, LinearMap.add_apply]
+    exact add_mem (ha hv) (hb hv)
+  zero_mem' := by
+    intro W _ _ π v hv
+    rw [map_zero, LinearMap.zero_apply]
+    exact zero_mem _
+  smul_mem' c a ha := by
+    intro W _ _ π v hv
+    rw [map_smul, LinearMap.smul_apply]
+    exact Submodule.smul_mem _ c (ha hv)
 
 variable {K} {D D' D'' : Set G}
 
@@ -222,11 +232,15 @@ variable {E : Type} [Field.{0} E] [CMBase E] {n : Type} [Fintype.{0} n] [Decidab
   [CommRing k] (𝔑 : 𝓞 E)
 
 omit [DecidableEq n] in
+/-- A finite type embeds in ℂ. -/
+lemma nonempty_embedding_complex : Nonempty (n ↪ ℂ) :=
+  (Cardinal.le_def n ℂ).mp (mk_le_aleph0.trans (aleph0_le_mk ℂ))
+
 /-- A chosen injection `n ↪ ℂ` that lists the roots of `t(P)` when these, counted with
 multiplicity, are `|n|` distinct numbers (`roots_map_eq_map_numberedRoots`). Otherwise it is an
 arbitrary injection. -/
 def numberedRoots (t : E →+* ℂ) (P : E[X]) : n ↪ ℂ :=
-  have : Nonempty (n ↪ ℂ) := (Cardinal.le_def n ℂ).mp (mk_le_aleph0.trans (aleph0_le_mk ℂ))
+  have : Nonempty (n ↪ ℂ) := nonempty_embedding_complex
   Classical.epsilon fun r : n ↪ ℂ ↦ (P.map t).roots = Finset.univ.val.map r
 
 omit [CMBase E] [DecidableEq n] in
@@ -236,10 +250,39 @@ lemma roots_map_eq_map_numberedRoots {t : E →+* ℂ} {P : E[X]}
     (P.map t).roots = Finset.univ.val.map (numberedRoots t P : n ↪ ℂ) :=
   Classical.epsilon_spec h_exists
 
+section
+
+open Equiv Matrix Polynomial Finset Lagrange IsAlgClosed Function
+
+variable {E n : Type} [Field E] [Fintype n] [DecidableEq n] {y : GL n E}
+
+/-- For y in GL_n(E) with separable characteristic polynomial P and an embedding t of E into ℂ,
+the numbering `New.Variety.numberedRoots` lists the complex roots of t(P), each once. -/
+lemma roots_eq_map_numberedRoots (h_sep : y.val.charpoly.Separable) (t : E →+* ℂ) :
+    (y.val.charpoly.map t).roots = (univ : Finset n).val.map (numberedRoots t y.val.charpoly) := by
+  -- A separable polynomial of degree `card n` has `card n` distinct complex roots, so they can be
+  -- numbered by `n`, and `roots_map_eq_map_numberedRoots` applies.
+  obtain ⟨r, hr⟩ : ∃ r : n ↪ ℂ,
+      univ.map r = ⟨(y.val.charpoly.map t).roots, nodup_roots h_sep.map⟩ :=
+    Embedding.exists_of_card_eq_finset (by simp [card_roots_eq_natDegree])
+  exact roots_map_eq_map_numberedRoots ⟨r, (congrArg Finset.val hr).symm⟩
+
+/-- If the characteristic polynomial of y is separable, then each numbered root of its image under t
+is a root of the characteristic polynomial of the image of y under t. -/
+lemma isRoot_numberedRoots (h_sep : y.val.charpoly.Separable) (t : E →+* ℂ) (i : n) :
+    (y.map t).val.charpoly.IsRoot (numberedRoots t y.val.charpoly i) :=
+  isRoot_of_mem_roots (by simp [roots_eq_map_numberedRoots h_sep, charpoly_map])
+
+lemma eval_interpolate_univ_node (r : n ↪ ℂ) (f : n → ℂ) (i : n) :
+    (interpolate univ r f).eval (r i) = f i :=
+  eval_interpolate_at_node _ r.injective.injOn (mem_univ i)
+
+end
+
 open scoped Classical in
 /-- The matrix that describes the signature at `v₀`, written as a polynomial in `Φ v₀ (y)`. The
 proposition `ε` chooses the case. In the marked case (`ε` holds) it is `markedReflection y i`. In
-the definite case (`ε` fails) it is the identity. See `eigenReflection_eq_ite`. -/
+the definite case (`ε` fails) it is the identity. -/
 def eigenReflection (ε : Prop) (y : GL n E) (i : n) : Matrix n n ℂ :=
   aeval (y.val.map (Φ v₀))
     (if ε then
@@ -374,9 +417,13 @@ left K-invariant. -/
 def heckeAlgebra : Subalgebra k (MonoidAlgebra k (GL n (𝔸f E))) :=
   (spanOn k (GUPlus E n) ⊓
     fixedToEigen (levelGU n 𝔑) (MonoidHom.id (GL n (𝔸f E))) (levelGU n 𝔑)).toSubalgebra
-    ⟨Submodule.subset_span ⟨1, by simp, rfl⟩, by simp [fixedToEigen]⟩ fun a b ha hb ↦
+    ⟨Submodule.subset_span ⟨1, by simp, rfl⟩, fun _ _ _ π v hv ↦ by
+      rw [map_one, one_apply_eq_self]
+      exact hv⟩ fun a b ha hb ↦
       -- `GUPlus E n` is closed under products, and `a * b` acts as `b` followed by `a`
-      ⟨spanOn.mul ha.1 hb.1 fun _ hg _ ↦ mul_mem hg, by simp_all [fixedToEigen, -mem_levelSpace]⟩
+      ⟨spanOn.mul ha.1 hb.1 fun _ hg _ ↦ mul_mem hg, fun _ _ _ π v hv ↦ by
+        rw [map_mul, mul_apply_eq_comp]
+        exact ha.2 (hb.2 hv)⟩
 
 end
 
@@ -726,21 +773,6 @@ section
 variable {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {x : GL n (𝔸f E)} {y : GL n E}
   {β : Matrix n n E}
 
-omit Ψ in
-/-- An algebraic integer `t` of `E` whose images under all the embeddings `Φ v` have modulus at
-most `B` has norm at most `B ^ [E : ℚ]` in absolute value. -/
-private lemma abs_norm_le_pow_finrank_of_forall_norm_le {E : Type} [Field.{0} E] [CMType E]
-    {t : 𝓞 E} {B : ℝ} (h_le : ∀ v : InfinitePlace E, ‖Φ v (t : E)‖ ≤ B) :
-    |(Algebra.norm ℤ t : ℝ)| ≤ B ^ finrank ℚ E := by
-  -- `|N t| = ∏ v, ‖Φ v t‖ ^ 2`, and `[E : ℚ]` is twice the number of places `v`.
-  rw [← Rat.cast_intCast, Algebra.coe_norm_int, abs_norm_eq_prod_norm_sq]
-  calc ∏ v : InfinitePlace E, ‖Φ v (t : E)‖ ^ 2
-      ≤ ∏ _v : InfinitePlace E, B ^ 2 := by
-        gcongr with v
-        exact h_le v
-    _ = B ^ finrank ℚ E := by
-        simp [finrank_eq_two_mul_card_infinitePlace, pow_mul]
-
 omit [Nonempty n] Ψ in
 /-- Let `x⁻¹ y x` be congruent to `1` modulo the ideal `J` of `Ô E`, where `J` meets `𝓞 E` inside an
 ideal `I` of norm above `(2 * card n) ^ [E : ℚ]`. If the images of the trace of `y - 1` under all
@@ -757,7 +789,9 @@ private lemma trace_eq_card_of_mem_congruenceGL {E : Type} [Field.{0} E] [CMType
   have h_norm_lt : |Algebra.norm ℤ t| < absNorm I := by
     rify at h_large ⊢
     rw [← ht_eq] at h_conj_le
-    exact (abs_norm_le_pow_finrank_of_forall_norm_le h_conj_le).trans_lt h_large
+    refine (NumberField.RingOfIntegers.abs_norm_le_pow t (fun σ ↦ ?_)).trans_lt h_large
+    rw [← InfinitePlace.apply σ (t : E), ← PlaceEmbedding.mk_Φ (.mk σ), InfinitePlace.apply]
+    exact h_conj_le (.mk σ)
   -- The norm of `t` is a multiple of `absNorm I` and smaller in absolute value, hence `0`.
   have h_zero : t = 0 := Algebra.norm_eq_zero_iff.1
     (Int.eq_zero_of_abs_lt_dvd (absNorm_dvd_norm_of_mem ht_mem) h_norm_lt)
