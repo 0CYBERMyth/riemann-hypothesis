@@ -497,9 +497,14 @@ def locConstToTilt : genericTest ⋙ testIncl ⋙ locConstAlg ⟶ tilt ⋙ restr
     -- `f♭` reduces `f` modulo `p` in each coordinate
     have h_map : ModP.map p f.1 = quotientMap _ f.1 (by simp) :=
       Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ by simp)
+    -- the same, coordinate by coordinate on the tilt, stated in the `ModP` spelling of the goal
+    have h_coeff (y : (tilt ⋙ restrictAlg (ZMod p) OFlat).obj c) :
+        coeff (ModP d.ProdRing p) p n (((tilt ⋙ restrictAlg (ZMod p) OFlat).map f).hom y) =
+          quotientMap _ f.1 (by simp) (coeff (ModP c.ProdRing p) p n y) := by
+      rw [← h_map]
+      exact PreTilt.coeff_map f.1 y n
     simp only [CommAlgCat.hom_comp, AlgHom.coe_comp, Function.comp_apply]
-    -- `erw`: the goal matches `ModP d.ProdRing p` with `d.ProdRing ⧸ span {p}` only up to unfolding
-    erw [← PreTilt.coeff_def, PreTilt.coeff_map, h_map]
+    rw [h_coeff]
     refine toPiLocalization_injective _ (funext fun q ↦ .trans ?_
       (Localization.localRingHom_to_map _ _ (quotientMap _ f.1 (by simp)) (comap_asIdeal ..) _))
     let ρ := quotientMap (I := Ideal.span {(p : c.ProdRing)})
