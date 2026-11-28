@@ -76,7 +76,7 @@ instance {u : Bool} : D.HasLogBound u D.ϱ (D.logX / 2 + (if u then 2 else -4)) 
   have h_mem : (D.ϱ : ℝ) ∈ Set.Icc (D.m / 4 : ℝ) D.m := by
     have h_nat : D.m ≤ 4 * D.ϱ ∧ D.ϱ ≤ D.m := by grind [ten_thousand_le_m]
     simpa [field] using mod_cast h_nat
-  exact .of_mem_Icc (D.m / 4) D.m h_mem (by cases u <;> grind [D.scale_inequalities])
+  exact .of_mem_Icc (D.m / 4) D.m h_mem (by cases u <;> scale_arith D)
 
 /-- A place w of the modulus Q of ϑ, or the conjugate of one, divides the product `ϑ.normQ` of
 the norms of the places of Q, and divides neither π̄₀π̄₁ (`D.piM`) nor the level N. -/
@@ -601,8 +601,7 @@ lemma paramW_lt_iff (τ : D.Φ) {a b : D.RowIndex} :
 `i` (`decreasingPosition` is the number of larger entries). -/
 lemma decreasingPosition_paramW (v : D.Φ) (i : D.RowIndex) :
     decreasingPosition (D.paramW v) i = D.basisNumber i :=
-  D.card_filter_basisNumber (q := fun j : D.RowIndex ↦ D.paramW v i < D.paramW v j) 0
-    (D.basisNumber i) (by simp [paramW_lt_iff]) (by simp)
+  decreasingPosition_eq_of_bijective D.basisNumber.bijective (fun _ _ ↦ D.paramW_lt_iff v) i
 
 /-- For 1 ≤ j ≤ m, the space W_j has exactly m − j minus signs. -/
 lemma negCount_signsW (j : D.LiftIndex) : negCount (D.signsW j) = D.m - j := by
@@ -695,7 +694,7 @@ lemma hcParameter_descentPair (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex) {p
     have hL : L a = D.r - 2 * a + 2 * (D.t / 2) := by
       simp [L, ℓ, D.t_odd.pos]
     rw [hL, hcParameter, diagramWeight_apply, sum_Ioo_posRank_columnCount_descentPair,
-      DescentPair.detExp, h_card]
+      DescentPair.detExp, mixedDetExp, h_card]
     omega
   exact hcParameter_eq_of_steps τ L h_step ha h_agree p hp
 
