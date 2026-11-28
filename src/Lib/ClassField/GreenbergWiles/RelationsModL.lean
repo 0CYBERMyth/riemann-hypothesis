@@ -7,6 +7,7 @@ import Lib.Adelic.Adeles.StrongApproximation
 import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.GreenbergWiles.CocycleCounts
 import Lib.ClassField.GreenbergWiles.SelmerRelations
+import TauCeti.Algebra.Module.CharacterModule
 
 /-!
 # Relations modulo ℓ
@@ -149,7 +150,9 @@ lemma pow_le_card_reductions_mul [Finite M] (ℓ : ℕ) {ι : Type} [Fintype ι]
       exact Nat.card_congr (Equiv.subtypePiEquivPi.symm.trans
         (Equiv.subtypeEquivRight fun x ↦ by simp [X, funext_iff]))
     _ = Nat.card (X ⧸ f.ker →+ QZ) * Nat.card f.ker := by
-      rw [card_hom_QZ, ← f.ker.card_eq_card_quotient_mul_card_addSubgroup]
+      have h_card : Nat.card (X ⧸ f.ker →+ QZ) = Nat.card (X ⧸ f.ker) :=
+        TauCeti.natCard_characterModule (X ⧸ f.ker)
+      rw [h_card, ← f.ker.card_eq_card_quotient_mul_card_addSubgroup]
     _ ≤ Nat.card (D.reductions ℓ T) * Nat.card (Submodule.torsionBy ℕ (D.cocycles P) ℓ) := by
       grw [h_chars, h_ker, card_torsionBy_le_of_surjective ℓ values.rangeRestrict_surjective]
 

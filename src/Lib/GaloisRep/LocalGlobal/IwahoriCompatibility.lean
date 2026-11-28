@@ -20,6 +20,7 @@ import Lib.LocalGL.Iwahori.QuadraticRelation
 import Lib.LocalGL.Iwahori.SortedExponents
 import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Crystalline.Regularity
+import TauCeti.Algebra.Module.CharacterModule
 
 /-!
 # Local-global compatibility at split places for Iwahori eigencharacters and parahoric types
@@ -313,8 +314,10 @@ lemma exists_char_trivial_of_prime_dvd_index {G : Type} [CommGroup G] (D : Subgr
       χ x₀ ≠ 1 ∧ (∀ y : G, χ y ^ p = 1) ∧ ∀ y ∈ D, χ y = 1 := by
   -- The dual of `G ⧸ D` has as many elements as `G ⧸ D`, so it has an element `ψ` of order `p`.
   have : Fact p.Prime := ⟨hp⟩
+  have h_card : Nat.card (Additive (G ⧸ D) →+ QZ) = D.index :=
+    TauCeti.natCard_characterModule (Additive (G ⧸ D))
   obtain ⟨ψ, hψ⟩ :=
-    exists_prime_addOrderOf_dvd_card' (G := Additive (G ⧸ D) →+ QZ) p (by rwa [card_hom_QZ])
+    exists_prime_addOrderOf_dvd_card' (G := Additive (G ⧸ D) →+ QZ) p (by rwa [h_card])
   obtain ⟨hψp, ⟨x₀⟩, hψ₀⟩ : (∀ a : G ⧸ D, p • ψ (Additive.ofMul a) = 0) ∧
       ∃ a : G ⧸ D, ψ (Additive.ofMul a) ≠ 0 := by
     simpa [addOrderOf_eq_prime_iff, DFunLike.ext_iff] using hψ

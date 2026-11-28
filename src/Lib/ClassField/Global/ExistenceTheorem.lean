@@ -16,6 +16,7 @@ import Lib.ClassField.Global.NormTheorems
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
 import Lib.General.NumberTheory.SUnitsAndClassNumber
+import TauCeti.Algebra.Module.CharacterModule
 
 /-!
 # Kummer characters, power indices and the existence theorem for totally complex fields
@@ -625,7 +626,7 @@ lemma mem_sup_of_kummerChar_artinMap_eq_one (h_fix : ∀ g : Γ, cyclotomicCharM
       _ = 0 := by rw [h_val_eq, neg_add_cancel]
   -- The quotient by `G₀` has `G₀.index ≤ En.index` characters, so `f` is onto.
   have hf_surj : Surjective f :=
-    (hf_inj.bijective_of_nat_card_le ((card_hom_QZ _).le.trans h_le)).surjective
+    (hf_inj.bijective_of_nat_card_le ((TauCeti.natCard_characterModule _).le.trans h_le)).surjective
   -- So every character of the quotient by `G₀` is some `f q`, and kills the class of `a` by `ha`.
   have h_all : ∀ χ : Additive ((𝔸f K)ˣ ⧸ G₀) →+ QZ, χ (.ofMul (a : (𝔸f K)ˣ ⧸ G₀)) = 0 :=
     hf_surj.forall.mpr fun q ↦ ha q.out

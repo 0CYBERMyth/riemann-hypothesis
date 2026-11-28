@@ -5,6 +5,7 @@ public import Lib.ClassField.GreenbergWiles.SelmerLevels
 public import New.Congruences.Selmer.AuxiliaryPrimes
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.General.NumberTheory.CoefficientRings
+import TauCeti.Algebra.Module.CharacterModule
 
 /-!
 # Selmer data, tied Selmer groups and classes as functions
@@ -704,7 +705,7 @@ lemma length_torsionBy_characterModule_eq {ℓ : ℕ} [ThePrime ℓ] [PadicInteg
   have : Finite (X ⧸ δ.range) := .of_surjective _ δ.range.mkQ_surjective
   have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := by
     rw [h_range, ← Nat.card_congr (LinearEquiv.ofInjective pullback h_injective).toEquiv]
-    exact (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
+    exact (TauCeti.natCard_characterModule _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
   exact le_antisymm (length_le_of_card_dvd ℓ h_card.dvd) (length_le_of_card_dvd ℓ h_card.symm.dvd)
 
 variable {ℓ : ℕ} [ThePrime ℓ] [PadicIntegerRing O ℓ] {E : Type} [Field E]
