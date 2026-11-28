@@ -50,8 +50,8 @@ open NumberField MeasureTheory Measure Metric mixedEmbedding Set ENNReal Module 
 /-- Lowering a tent changes it little. Let `0 < r` and `0 < ε`, and let `D'` be within `ε * r / 3`
 of `D`. Then the tent of height `(r - ε * r) / 3` at distance `D'` is within `ε * max (r - D) 0` of
 the tent of height `r / 3` at distance `D`. -/
-lemma abs_max_sub_max_le_mul_max {r ε D D' : ℝ} (hr : 0 < r) (hε : 0 < ε)
-    (hD : |D' - D| ≤ ε * r / 3) :
+lemma abs_max_sub_max_le_mul_max {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {r ε D D' : R} (hr : 0 < r) (hε : 0 < ε) (hD : |D' - D| ≤ ε * r / 3) :
     |max ((r - ε * r) / 3 - D') 0 - max (r / 3 - D) 0| ≤ ε * max (r - D) 0 := by
   obtain ⟨hD_lower, hD_upper⟩ := abs_le.mp hD
   have h_εr : 0 < ε * r := mul_pos hε hr
@@ -94,6 +94,7 @@ deriving instance PolishSpace for mixedSpace K
 
 /-! ### Continuity, scaling and supports -/
 
+/-- The idele norm module `ideleModule a` is strictly positive for any idele `a`. -/
 @[simp]
 lemma ideleModule_pos : 0 < ideleModule a := mul_pos (a.fst.map (norm ℝ)).norm_pos ideleAbs_pos
 
@@ -107,6 +108,7 @@ lemma continuous_ideleModule : Continuous (ideleModule (K := K)) := by
     continuous_ideleAbs.comp (units_map _ (prodMk_right _))
   exact h_inf.fst'.mul h_fin.snd'
 
+/-- The adelic tent function `adelicTent r d` is continuous. -/
 @[fun_prop]
 lemma continuous_adelicTent : Continuous (adelicTent r d) := by
   -- The condition on the finite part cuts out a clopen set, on which the tent is continuous.
