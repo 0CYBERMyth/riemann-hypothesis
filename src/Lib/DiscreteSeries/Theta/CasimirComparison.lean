@@ -48,34 +48,26 @@ open Fintype (card)
 
 section SumsOfSquares
 
-/-- The sum `∑ (2k - c)²` over `k < d`, times `3`, in closed form. -/
-theorem three_mul_sum_range_two_mul_sub_sq (c : ℤ) (d : ℕ) :
-    3 * ∑ k ∈ range d, (2 * (k : ℤ) - c) ^ 2 =
-      2 * d * (d - 1) * (2 * d - 1) - 6 * c * d * (d - 1) + 3 * d * c ^ 2 := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    rw [sum_range_succ, mul_add, ih]
-    grind
-
 /-- A set of `d` distinct integers of the parity of `d - 1` and of modulus below `d` is
 `{1 - d, 3 - d, …, d - 1}`, so the sum of their squares is `d (d² - 1) / 3`. -/
 theorem three_mul_sum_sq_of_injOn {α : Type*} (s : Finset α) (f : α → ℤ) (h_inj : Set.InjOn f s)
     (h_parity : ∀ i ∈ s, Even (f i + #s - 1)) (h_bound : ∀ i ∈ s, |f i| < #s) :
     3 * ∑ i ∈ s, f i ^ 2 = #s * (#s ^ 2 - 1) := by
-  let g (k : ℕ) : ℤ := 2 * k - (#s - 1)
-  have hg_inj : Function.Injective g := fun j k hjk ↦ by simpa [g] using hjk
-  have h_subset : s.image f ⊆ (range #s).image g := by
+  let g (k : Fin #s) : ℤ := (#s - 1) - 2 * k
+  have hg_inj : Function.Injective g := fun j k hjk ↦ Fin.ext (by lia)
+  have h_subset : s.image f ⊆ univ.image g := by
     intro z hz
     obtain ⟨i, hi, rfl⟩ := mem_image.1 hz
     obtain ⟨k, hk⟩ := h_parity i hi
     have hi_bound := abs_lt.1 (h_bound i hi)
-    exact mem_image.2 ⟨k.toNat, mem_range.2 (by lia), by grind⟩
-  have h_image : s.image f = (range #s).image g := eq_of_subset_of_card_le h_subset <| by
+    exact mem_image.2 ⟨⟨(#s - 1 - k).toNat, by lia⟩, mem_univ _, by grind⟩
+  have h_image : s.image f = univ.image g := eq_of_subset_of_card_le h_subset <| by
     simp [card_image_of_injective _ hg_inj, card_image_of_injOn h_inj]
+  have h_sq (k : Fin #s) : (g k : ℚ) ^ 2 = 4 * (((#s : ℚ) - 1) / 2 - k) ^ 2 := by
+    push_cast [g]; ring
   calc 3 * ∑ i ∈ s, f i ^ 2 = 3 * ∑ z ∈ s.image f, z ^ 2 := by rw [sum_image h_inj]
-    _ = 3 * ∑ k ∈ range #s, g k ^ 2 := by rw [h_image, sum_image hg_inj.injOn]
-    _ = #s * (#s ^ 2 - 1) := by linear_combination three_mul_sum_range_two_mul_sub_sq (#s - 1) #s
+    _ = 3 * ∑ k : Fin #s, g k ^ 2 := by rw [h_image, sum_image hg_inj.injOn]
+    _ = #s * (#s ^ 2 - 1) := by qify; simp only [h_sq, ← mul_sum, TauCeti.sum_rho_sq]; ring
 
 variable {n : Type} [Fintype n]
 
