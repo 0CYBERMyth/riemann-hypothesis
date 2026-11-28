@@ -517,45 +517,26 @@ lemma exists_specializeShallow_polyAction_X_eq_sub [NeZero N]
     have h_sum : ∑ t : Fin r × Fin (m + 1), C (T.embedding v.2 (y t).out) * T.entryCoeff hm v t =
         if T.isEven v.2 then ∑ b : Fin k, C (T.embedding v.2 (A b v.1)) * X (b, v.2)
           else -∑ b : Fin k, C (T.embedding v.2 (A v.1 b)) * X (b, v.2) := by
-      cases h_even : T.isEven v.2
-      · simp only [Bool.false_eq_true, ↓reduceIte, A_apply, ringHom_map_sum,
-          Finset.sum_mul, ← Finset.sum_neg_distrib]
-        rw [Finset.sum_comm]
+      cases h_even : T.isEven v.2 <;>
+        simp only [Bool.false_eq_true, ↓reduceIte, A_apply, ringHom_map_sum, Finset.sum_mul,
+          ← Finset.sum_neg_distrib] <;> rw [Finset.sum_comm]
+      all_goals
         refine Finset.sum_congr rfl fun t _ ↦ ?_
         simp only [entryCoeff, rootVar, h_even, Bool.false_eq_true, ↓reduceIte, mul_neg, mul_one,
           Prod.ext_iff, and_true, apply_ite (T.embedding v.2), apply_ite C, ringHom_map_zero,
-          ite_mul, zero_mul, ite_and]
-        split_ifs <;> simp
-      · simp only [↓reduceIte, A_apply, ringHom_map_sum, Finset.sum_mul]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun t _ ↦ ?_
-        simp only [entryCoeff, rootVar, h_even, ↓reduceIte, mul_one, Prod.ext_iff, and_true,
-          apply_ite (T.embedding v.2), apply_ite C, ringHom_map_zero, ite_mul, zero_mul,
-          ite_and, Finset.sum_ite_eq, mem_univ]
+          ite_mul, zero_mul, ite_and, Finset.sum_ite_eq, mem_univ]
         split_ifs <;> simp
     rw [polyAction_X, h_matrix, h_sum]
-    cases h_even : T.isEven v.2
-    · simp only [Bool.false_eq_true, ↓reduceIte, Matrix.map_apply, Matrix.add_apply,
-        Matrix.transpose_apply, Matrix.one_apply, ringHom_map_add, add_mul, sum_add_distrib,
-        apply_ite (T.embedding v.2), apply_ite C, ringHom_map_zero, ringHom_map_one,
-        ite_mul, one_mul, zero_mul, Fintype.sum_ite_eq', sub_neg_eq_add]
-    · simp only [↓reduceIte, Matrix.map_apply, Matrix.sub_apply, Matrix.one_apply,
-        ringHom_map_sub, sub_mul, sum_sub_distrib, apply_ite (T.embedding v.2), apply_ite C,
-        ringHom_map_zero, ringHom_map_one, ite_mul, one_mul, zero_mul, Fintype.sum_ite_eq']
+    cases h_even : T.isEven v.2 <;>
+      simp [Matrix.one_apply, apply_ite, add_mul, sub_mul, ite_mul, sum_add_distrib,
+        sum_sub_distrib]
   -- The coefficients involve only variables that are not deep.
   have h_coeff (t : Fin r × Fin (m + 1)) :
       T.specializeShallow r x (T.entryCoeff hm v t) = C (x (T.entryCoeff hm v t)) := by
     have h_zero : T.deepIndicator r (T.rootVar (entryCol hm t) (entryRow hm t) v.2) = 0 := by
       cases h_even : T.isEven v.2 <;> simp [deepIndicator, rootVar, h_even, h_row t, h_col t]
-    rw [entryCoeff, ringHom_map_mul, ringHom_map_mul, ringHom_map_mul]
-    congr 1
-    · split_ifs
-      · simp only [specializeShallow, eval₂Hom_X', h_zero, ↓reduceIte]
-      · rw [ringHom_map_zero, ringHom_map_zero, ringHom_map_zero]
-    · split_ifs
-      · rw [ringHom_map_one, ringHom_map_one, ringHom_map_one]
-      · rw [ringHom_map_neg, ringHom_map_neg, ringHom_map_neg,
-          ringHom_map_one, ringHom_map_one, ringHom_map_one]
+    simp only [entryCoeff, map_mul]
+    split_ifs <;> simp [specializeShallow, h_zero]
   have h_X : T.specializeShallow r x (X v) = X v := by simp [specializeShallow, hv]
   have h_C (a : K) : T.specializeShallow r x (C a) = C (x (C a)) := by simp [specializeShallow]
   rw [h_image, ringHom_map_sub, h_X, ringHom_map_sum, entryFormValue, dotProduct, ringHom_map_sum]
@@ -736,7 +717,7 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
   -- `exists_le_weight_of_mem_vanishingIdeal_pow` turns these zeros into a costly monomial. The
   -- variables that are not deep are carried along with degree `1`.
   have : Finite (ResidueField W) := T.finite_residueField
-  have : Fintype (ResidueField W) := ofFinite (ResidueField W)
+  let : Fintype (ResidueField W) := ofFinite (ResidueField W)
   obtain ⟨m, hm⟩ : ∃ m : ℕ, 2 * r + m = k := hk.dest
   let L : Type := FractionRing (MvPolynomial (Fin k × ZMod N) K)
   let x : MvPolynomial (Fin k × ZMod N) K →+* L := algebraMap _ L
@@ -786,7 +767,7 @@ open Finset Module Finsupp Nat
 /-- The number `N n (P ^ (-2 r) + r ^ 2 / (k P))`, for `N` letters, `k` variables and degree `n` in
 each letter, the prime power `P = T.P`, and the index `r` at which deep and shallow variables change
 places. In `New.FrobeniusCycle.sum_finrank_deepForms_le`, over a field of characteristic `p` and for
-`0 < 2 r ≤ k`, it bounds, up to the factor of the number of exponents, the sum of the dimensions of
+`2 r ≤ k`, it bounds, up to the factor of the number of exponents, the sum of the dimensions of
 the spaces of forms all of whose translates are deep. -/
 def New.FrobeniusCycle.divisorConstant {N : ℕ} {W R : Type} [CommRing W] [IsLocalRing W]
     [CommRing R] (T : FrobeniusCycle N W R) (k n r : ℕ) : ℝ :=
@@ -869,17 +850,16 @@ lemma New.FrobeniusCycle.sum_deepIndicator_div_le (T : FrobeniusCycle N W K) {r 
             (div_le_div_of_nonneg_right hr_sq hP_nonneg))
           (Nat.cast_nonneg _)
 
-/-- Let `K` have characteristic `p` and `0 < 2 r ≤ k`. For every `M` the dimensions of the spaces
+/-- Let `K` have characteristic `p` and `2 r ≤ k`. For every `M` the dimensions of the spaces
 `T.deepForms k n r δ` for `1 ≤ δ ≤ M` add up to at most `T.divisorConstant k n r = N n (P ^ (-2
 r) + r ^ 2 / (k P))` times the number of `N`-tuples of monomials of degree `n` in `k` variables. -/
 lemma New.FrobeniusCycle.sum_finrank_deepForms_le (T : FrobeniusCycle N W K) [CharP K T.p] (n : ℕ)
-    {r : ℕ} (hr : 0 < r) (hk : 2 * r ≤ k) (M : ℕ) :
+    {r : ℕ} (hk : 2 * r ≤ k) (M : ℕ) :
     (∑ d ∈ range M, finrank K (T.deepForms k n r (d + 1)) : ℝ) ≤
       T.divisorConstant k n r * Fintype.card (Monomials (Fin k) n) ^ N := by
   -- Give a deep variable `x` (`T.deepIndicator r x = 1`) the cost `1 / P ^ (2 r)` or `1 / P`. A
   -- monomial of cost `t` is counted for at most `t` depths, and the mean cost is at most
   -- `T.divisorConstant k n r`.
-  have hk_pos : (0 : ℝ) < k := cast_pos.2 (by lia)
   let c (x : Fin k × ZMod N) : ℝ :=
     T.deepIndicator r x / T.P ^ (if 2 * r ≤ x.1 then 2 * r else 1)
   let cost (β : Exponents N k n) : ℝ := (exponentOf β).weight c
@@ -890,6 +870,16 @@ lemma New.FrobeniusCycle.sum_finrank_deepForms_le (T : FrobeniusCycle N W K) [Ch
     obtain ⟨β, hβ, h_cost⟩ : ∃ β : Exponents N k n, F β ≠ 0 ∧ (d + 1 : ℕ) ≤ cost β :=
       T.exists_le_weight_of_mem_deepForms hk hF hF_ne
     exact ⟨β, mem_filter.2 ⟨mem_univ β, le_floor h_cost⟩, hβ⟩
+  by_cases hk_zero : k = 0
+  · subst k
+    let : IsEmpty (Fin 0 × ZMod N) := ⟨fun x ↦ Fin.elim0 x.1⟩
+    have h_zero (d : ℕ) : finrank K (T.deepForms 0 n r (d + 1)) = 0 :=
+      Nat.eq_zero_of_le_zero ((h_rank d).trans_eq
+        (by simp [cost, weight_eq_sum, Finset.sum_of_isEmpty]))
+    simp only [h_zero, sum_const_zero, Nat.cast_zero]
+    unfold divisorConstant
+    positivity
+  have hk_pos : (0 : ℝ) < k := cast_pos.2 (Nat.pos_of_ne_zero hk_zero)
   have h_mean (x : Fin k × ZMod N) :
       ∑ β : Exponents N k n, (exponentOf β x : ℝ) = total * n / k := by
     rw [eq_div_iff hk_pos.ne', mul_comm, mul_sum_exponentOf]

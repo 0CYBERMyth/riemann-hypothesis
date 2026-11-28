@@ -100,8 +100,9 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
     exact down_injective (OverMorphism.ext h_left)
   -- Surjectivity. As `p ≠ 0` in the cell `c.Cell i`, the projection extends to a map `φ i` from
   -- `c.GenericRing` to the fraction field of the cell.
-  let π (i : c.Index) : of c.ProdRing ⟶ of (c.Cell i) := CommRingCat.ofHom (Pi.evalRingHom c.Cell i)
-  let j (i : c.Index) : of (c.Cell i) ⟶ of (FractionRing (c.Cell i)) :=
+  let π (i : c.Index) : CommRingCat.of c.ProdRing ⟶ CommRingCat.of (c.Cell i) :=
+    CommRingCat.ofHom (Pi.evalRingHom c.Cell i)
+  let j (i : c.Index) : CommRingCat.of (c.Cell i) ⟶ CommRingCat.of (FractionRing (c.Cell i)) :=
     CommRingCat.ofHom (algebraMap _ _)
   have hp (i : c.Index) : IsUnit ((π i ≫ j i).hom p) := by
     simp [π, j, -map_natCast, IsCell.p_ne_zero]
@@ -111,7 +112,7 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
       (Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing))) (Spec.map (π i)) :=
     ⟨by simp [← Spec.map_comp, ← ofHom_comp, φ, π, j]⟩
   -- The valuative criterion extends the point `z` over `Frac (c.Cell i)` to the cell `c.Cell i`.
-  have lift (i : c.Index) : ∃ l : Spec (of (c.Cell i)) ⟶ Y.left,
+  have lift (i : c.Index) : ∃ l : Spec (CommRingCat.of (c.Cell i)) ⟶ Y.left,
       Spec.map (j i) ≫ l = Spec.map (ofHom (φ i)) ≫ z.down.left ∧
         l ≫ Y.hom = Spec.map (π i) ≫ a := by
     have h_val : ValuativeCriterion.Existence Y.hom :=
@@ -125,8 +126,9 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
     exact ⟨l.l, l.fac_left, l.fac_right⟩
   choose l hl_left hl_right using lift
   -- `Y` is quasi-compact, so the points `l i` come from a point `x` in the product `c.ProdRing`.
-  have (i : c.Index) : IsLocalRing (of (c.Cell i)) := ValuationRing.isLocalRing (c.Cell i)
-  obtain ⟨x, hx⟩ := pointsPi_surjective (of <| c.Cell ·) Y.left l
+  have (i : c.Index) : IsLocalRing (CommRingCat.of (c.Cell i)) :=
+    ValuationRing.isLocalRing (c.Cell i)
+  obtain ⟨x, hx⟩ := pointsPi_surjective (CommRingCat.of <| c.Cell ·) Y.left l
   have hx_eq (i : c.Index) : Spec.map (π i) ≫ x = l i := congrFun hx i
   have hx_over : x ≫ Y.hom = a := by
     -- both sides are determined by their restrictions to the cells, where `hl_right` holds
@@ -136,14 +138,16 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
   -- The restriction of `x` to `c.GenericRing` and `z` agree after each `φ i`.
   refine ⟨⟨homMk x hx_over⟩,
     down_injective (OverMorphism.ext (h_sep (fun i ↦ ofHom (φ i)) (fun t ht ↦ ?_) fun i ↦ ?_))⟩
-  · -- The `φ i` are jointly injective: up to a unit, `t` comes from some `r : c.ProdRing`.
-    obtain ⟨r, u, rfl⟩ := exists_associated_localization t
-    have hr : r = 0 := funext fun i ↦ by
-      have h0 : φ i (algebraMap c.ProdRing c.GenericRing r * u) = 0 := ht i
-      rw [map_mul, IsLocalization.Away.lift_eq, (u.isUnit.map (φ i)).mul_left_eq_zero] at h0
-      exact IsFractionRing.injective (c.Cell i) (FractionRing (c.Cell i))
-        (h0.trans (map_zero _).symm)
-    rw [hr, RingHom.map_zero, zero_mul]
+  · -- Joint injectivity on the product of cells extends across localization.
+    have h_inj : Function.Injective (RingHom.pi φ) := by
+      refine (IsLocalization.injective_iff_map_algebraMap_eq
+        (Submonoid.powers (p : c.ProdRing)) _).2 fun x y ↦ ⟨congrArg (RingHom.pi φ), fun h ↦ ?_⟩
+      refine congrArg (algebraMap c.ProdRing c.GenericRing) (funext fun i ↦ ?_)
+      apply IsFractionRing.injective (c.Cell i) (FractionRing (c.Cell i))
+      simpa [φ, π, j, IsLocalization.Away.lift_eq] using congrFun h i
+    apply h_inj
+    funext i
+    simpa using ht i
   · -- after `Spec (φ i)`, the restriction of `x` to `c.GenericRing` is `x` on the cell, that is
     -- `l i`, which extends `z`
     change Spec.map (ofHom (φ i)) ≫ Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ x =

@@ -303,6 +303,12 @@ lemma padicValNat_factorial_add_add_le (D : Data P) {p : ℕ} [Fact p.Prime] (hp
   rw [cast_add, cast_add, add_div, add_div] at h_upper
   linarith [h_lower (n := n₁) (by lia), h_lower (n := n₂) (by lia), h_lower (n := n₃) (by lia)]
 
+/-- `n♯ / p - 1 ≤ v(n♯!) ≤ v(B)` for the `p`-adic valuation `v = padicValNat p`,
+`n♯ = D.lossFactorCount` and the product `B = D.lossProduct l` of `n♯` consecutive integers. -/
+lemma lossFactorCount_div_sub_one_le (D : Data P) {p : ℕ} [Fact p.Prime] (l : ℕ) :
+    (D.lossFactorCount / p - 1 : ℝ) ≤ padicValNat p (D.lossProduct l) := by
+  grw [div_sub_one_le_padicValNat_factorial, D.padicValNat_factorial_lossFactorCount_le l]
+
 /-- The term `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` for `e ∈ I_p = positivePartnerExponents P.d p`, and
 `0` for the other `e`; `κ` is the weight of a place. -/
 noncomputable def partnerMinTerm (D : Data P) (p : ℕ) (τ : D.Φ) (e : ℕ) : ℝ :=
@@ -343,14 +349,13 @@ lemma mul_sum_weight_sub_localPrimeSumTotal (D : Data P) (p : ℕ) [Fact p.Prime
   rw [localPrimeSumTotal, mul_sum, mul_sum, ← sum_sub_distrib]
   refine sum_congr rfl fun τ _ ↦ ?_
   have h_geom := hasSum_div_pow_positivePartnerExponents P.d p (D.weight τ : ℝ)
-  have h_sub_posPart (y z : ℝ) : y - (y - z)⁺ = min y z := by grind [posPart_def]
-  have h_min : D.partnerMinSum p τ = D.weight τ * gammaPrime P.d p / piPrimeValuation P.d p -
-      ∑' e : ℕ, if e ∈ positivePartnerExponents P.d p then
-        (D.weight τ / p ^ e - D.weight (D.placeOfInt (-p ^ e) * τ) : ℝ)⁺ else 0 := by
-    rw [← h_geom.tsum_eq, ← h_geom.summable.tsum_sub (D.summable_posPart_sub_weight p _ τ)]
-    exact tsum_congr fun e ↦ by simp [partnerMinTerm, partner, ite_sub_ite, h_sub_posPart]
-  rw [h_min, localPrimeSum]
-  field [(piPrimeValuation_pos P.d p).ne']
+  have h_sub : D.weight τ * gammaPrime P.d p / piPrimeValuation P.d p -
+      D.localPrimeSum p (D.weight τ) τ / piPrimeValuation P.d p = D.partnerMinSum p τ := by
+    rw [localPrimeSum, mul_div_cancel_left₀ _ (piPrimeValuation_pos P.d p).ne', ← h_geom.tsum_eq,
+      ← h_geom.summable.tsum_sub (D.summable_posPart_sub_weight p _ τ)]
+    exact tsum_congr fun _ ↦ by
+      simp [partnerMinTerm, partner, ite_sub_ite, ← inf_eq_sub_posPart_sub]
+  rw [← h_sub]; field [(piPrimeValuation_pos P.d p).ne']
 
 /-- Off the `b`-places the weight of a place is `a / x₁`. -/
 lemma weight_of_notMem (D : Data P) {τ : D.Φ} (hτ : τ ∉ D.bPlaces) :
@@ -469,8 +474,7 @@ lemma error_le_padicValNat_lossProduct (D : Data P) {p : ℕ} [hp : Fact p.Prime
   calc 3 * (D.logB + 2) + D.x ^ 42 + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b / (D.k * p)
       ≤ 3 * (D.b / (D.k * p)) := by linarith [h_small, h_gap, mul_div_assoc 2 D.b (D.k * p)]
     _ ≤ D.lossFactorCount / p - 1 := by linarith [h_one, h_gap, h_length]
-    _ ≤ padicValNat p (D.lossProduct l) := by
-        grw [div_sub_one_le_padicValNat_factorial, D.padicValNat_factorial_lossFactorCount_le l]
+    _ ≤ padicValNat p (D.lossProduct l) := D.lossFactorCount_div_sub_one_le l
 
 end Data
 

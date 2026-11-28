@@ -128,17 +128,6 @@ lemma New.exists_principalIdele_div_mul_adeleMap_eq {E L : Type} [Field E] [Numb
   rw [← finAdeleIncl_adeleNorm_fixedField_zpowers, ← Units.coe_map, map_div, ← hk,
     map_adeleNorm_principalIdele, div_self', Units.val_one, map_one]
 
-/-- Let `L` be a CM field and `g` an automorphism of `L` over the CM field `E`. Then the fixed field
-of `g` is a CM field: it is stable under conjugation, which commutes with `g`. -/
-lemma New.isCMField_fixedField_zpowers {E L : Type} [Field E] [NumberField E] [IsCMField E]
-    [Field L] [NumberField L] [IsCMField L] [Algebra E L] (g : Gal(L/E)) :
-    IsCMField (fixedField (zpowers g)) := by
-  refine isCMField_of_forall_exists_conj E fun y : fixedField (zpowers g) ↦
-    ⟨⟨star y.val, fun a ↦ ?_⟩, fun φ ↦ ?_⟩
-  · -- `star y` is fixed by `g`, as `y` is and conjugation commutes with `g`
-    exact (map_star_CM a.val.toRingHom y).trans (congrArg star (y.property a))
-  · simp [← lift_algebraMap_apply L φ]
-
 /-- Hasse principle in one CM field. Let `E'/E` be a step with character `μ` (`IsStep`): `E`
 contains a primitive 5040th root of unity, `E'` is a CM field Galois over `E` of prime degree, and
 `μ` is a finite idele character of `E` with open kernel, trivial on `Eˣ`. Let `L = E'[x]` be a CM
@@ -168,7 +157,7 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
   have : IsGalois K L := of_fixed_field L (zpowers g)
   have h_cyc : IsCyclic Gal(L/K) :=
     (subgroupEquivAlgEquiv (zpowers g)).isCyclic.mp (isCyclic_zpowers g)
-  have : IsCMField K := isCMField_fixedField_zpowers g
+  have : IsCMField K := isCMField_intermediateField K
   have h_norm : finAdeleIncl K L (adeleNorm K L u) =
       ∏ i ∈ range (orderOf g), adeleMap (↑(g ^ i) : L →+* L) u :=
     finAdeleIncl_adeleNorm_fixedField_zpowers g u
@@ -314,7 +303,7 @@ lemma U.isRootQuotient_map {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f
 (`New.IsRootQuotient`), namely `z(γ) * (z(γ)ᴴ)⁻¹`. -/
 lemma U.existsUnique_isRootQuotient (h_unit : IsUnit (aeval γ.val.val z)) :
     ∃! a : U 1, IsRootQuotient γ z a.val.val := by
-  have h_invertible : Invertible (aeval γ.val.val z) := h_unit.invertible
+  let h_invertible : Invertible (aeval γ.val.val z) := h_unit.invertible
   -- The root is `z(γ) / z(γ)ᴴ`, which is unitary as `z(γ)` commutes with its adjoint.
   have h_unitary :
       (aeval γ.val.val z * ⅟(aeval γ.val.val z)ᴴ)ᴴ * 1 *
@@ -413,12 +402,12 @@ lemma IsMatchingPair.mul {A : Type*} {j : A → U (1 : Matrix n n R)}
         conjTranspose_smul, he_star]
       have h_lhs : e • (r.val * (aeval γ.val.val ((u + v) • (z * w)))ᴴ) =
           r.val * (e • (aeval γ.val.val (z * w))ᴴ) := by
-        rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
-          conjTranspose_smul, star_add, hu_star, hv_star, mul_smul_comm, smul_smul, he,
+        rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
+          one_mul, conjTranspose_smul, star_add, hu_star, hv_star, mul_smul_comm, smul_smul, he,
           mul_smul_comm]
       have h_rhs : e • aeval γ.val.val ((u + v) • (z * w)) = e • aeval γ.val.val (z * w) := by
-        rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
-          smul_smul, he]
+        rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
+          one_mul, smul_smul, he]
       rw [h_lhs, h_rhs] at h_e
       exact h_e
     have hu_sum : u * (u + v) = u := by rw [mul_add, hu_idem, huv, add_zero]
@@ -469,7 +458,8 @@ lemma IsRootQuotient.twistedNorm_eq_mul
       · rw [map_mul]
         have h_unit' : IsUnit (aeval γ.val.val ((twistedNorm (.map σ) q z).map σ)) := by
           have h_conj_eq : aeval γ.val.val ((twistedNorm (.map σ) q z).map σ) =
-              c.val.val * σ.mapMatrix (aeval γ.val.val (twistedNorm (.map σ) q z)) * c.val⁻¹.val := by
+              c.val.val * σ.mapMatrix (aeval γ.val.val (twistedNorm (.map σ) q z)) *
+                c.val⁻¹.val := by
             rw [RingHom.mapMatrix_apply, map_aeval_matrix, aeval_semiconj h_semiconj,
               mul_assoc, Units.mul_inv, mul_one]
           rw [h_conj_eq]
