@@ -186,84 +186,101 @@ noncomputable def center : ℂ := T.rowShift - card C / 2
 
 open MvPolynomial Matrix
 
-/-- The centred Casimir element of the column action `T.swap.oscRows` is that of the row action
-`T.oscRows` plus the constant `n n' d₀ / 4`, where `n = card R`, `n' = card C` and `d₀ = n - n'`. -/
-theorem centeredCasimir_swap_oscRows_eq_add : T.swap.oscRows.centeredCasimir T.swap.center =
-    T.oscRows.centeredCasimir T.center + (card R * card C * (card R - card C) / 4 : ℂ) • 1 := by
-  -- Absorb the global sign into the row signs and transport the operators along `T.varEquiv`.
-  let rowSigns (r : R) : Bool := decide (T.globalSign * ε r = 1)
-  let columnSigns (c : C) : Bool := decide (ε' c = 1)
-  let e := (renameEquiv ℂ T.varEquiv).toLinearEquiv.conjAlgEquiv ℂ
+/-- Absorb the global sign into the row signs in Tau Ceti's parity convention. -/
+private abbrev rowParity (r : R) : Bool := decide (T.globalSign * ε r = 1)
+
+/-- Read a column sign in Tau Ceti's parity convention. -/
+private abbrev columnParity (signs : C → ℤˣ) (c : C) : Bool := decide (signs c = 1)
+
+/-- Rename the polynomial variables from pairs of indices to the indices of the oscillator. -/
+private noncomputable abbrev renameEnd :
+    Module.End ℂ (MvPolynomial (R × C) ℂ) ≃ₐ[ℂ] Module.End ℂ (MvPolynomial ι ℂ) :=
+  (renameEquiv ℂ T.varEquiv).toLinearEquiv.conjAlgEquiv ℂ
+
+omit [Fintype R] [DecidableEq R] [Fintype C] [DecidableEq C] in
+/-- The variable renaming transports Tau Ceti's raising and lowering operators to the oscillator
+operators with signs given by `T.indexSign`. -/
+private theorem rename_oscillator_operators (x : R × C) :
+    T.renameEnd (TauCeti.oscRaise ℂ (TauCeti.IsEvenPair T.rowParity (columnParity ε')) x) =
+      raiseOp T.indexSign (T.varEquiv x) ∧
+    T.renameEnd (TauCeti.oscLower ℂ (TauCeti.IsEvenPair T.rowParity (columnParity ε')) x) =
+      lowerOp T.indexSign (T.varEquiv x) := by
   have h_even (x : R × C) :
-      T.indexSign (T.varEquiv x) = 1 ↔ TauCeti.IsEvenPair rowSigns columnSigns x := by
+      T.indexSign (T.varEquiv x) = 1 ↔ TauCeti.IsEvenPair T.rowParity (columnParity ε') x := by
     rcases Int.units_eq_one_or (T.globalSign * ε x.1) with h | h <;>
       rcases Int.units_eq_one_or (ε' x.2) with h' | h' <;>
-      simp [TauCeti.isEvenPair_iff, rowSigns, columnSigns, indexSign, varSign, pairSign, h, h']
-  have h_raise (x : R × C) :
-      e (TauCeti.oscRaise ℂ (TauCeti.IsEvenPair rowSigns columnSigns) x) =
-        raiseOp T.indexSign (T.varEquiv x) := by
-    apply LinearMap.ext
-    intro P
-    change rename T.varEquiv (TauCeti.oscRaise ℂ (TauCeti.IsEvenPair rowSigns columnSigns) x
-      ((renameEquiv ℂ T.varEquiv).symm P)) = _
+      simp [TauCeti.isEvenPair_iff, rowParity, columnParity, indexSign, varSign, pairSign, h, h']
+  constructor <;> apply LinearMap.ext <;> intro P
+  · change rename T.varEquiv
+      (TauCeti.oscRaise ℂ (TauCeti.IsEvenPair T.rowParity (columnParity ε')) x
+        ((renameEquiv ℂ T.varEquiv).symm P)) = _
     rw [TauCeti.rename_oscRaise (q := fun i ↦ T.indexSign i = 1) T.varEquiv.injective h_even,
       ← renameEquiv_apply, AlgEquiv.apply_symm_apply]
     by_cases hx : T.varSign x = 1 <;> simp [raiseOp, hx]
-  have h_lower (x : R × C) :
-      e (TauCeti.oscLower ℂ (TauCeti.IsEvenPair rowSigns columnSigns) x) =
-        lowerOp T.indexSign (T.varEquiv x) := by
-    apply LinearMap.ext
-    intro P
-    change rename T.varEquiv (TauCeti.oscLower ℂ (TauCeti.IsEvenPair rowSigns columnSigns) x
-      ((renameEquiv ℂ T.varEquiv).symm P)) = _
+  · change rename T.varEquiv
+      (TauCeti.oscLower ℂ (TauCeti.IsEvenPair T.rowParity (columnParity ε')) x
+        ((renameEquiv ℂ T.varEquiv).symm P)) = _
     rw [TauCeti.rename_oscLower (q := fun i ↦ T.indexSign i = 1) T.varEquiv.injective h_even,
       ← renameEquiv_apply, AlgEquiv.apply_symm_apply]
     by_cases hx : T.varSign x = 1 <;> simp [lowerOp, hx]
-  have h_cast (k : ℤ) : (k : Module.End ℂ (MvPolynomial ι ℂ)) = (k : ℂ) • 1 := by
-    exact ((Int.cast_smul_eq_zsmul ℂ k (1 : Module.End ℂ (MvPolynomial ι ℂ))).trans
-      (zsmul_one k)).symm
-  have h_row (a b : R) : T.oscRows.E a b - (if a = b then T.center • 1 else 0) =
-      (if ε a = ε b then 1 else T.globalSign : ℂ) •
-        e (TauCeti.fockRowHom ℂ rowSigns columnSigns (single a b 1)) := by
-    rw [TauCeti.fockRowHom_single, oscRows_E, oscRowsUnit]
-    simp only [map_add, map_sum, map_mul, map_smul, apply_ite e, map_one, map_zero, h_raise,
-      h_lower, glOp]
-    obtain rfl | hab := eq_or_ne a b
-    · simp only [ite_true, one_smul, center, h_cast]
-      module
-    · simp [hab]
+
+/-- An integer scalar acts on the polynomial module by a multiple of the identity. -/
+private theorem intCast_end_eq_smul_one (k : ℤ) :
+    (k : Module.End ℂ (MvPolynomial ι ℂ)) = (k : ℂ) • 1 :=
+  ((Int.cast_smul_eq_zsmul ℂ k (1 : Module.End ℂ (MvPolynomial ι ℂ))).trans (zsmul_one k)).symm
+
+/-- On a matrix unit, the centred row action is the renamed Tau Ceti action multiplied by
+the row sign factor. -/
+private theorem centered_row_action_eq (a b : R) :
+    T.oscRows.E a b - (if a = b then T.center • 1 else 0) =
+    (if ε a = ε b then 1 else T.globalSign : ℂ) •
+      T.renameEnd (TauCeti.fockRowHom ℂ T.rowParity (columnParity ε') (single a b 1)) := by
+  rw [TauCeti.fockRowHom_single, oscRows_E, oscRowsUnit]
+  simp only [map_add, map_sum, map_mul, map_smul, apply_ite T.renameEnd, map_one, map_zero,
+    T.rename_oscillator_operators, glOp]
+  obtain rfl | hab := eq_or_ne a b
+  · simp only [ite_true, one_smul, center, intCast_end_eq_smul_one]
+    module
+  · simp [hab]
+
+/-- On a matrix unit, the centred column action is the renamed negative transpose of the Tau Ceti
+action multiplied by the column sign factor. -/
+private theorem centered_column_action_eq (a b : C) :
+    T.swap.oscRows.E a b - (if a = b then T.swap.center • 1 else 0) =
+      -(if ε' a = ε' b then 1 else T.globalSign : ℂ) •
+        T.renameEnd (TauCeti.fockColHom ℂ T.rowParity (columnParity ε') (single b a 1)) := by
   have h_comm (r : R) (a b : C) :
       lowerOp T.indexSign (T.varEquiv (r, a)) * raiseOp T.indexSign (T.varEquiv (r, b)) =
         raiseOp T.indexSign (T.varEquiv (r, b)) * lowerOp T.indexSign (T.varEquiv (r, a)) +
           if a = b then 1 else 0 := by
-    simpa [apply_ite e, h_raise, h_lower] using congrArg e
-      (TauCeti.oscLower_mul_oscRaise (K := ℂ) (p := TauCeti.IsEvenPair rowSigns columnSigns)
-        (r, a) (r, b))
-  -- After centering, the swapped action uses the negative transpose with the original sign
-  -- factors. The commutation relation accounts for the change in the scalar on the diagonal.
-  have h_col (a b : C) :
-      T.swap.oscRows.E a b - (if a = b then T.swap.center • 1 else 0) =
-        -(if ε' a = ε' b then 1 else T.globalSign : ℂ) •
-          e (TauCeti.fockColHom ℂ rowSigns columnSigns (single b a 1)) := by
-    rw [TauCeti.fockColHom_single, swap_oscRows_E]
-    simp only [map_add, map_sum, map_mul, map_smul, apply_ite e, map_one, map_zero, h_raise,
-      h_lower, h_comm, sum_add_distrib, sum_const, card_univ]
-    obtain rfl | hab := eq_or_ne a b
-    · simp only [ite_true, one_smul, center, h_cast, ← Nat.cast_smul_eq_nsmul ℂ]
-      module
-    · simp only [hab, hab.symm, ite_false, add_zero, sub_zero, nsmul_zero, smul_neg]
-      exact (neg_smul _ _).symm
-  -- The opposite matrix units give reciprocal signs, and reversing the column indices
-  -- preserves the Casimir sum.
+    simpa [apply_ite T.renameEnd, T.rename_oscillator_operators] using congrArg T.renameEnd
+      (TauCeti.oscLower_mul_oscRaise (K := ℂ)
+        (p := TauCeti.IsEvenPair T.rowParity (columnParity ε')) (r, a) (r, b))
+  -- Commuting the two operators accounts for the scalar on the diagonal.
+  rw [TauCeti.fockColHom_single, swap_oscRows_E]
+  simp only [map_add, map_sum, map_mul, map_smul, apply_ite T.renameEnd, map_one, map_zero,
+    T.rename_oscillator_operators, h_comm, sum_add_distrib, sum_const, card_univ]
+  obtain rfl | hab := eq_or_ne a b
+  · simp only [ite_true, one_smul, center, intCast_end_eq_smul_one, ← Nat.cast_smul_eq_nsmul ℂ]
+    module
+  · simp only [hab, hab.symm, ite_false, add_zero, sub_zero, nsmul_zero, smul_neg]
+    exact (neg_smul _ _).symm
+
+/-- The centred Casimir element of the column action `T.swap.oscRows` is that of the row action
+`T.oscRows` plus the constant `n n' d₀ / 4`, where `n = card R`, `n' = card C` and `d₀ = n - n'`. -/
+theorem centeredCasimir_swap_oscRows_eq_add : T.swap.oscRows.centeredCasimir T.swap.center =
+    T.oscRows.centeredCasimir T.center + (card R * card C * (card R - card C) / 4 : ℂ) • 1 := by
+  -- Transport Tau Ceti's identity through the renaming. Opposite matrix units give reciprocal
+  -- signs, and exchanging the column indices preserves the Casimir sum.
   have h_sign {ι' : Type} (s : ι' → ℤˣ) (a b : ι') :
       (if s a = s b then 1 else T.globalSign : ℂ) *
         (if s b = s a then 1 else T.globalSign : ℂ) = 1 :=
     (ite_units_eq_mul_ite_units_eq T.globalSign _ _ _).trans (ite_eq_left rfl)
-  have h_casimir := congrArg e
-    (TauCeti.lift_fockColHom_glCasimir (K := ℂ) (ε := rowSigns) (ε' := columnSigns))
+  have h_casimir := congrArg T.renameEnd
+    (TauCeti.lift_fockColHom_glCasimir (K := ℂ) (ε := T.rowParity) (ε' := (columnParity ε')))
   simp only [TauCeti.lift_glCasimir, map_add, map_sum, map_mul, map_smul, map_one] at h_casimir
-  simp only [GlModule.centeredCasimir, h_row, h_col, smul_mul_smul_comm, neg_mul_neg,
-    h_sign ε, h_sign ε', one_smul]
+  simp only [GlModule.centeredCasimir, T.centered_row_action_eq, T.centered_column_action_eq,
+    smul_mul_smul_comm, neg_mul_neg, h_sign ε, h_sign ε', one_smul]
   rw [sum_comm, h_casimir]
 
 omit [Fintype R] [DecidableEq R] [DecidableEq C] in
@@ -295,8 +312,8 @@ private theorem exists_equiv_fin_eq_staircase {α : Type*} [Fintype α] (f : α 
     ⟨h_injective, by simp⟩), hk⟩
 
 omit [DecidableEq C] in
-/-- When there are at least as many rows as columns, insert the half-sum of positive roots of the
-unmatched rows into the negated centred column parameter. -/
+/-- For matching parameters with at least as many rows as columns, the centred column Casimir
+value is the centred row value plus `n n' (n - n') / 4`. -/
 private theorem IsMatch.centered_casimirValue_eq_of_le {T : FockDualPair ε ε' ι} {l : HCParam ε}
     {l' : HCParam ε'} (hm : IsMatch T l l') (h_le : card C ≤ card R) :
     (∑ r : R, (l r / 2 - T.center) ^ 2 - card R * (card R ^ 2 - 1) / 12 +
