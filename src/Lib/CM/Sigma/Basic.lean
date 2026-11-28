@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.NumberTheory.ModularForms.Discriminant
-import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -433,6 +433,14 @@ lemma not_even_of_mem_thetaSpace (hf : f ∈ L.hermitianForm.thetaSpace (sigmaSi
   exact L.ω₁_div_two_notMem_lattice <| (theta_eq_zero_iff_mem_lattice
     (thetaShift_mem hf (L.ω₂ / 2)) shift_ne shift_zero).1 shift_half
 
+/-- For a theta function `f ≠ 0` for `L.hermitianForm` and the multiplier `sigmaSign L`, the
+function `z ↦ f z - f (-z)` is not zero. -/
+lemma sub_comp_neg_ne_zero_of_mem_thetaSpace (hf : f ∈ L.hermitianForm.thetaSpace (sigmaSign L))
+    (hf_ne : f ≠ 0) :
+    (f - fun z : ℂ ↦ f (-z)) ≠ 0 :=
+  fun h_zero ↦ not_even_of_mem_thetaSpace hf hf_ne fun z ↦
+    (sub_eq_zero.1 (congrFun h_zero z)).symm
+
 /-- There is an odd theta function with derivative `1` at `0` for `L.hermitianForm` and the
 multiplier `sigmaSign L` (`1` on twice the lattice, `-1` elsewhere): an entire `f` with `f
 (z + l) = sigmaSign L l * exp (H l z + H l l / 2) * f z` for lattice points `l`. Here `H` is
@@ -448,9 +456,7 @@ lemma exists_odd_mem_thetaSpace_deriv_eq_one :
   let g : ℂ → ℂ := f - fun z ↦ f (-z)
   have hg : g ∈ L.hermitianForm.thetaSpace (sigmaSign L) := sub_mem hf (comp_neg_mem_thetaSpace hf)
   have deriv_ne : deriv g 0 ≠ 0 :=
-    deriv_theta_ne_zero hg
-      (fun h_zero ↦ not_even_of_mem_thetaSpace hf hf_ne fun z ↦ (sub_eq_zero.1 (congrFun h_zero z)).symm)
-      (by simp [g])
+    deriv_theta_ne_zero hg (sub_comp_neg_ne_zero_of_mem_thetaSpace hf hf_ne) (by simp [g])
       (zero_mem _)
   refine ⟨(deriv g 0)⁻¹ • g, smul_mem _ _ hg, fun z ↦ by simp [g, mul_sub], ?_⟩
   exact (deriv_const_mul_field _).trans (inv_mul_cancel₀ deriv_ne)
@@ -462,6 +468,12 @@ def _root_.PeriodPair.σ (L : PeriodPair) : ℂ → ℂ :=
 
 lemma sigma_mem_thetaSpace : L.σ ∈ L.hermitianForm.thetaSpace (sigmaSign L) :=
   exists_odd_mem_thetaSpace_deriv_eq_one.choose_spec.1
+
+/-- The functional equation of the sigma function: for a lattice point `l` and
+`H = L.hermitianForm`, `σ (z + l) = sigmaSign L l * exp (H l z + H l l / 2) * σ z`. -/
+lemma sigma_add_of_mem_lattice {l : ℂ} (hl : l ∈ L.lattice) (z : ℂ) :
+    L.σ (z + l) = sigmaSign L l * exp (L.hermitianForm l z + L.hermitianForm l l / 2) * L.σ z :=
+  sigma_mem_thetaSpace.2 l hl z
 
 @[fun_prop]
 lemma differentiable_sigma : Differentiable ℂ L.σ := sigma_mem_thetaSpace.1
@@ -514,7 +526,7 @@ lemma sigma_add_mul_sigma_sub_mem_thetaSpace (v : ℂ) :
   change L.σ (z + l + v) * L.σ (z + l - v) = (sigmaSign L ^ 2) l *
     exp ((2 • L.hermitianForm) l z + (2 • L.hermitianForm) l l / 2) * (L.σ (z + v) * L.σ (z - v))
   simp only [Pi.pow_apply, add_right_comm z l v, add_sub_right_comm z l v,
-    sigma_mem_thetaSpace.2 _ hl, ← exponent, exp_add]
+    sigma_add_of_mem_lattice hl, ← exponent, exp_add]
   ring
 
 /-- The addition formula of the sigma function: for `u` and `v` off the lattice,
@@ -586,10 +598,8 @@ lemma New.sigma_two_mul (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
   rw [two_mul]
   linear_combination -key
 
-lemma New.derivWeierstrassP_eq_zero_iff (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
-    ℘'[L] z = 0 ↔ z + z ∈ L.lattice := by
-  rw [← sigma_eq_zero_iff (L := L), ← two_mul, sigma_two_mul L hz]
-  simp [hz]
+/-! The zeros of the Weierstrass derivative are the points whose double lies in the lattice,
+by `PeriodPair.derivWeierstrassP_eq_zero_iff`. -/
 
 /-- The second derivative of the Weierstrass function ℘ of L: for z outside the lattice,
 ℘′′(z) = 6℘(z)² − g₂/2. -/
@@ -681,13 +691,15 @@ def translatedY (z : ℂ) : ℂ := (℘'[C.periodPair] (z + C.t) - C.a₁ * C.tr
 equals yθ³ off t + Λ, with y = `C.translatedY`. -/
 def translatedYThetaCube : ℂ → ℂ := C.σ * (deriv C.σ * C.θ - C.σ * (deriv C.θ + (C.a₁ / 2) • C.θ))
 
+/-- The Weierstrass derivative vanishes at the distinguished point of order two. -/
+lemma derivWeierstrassP_t_eq_zero : ℘'[C.periodPair] C.t = 0 :=
+  (C.periodPair.derivWeierstrassP_eq_zero_iff C.t).2 (by simpa [two_mul] using C.two_t_mem)
+
 /-- The function `y = C.translatedY`, given by `y(z) = ½(℘′(z + t) − a₁(℘(z + t) − ℘(t)))`, vanishes
 at `0`, since `℘'` vanishes at the point `t` of order two. -/
 @[simp]
 lemma translatedY_zero : C.translatedY 0 = 0 := by
-  have h_two : ℘'[C.periodPair] C.t = 0 :=
-    (derivWeierstrassP_eq_zero_iff C.periodPair C.t_notMem).2 C.two_t_mem
-  simp [translatedY, translatedX, h_two]
+  simp [translatedY, translatedX, C.derivWeierstrassP_t_eq_zero]
 
 end CMLattice
 

@@ -296,9 +296,11 @@ noncomputable def weylNormSq : ℝ :=
 @[simp]
 lemma weylNormSq_nonneg : 0 ≤ weylNormSq ξ := weylGramOver_posDef.posSemidef.re_dotProduct_nonneg ξ
 
+omit [(τ : Φ) → DecidableEq (n τ)] in
 lemma weylNormSq_smul (t : ℂ) : weylNormSq (t • ξ) = ‖t‖ ^ 2 * weylNormSq ξ := by
   simp [weylNormSq, mulVec_smul, ← mul_assoc, mul_conj', sq]
 
+omit [(τ : Φ) → DecidableEq (n τ)] in
 /-- The squared Gram norm of `σ ∘ (t • ξ)` is `‖σ t‖ ^ 2` times that of `σ ∘ ξ`, for multiplicative
 `σ`. -/
 @[simp]
@@ -325,7 +327,7 @@ is zero because G is positive semidefinite. -/
 lemma coe_weylNormSq : weylNormSq ξ = star ξ ⬝ᵥ weylGramOver *ᵥ ξ :=
   (eq_re_of_ofReal_le (weylGramOver_posDef.posSemidef.dotProduct_mulVec_nonneg ξ)).symm
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] in
 /-- The complex conjugate of the evaluation vector at y (the values `b_i y` of the basis minor
 products) is the evaluation vector at the conjugate array, since the `b_i` have integer
 coefficients. -/

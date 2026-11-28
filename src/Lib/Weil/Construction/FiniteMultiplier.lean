@@ -346,18 +346,21 @@ lemma semichar_add (x y : ι → 𝔸f E) :
   -- `traceOneAdele + star traceOneAdele = 1`.
   grind [star_half, star_dotProduct, star_neg, star_mul']
 
+/-- The trace-one correction in `semichar_add` is trivial on the standard lattice. -/
+lemma selfDualAddChar_traceOne_dotProduct_eq_one {x y : ι → 𝔸f E}
+    (hx : x ∈ stdLattice E ι) (hy : y ∈ stdLattice E ι) :
+    selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) = 1 :=
+  selfDualAddChar_eq_one_of_mem
+    (mul_mem (star_mem_Ô traceOneAdele_mem) (star_dotProduct_mem hx hy))
+
 /-- For `y` in the lattice `New.stdLattice E ι` and any `x`,
 `finVac x * finVac y * β x y = finVac (x + y)`, where `β` is the bicharacter of
 `New.stdLattice.finHeisenberg`. -/
 lemma finVac_add {y : ι → 𝔸f E} (x : ι → 𝔸f E) (hy : y ∈ stdLattice E ι) :
     finVac x * finVac y * (finHeisenberg E ι).β x y = finVac (x + y) := by
   by_cases hx : x ∈ stdLattice E ι
-  · -- On the lattice the factor in `semichar_add` is `selfDualAddChar E` of an integral element,
-    -- hence `1`.
-    have h_one : selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) = 1 :=
-      selfDualAddChar_eq_one_of_mem (mul_mem (star_mem_Ô traceOneAdele_mem)
-        (star_dotProduct_mem hx hy))
-    simp [finVac_of_mem, hx, hy, add_mem hx hy, semichar_add, h_one]
+  · simp [finVac_of_mem, hx, hy, add_mem hx hy, semichar_add,
+      selfDualAddChar_traceOne_dotProduct_eq_one hx hy]
   · have h_add : x + y ∉ stdLattice E ι := mt (add_mem_cancel_right hy).1 hx
     rw [finVac_of_notMem hx, finVac_of_notMem h_add, zero_mul, zero_mul]
 
@@ -562,6 +565,12 @@ def denominatorIdele (x : (𝔸f E)ˣ) : (𝔸f E)ˣ where
   val_inv := by grind [idem_compl, idem_mul_self, Units.inv_mul]
   inv_val := by grind [idem_compl, idem_mul_self, Units.inv_mul]
 
+/-- The inverse of the denominator of `x` is `1` where `x` is integral and `x` elsewhere. -/
+lemma coe_inv_denominatorIdele (x : (𝔸f E)ˣ) :
+    (denominatorIdele x)⁻¹.val =
+      idem {w : FinPlace E | v (x.val w) ≤ 1} + idem {w : FinPlace E | v (x.val w) ≤ 1}ᶜ * x.val :=
+      rfl
+
 /-- The valuation of the denominator of `x` at `w` is the inverse of `max 1 |x_w|`. -/
 lemma v_denominatorIdele (x : (𝔸f E)ˣ) (w : FinPlace E) :
     v ((denominatorIdele x).val w) = (max 1 (v (x.val w)))⁻¹ := by
@@ -586,7 +595,7 @@ lemma isSaturating_diagGL (d : ι → (𝔸f E)ˣ) :
       mul_inv_le_one_of_le₀ (le_max_right _ _) zero_le
     simpa [v_denominatorIdele] using h_le
   · rw [← map_inv, coe_diagGL, coe_diagGL, diagonal_mul_diagonal, diagonal_add]
-    rfl
+    exact congrArg diagonal (funext fun i ↦ coe_inv_denominatorIdele (d i))
 
 /-! ### The chosen saturating matrix -/
 

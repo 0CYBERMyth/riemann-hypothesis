@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.General.Analysis.FourierTransforms
 import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.General.Topology
+public import TauCeti.Algebra.Module.ZLattice.Quotient
 
 /-!
 # Theta functions on complex tori: Appell–Humbert data and factors of automorphy
@@ -125,6 +126,7 @@ def RealComplexForm.riemannForm : RealComplexForm V →+ LinearMap.BilinForm ℝ
 `New.RealComplexForm.riemannForm` of B. -/
 abbrev RealComplexForm.riemannPhase : ℂ := 𝐞 (B.riemannForm u v)
 
+/-- Definition of the Riemann form associated to a sesquilinear form `B`. -/
 lemma riemannForm_def : B.riemannForm u v = (B u v - B v u).im / (2 * π) := rfl
 
 /-- Appell–Humbert data: Re B is symmetric, and on L one has |χ| = 1 and
@@ -181,10 +183,12 @@ lemma riemannForm_pullForm (u v : V') :
 
 variable {B} {B' : RealComplexForm V} {f g : V → ℂ} (n : ℕ)
 
+/-- Skew-symmetry of the Riemann form. -/
 lemma riemannForm_swap : B.riemannForm v u = -B.riemannForm u v := by simp [riemannForm, fieldEq]
 
 @[simp] lemma riemannForm_self : B.riemannForm u u = 0 := by simp [riemannForm]
 
+/-- Pointwise evaluation of the theta translation `B.thetaShift a f` at `z`. -/
 lemma thetaShift_apply_apply (a z : V) :
     B.thetaShift a f z = exp (-(B a z + B a a / 2)) * f (z + a) :=
   rfl
@@ -509,12 +513,6 @@ lemma exists_factor_of_automorphy (hf_ne : ∀ z : V, f z ≠ 0)
       simpa [mul_comm, mul_left_comm, field, hf_ne] using h_two
     simpa [norm_exp] using congrArg (‖·‖) exp_eq
   | _ => simp [*]
-
-/-- The torus `V ⧸ L` is compact, as `L` is a full lattice. -/
-instance : CompactSpace (V ⧸ L.toAddSubgroup) where
-  isCompact_univ := by
-    rw [← range_mk]
-    exact isCompact_range_of_periodic L _ continuous_mk (by simp)
 
 /-! ### Positive Riemann forms and the dual lattice -/
 
