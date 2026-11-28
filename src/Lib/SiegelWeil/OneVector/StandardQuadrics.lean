@@ -124,11 +124,6 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
   let v : σ → A := fun j ↦ w' (inr j)
   set y : A := P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val
   set e : σ → A := star y • star r
-  have hδ : star P.skewUnit⁻¹.val = -P.skewUnit⁻¹.val := by
-    have h1 : P.skewUnit.val * P.skewUnit⁻¹.val = 1 := Units.mul_inv _
-    have h2 := congrArg star h1
-    rw [star_mul, P.star_skewUnit, star_one] at h2
-    linear_combination (-P.skewUnit⁻¹.val) * h2 + (-star P.skewUnit⁻¹.val) * h1
   have h_e : star e ⬝ᵥ v + star v ⬝ᵥ e = P.skewUnit⁻¹.val * x.val := by
     have h_star : star e = y • r := by
       ext j
@@ -140,7 +135,8 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
     have h_conj : star v ⬝ᵥ e = star (y * c) := by
       rw [dotProduct_smul, star_dotProduct_star, hrv, smul_eq_mul]
       exact (star_mul' _ _).symm
-    rw [h_star, smul_dotProduct, hrv, smul_eq_mul, h_conj, hy, star_mul, star_mul, hδ, hx_star]
+    rw [h_star, smul_dotProduct, hrv, smul_eq_mul, h_conj, hy, star_mul, star_mul,
+      P.star_skewUnit_inv, hx_star]
     linear_combination (P.skewUnit⁻¹.val * x.val) * P.element_add_star
   have h_value : P.skewUnit⁻¹.val * (b + x : skewAdjoint A).val -
         star ((w₁ + e) ⊕ᵥ w') ⬝ᵥ hyperbolicGram σ T *ᵥ ((w₁ + e) ⊕ᵥ w') =
