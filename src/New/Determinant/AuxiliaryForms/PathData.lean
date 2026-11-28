@@ -829,9 +829,13 @@ idele generating `𝔪 = gridModulus ϑ`. -/
             · exact continuous_const
             · exact continuous_const⟩
       isModerate := ⟨1, 0, by simp⟩
-      -- the space at Ỹ^j_j is the sum with a line (gridSpace_diag), and the line contributes a
-      -- constant factor to the height of the orthogonal sum
-      height_le := ⟨_, fun _ ↦ gridSpace_diag h ▸ (height_reindex ..).trans_le (height_sum_le ..)⟩ }
+      -- The added line is definite, so it leaves the height unchanged.
+      height_le := ⟨1, fun x ↦ by
+        have h_sum := Space.height_sum_of_definite_right (S := D.gridSpace 0 false j j)
+          (T := signedSpace D.E fun _ : Unit ↦ (-1) ^ j)
+          (fun _ _ ↦ rfl) x (1, (gridModulus ϑ).flipScalar ^ j)
+        exact gridSpace_diag h ▸
+          (height_reindex ..).trans_le (h_sum.le.trans_eq (mul_one _).symm)⟩ }
     g
 
 variable (D) in

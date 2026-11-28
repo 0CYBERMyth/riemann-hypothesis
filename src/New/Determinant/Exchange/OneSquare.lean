@@ -186,8 +186,12 @@ lemma exists_integrable_kernel_bound {A : Space E n' s'} {U₁ : Space E n₁ s�
     rintro ⟨⟨g₁, g₂⟩, z⟩
     have h_height₂ : 0 ≤ U₂.height g₂ := by simp [le_of_lt]
     have h_height : 0 ≤ (U₁.sum U₂).height (G.sum (g₁, g₂)) := by simp [le_of_lt]
+    have h_sum : (U₁.sum U₂).height (G.sum (g₁, g₂)) ≤ U₁.height g₁ * U₂.height g₂ := by
+      rw [height_sum]
+      exact max_le (le_mul_of_one_le_right (height_pos g₁).le (one_le_height g₂))
+        (le_mul_of_one_le_left h_height₂ (one_le_height g₁))
     have h_K : ‖K v (G.sum (g₁, g₂)) z‖ ≤ |C| * m * (U₁.height g₁ * U₂.height g₂) ^ B := by
-      grw [hK_le v _ z hv, le_abs_self C, height_sum_le]
+      grw [hK_le v _ z hv, le_abs_self C, h_sum]
     simp only [F, norm_mul, Circle.norm_coe, one_mul]
     calc
       _ ≤ ‖φ₁ g₁‖ * ‖φ₂ g₂‖ * (|C| * m * (U₁.height g₁ * U₂.height g₂) ^ B) := by gcongr
