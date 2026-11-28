@@ -2,6 +2,7 @@ module
 
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Dynamics.Ergodic.Action.Regular
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.TraceFormula.ChangingSigns
@@ -450,16 +451,13 @@ lemma row_mul_eq_smul_of_commute {A t : Matrix n n ℂ} {k : (Matrix n n ℂ)ˣ}
         (diagonal (Pi.single i 1) * (k : Matrix n n ℂ)) := by
   -- `k t k⁻¹` commutes with `diagonal d`, so its `i`-th row vanishes off the diagonal.
   let M : Matrix n n ℂ := k * t * k⁻¹.val
-  have h_comm : diagonal d * M = M * diagonal d := by
-    simpa only [M, mul_assoc] using ((hk.mul_left ht).mul_left hk.units_inv_symm_left).eq.symm
-  have h_off (b : n) (hb : b ≠ i) : M i b = 0 := by
-    have h_entry : d i * M i b = M i b * d b := by simpa using congrFun₂ h_comm i b
-    simpa [mul_comm (d i), d.injective.eq_iff, hb.symm] using h_entry
+  have h_comm : Commute M (diagonal d) := (hk.mul_left ht).mul_left hk.units_inv_symm_left
+  have h_diag := (TauCeti.isDiag_of_commute_diagonal d.injective h_comm.symm).diagonal_diag
   have h_row : diagonal (Pi.single i 1) * M = M i i • diagonal (Pi.single i 1) := by
-    ext a b
-    obtain rfl | ha := eq_or_ne a i
-    · obtain rfl | hb := eq_or_ne b a <;> simp [*, Ne.symm]
-    · simp [ha, diagonal_apply]
+    rw [← h_diag, diagonal_mul_diagonal, ← diagonal_smul]
+    congr 1
+    ext j
+    by_cases hji : j = i <;> simp [hji]
   calc diagonal (Pi.single i 1) * k.val * t = diagonal (Pi.single i 1) * M * k.val := by
         simp only [M, mul_assoc, Units.inv_mul, mul_one]
     _ = M i i • (diagonal (Pi.single i 1) * k.val) := by rw [h_row, smul_mul_assoc]
@@ -471,19 +469,13 @@ lemma abs_log_norm_mul_sub_le {Q : Matrix n n ℂ} (hQ : Q ≠ 0) (w : InfiniteP
     (a b : GInf E s) :
     |‖Q * ((a * b) w : Matrix n n ℂ)‖.log - ‖Q * (a w : Matrix n n ℂ)‖.log| ≤
       ‖(b w : Matrix n n ℂ)‖ := by
-  -- One side follows from `log r ≤ r`; the other too, as `b⁻¹` has the same norm as `b`.
-  have h_le (a b : GInf E s) :
-      ‖Q * ((a * b) w).val.val‖.log - ‖Q * (a w).val.val‖.log ≤ ‖(b w).val.val‖ := by
-    have h_pos (c : GInf E s) : 0 < ‖Q * (c w).val.val‖ :=
-      norm_pos_iff.2 ((c w).val.isUnit.mul_left_eq_zero.ne.2 hQ)
-    calc _ = (‖Q * ((a * b) w).val.val‖ / ‖Q * (a w).val.val‖).log :=
-          (log_div (h_pos _).ne' (h_pos _).ne').symm
-      _ ≤ ‖Q * ((a * b) w).val.val‖ / ‖Q * (a w).val.val‖ := log_le_self (by positivity)
-      _ ≤ ‖(b w).val.val‖ := by
-          rw [div_le_iff₀' (h_pos a)]
-          simpa [mul_assoc] using norm_mul_le (Q * (a w).val.val) (b w).val.val
-  refine abs_sub_le_iff.2 ⟨h_le a b, .trans_eq ?_ (U.norm_inv (b w))⟩
-  simpa using h_le (a * b) b⁻¹
+  let N (z : GInf E s) : ℝ := ‖Q * (z w : Matrix n n ℂ)‖
+  have N_pos (z : GInf E s) : 0 < N z :=
+    norm_pos_iff.2 ((z w).val.isUnit.mul_left_eq_zero.ne.2 hQ)
+  refine abs_log_sub_le_of_mul_le N_pos (C := fun z : GInf E s ↦ ‖(z w : Matrix n n ℂ)‖) ?_
+    (fun z ↦ U.norm_inv (z w)) a b
+  intro x y
+  simpa [N, mul_assoc] using norm_mul_le (Q * (x w).val.val) (y w).val.val
 
 /-- The measure on triples `(x, y, u)`, with `x` in `G` modulo the rational centraliser of `γ` and
 `y`, `u` in the real group. -/

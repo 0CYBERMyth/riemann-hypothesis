@@ -315,12 +315,15 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {R : Type*} [CommRing R] {O : S
 noncomputable def invTransposeGL : GL n R ≃* GL n R :=
   ⟨Equiv.mk (fun g ↦ transposeGL g⁻¹) (fun g ↦ transposeGL g⁻¹), by simp [← val_inj]⟩
 
+/-- A matrix lies in `intGL n O` exactly when its transpose does. -/
 lemma transposeGL_mem_intGL_iff (k : GL n R) : transposeGL k ∈ intGL n O ↔ k ∈ intGL n O := by
   rw [mem_intGL, mem_intGL]
   exact and_congr forall_comm forall_comm
 
+/-- The inverse-transpose automorphism `invTransposeGL` evaluates to `(g⁻¹)ᵀ`. -/
 lemma invTransposeGL_apply (g : GL n R) : invTransposeGL g = transposeGL g⁻¹ := rfl
 
+/-- The inverse-transpose of `k` lies in `intGL n O` exactly when `k` does. -/
 @[simp]
 lemma invTransposeGL_mem_intGL (k : GL n R) : invTransposeGL k ∈ intGL n O ↔ k ∈ intGL n O := by
   rw [invTransposeGL_apply, transposeGL_mem_intGL_iff, inv_mem_iff]
@@ -484,6 +487,7 @@ variable {R M N}
 /-- The index of M ∩ M' in M', as additive groups (0 if infinite). -/
 abbrev submoduleIndex (M M' : Submodule R (m → A)) : ℕ := M.toAddSubgroup.relIndex M'.toAddSubgroup
 
+/-- The sum of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.add (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M + N) :=
   fun i j ↦ R.add_mem (hM i j) (hN i j)
 
@@ -615,6 +619,14 @@ lemma hasLeftInv_map_iff_of_surjective {S : Type*} [CommRing S] [Fintype k]
 
 /-- The submodule of R^n spanned by the columns of the matrix X. -/
 abbrev colSpan [Fintype k] : Submodule R (n → R) := X.mulVecLin.range
+
+/-- The product of two rectangular matrices with left inverses has a left inverse. -/
+lemma HasLeftInv.mul {m : Type*} [Fintype k] [DecidableEq m] {X : Matrix n k R}
+    {Y : Matrix k m R} (hX : HasLeftInv X) (hY : HasLeftInv Y) : HasLeftInv (X * Y) := by
+  obtain ⟨L, hL⟩ := hX
+  obtain ⟨M, hM⟩ := hY
+  refine ⟨M * L, ?_⟩
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc L, hL, Matrix.one_mul, hM]
 
 /-- The matrix X has entries in the subring O and a left inverse with entries in O. -/
 def IsPrimitiveMatrix : Prop := IsIntMatrix O X ∧ ∃ L : Matrix k n R, IsIntMatrix O L ∧ L * X = 1
@@ -861,6 +873,22 @@ lemma single_mem_intVectors (j : n) : Pi.single j 1 ∈ intVectors R n :=
 
 lemma col_mem_colLattice (j : n) : M.col j ∈ colLattice R M :=
   ⟨Pi.single j 1, single_mem_intVectors j, by simp⟩
+
+/-- The column lattice is the span of the columns over the subring. -/
+lemma colLattice_eq_span : colLattice R M = Submodule.span R (Set.range M.col) := by
+  classical
+  exact le_antisymm (colLattice_le fun j ↦ Submodule.subset_span ⟨j, rfl⟩)
+    (Submodule.span_le.2 (Set.range_subset_iff.2 col_mem_colLattice))
+
+/-- If the lattice of the columns of `C` lies in that of the columns of `B`, then `C = B U` for
+some matrix `U` with entries in `R`. -/
+lemma exists_isIntMatrix_mul_eq {l : Type*} [Fintype l] {B : Matrix m n A} {C : Matrix m l A}
+    (h_le : colLattice R C ≤ colLattice R B) :
+    ∃ U : Matrix n l A, IsIntMatrix R U ∧ B * U = C := by
+  classical
+  rw [colLattice_eq_span, colLattice_eq_span] at h_le
+  obtain ⟨U, hU⟩ := Matrix.exists_mul_map_eq_of_span_le h_le
+  exact ⟨U.map R.subtype, fun i j ↦ (U i j).property, hU⟩
 
 end ColumnLattices
 

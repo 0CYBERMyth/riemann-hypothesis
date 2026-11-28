@@ -76,6 +76,13 @@ namespace New
 
 variable {E : Type*} [Field E] [NumberField E] {x : (𝔸 E)ˣ}
 
+/-- The component of an idele at an infinite place is nonzero. -/
+@[simp]
+lemma val_fst_apply_ne_zero (x : (𝔸 E)ˣ) (w : InfinitePlace E) : (x : 𝔸 E).1 w ≠ 0 := by
+  have h_mul : (x : 𝔸 E).1 w * ((x⁻¹ : (𝔸 E)ˣ) : 𝔸 E).1 w = 1 :=
+    congrFun (congrArg Prod.fst x.mul_inv) w
+  exact left_ne_zero_of_mul_eq_one h_mul
+
 /-- The module `|x|` of an element of `(𝔸 E)ˣ`, as a homomorphism to `ℝ`: the product of the
 squared norms of the components at the infinite places (each a copy of `ℂ`) and of the norms at the
 finite places. For a totally complex `E` this is the idelic module. -/
@@ -189,6 +196,12 @@ namespace New
 variable {E n : Type*} [Field E] [NumberField E] [Fintype n] [DecidableEq n] {w : FinPlace E}
 
 /-! ### Valuations and absolute values at a finite place -/
+
+/-- Multiplying a nonzero local element by `π ^ log (v x)` gives a unit of the valuation ring
+when `π` is a uniformiser. -/
+lemma v_mul_uniformizer_zpow_log_eq_one (x : (LocField w)ˣ) {π : (LocField w)ˣ}
+    (hπ : v π.val = exp (-1)) : v (x * π ^ (v x.val).log).val = 1 := by
+  simp [hπ, WithZero.exp_neg, -WithZero.inv_exp]
 
 /-- An element `y` of `E_w` has valuation less than `1` if and only if its quotient by the chosen
 uniformiser is integral. -/

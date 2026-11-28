@@ -6,6 +6,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Continuity
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Lib.Adelic.Adeles.IdeleModulus
 public import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
@@ -183,7 +184,7 @@ lemma New.IsLocalArtin.exists_frob_of_isUniformizer {Γ k Ω : Type} [Group Γ] 
     [L : IsLocalGalois Γ k A] {π : kˣ} {F : kˣ →* TopologicalAbelianization Γ}
     (hF : IsLocalArtin Γ k A F) (h : IsUniformizer A π.val) :
     ∃ φ : Γ, IsFrob A (residueCard k A) φ ∧ F π = φ⁻¹ := by
-  obtain ⟨⟨φ, hφ⟩, -, -⟩ := L.frobenius_spec
+  obtain ⟨φ, hφ⟩ := L.exists_isFrob
   obtain ⟨h_inj, h_unram⟩ := L.isClassOfInvariant_classOfInvariant
   -- An unramified character takes the same value at `φ⁻¹` and at `F π`, so `φ⁻¹ / F π` lies in the
   -- closed image of inertia (characters separate a closed subgroup from a point outside it).
@@ -330,8 +331,7 @@ lemma isLocalArtin_localArtin {p : ℕ} [Fact p.Prime] [Algebra (LocField w) (Pa
     -- (b)
     IsLocalArtin (decompGroup Γ A) (fixedFieldOf (decompGroup Γ A)) A
       (f.comp (Units.map (algebraMap K (LocField w)).toMonoidHom)) := by
-  obtain ⟨L, -, -⟩ := h.isLocalGalois_and_residueCard_eq_and_isUniformizer Γ
-  obtain ⟨h_inj, -⟩ := L.isClassOfInvariant_classOfInvariant
+  have h_inj := (h.isLocalGalois_decompGroup Γ).isClassOfInvariant_classOfInvariant.left
   let D := decompGroup Γ A
   -- Pontryagin duality gives `f` on `K_wˣ` with `χ (f x) = -inv (χ, x)`, the invariant of `K_w`.
   let inv := (AddEquiv.ofBijective _ emb.classOfInvariant_bijective).symm
@@ -357,6 +357,7 @@ lemma isLocalArtin_localArtin {p : ℕ} [Fact p.Prime] [Algebra (LocField w) (Pa
   rw [← agree] at hf
   exact ⟨hf, spec⟩
 
+open scoped AdicCompletionExtension in
 omit h [Algebra K Ω] in
 /-- Let `k` be a number field below `K` and `u` the place of `k` below `w`. The completion `K_w` is
 finite over `k_u`, along `New.locMap`, the map of completions induced by `k → K`, and the local norm
@@ -366,42 +367,34 @@ lemma finite_and_localNorm_eq_norm (k : Type) [Field k] [NumberField k] [Algebra
     letI : Algebra (LocField (w.below k)) (LocField w) := (locMap (algebraMap k K) rfl).toAlgebra
     Module.Finite (LocField (w.below k)) (LocField w) ∧
     ∀ y : (LocField w)ˣ, localNorm k w y = y.map (Algebra.norm (LocField (w.below k))) := by
-  set u : FinPlace k := w.below k
-  let V := LocField u
-  let W := LocField w
-  -- `K_w` is the quotient of `k_u ⊗[𝔸f k] 𝔸f K` by the kernel of `π`.
-  algebraize [locMap _ (refl u), evalAt u, (locMap _ rfl).comp (evalAt u)]
-  let evalAlg : 𝔸f K →ₐ[𝔸f k] LocField w := ⟨evalAt w, by aesop⟩
-  let π : TensorProduct (𝔸f k) V (𝔸f K) →ₗ[V] LocField w := evalAlg.toLinearMap.liftBaseChange V
-  have π_single (x : LocField w) : π ((1 : V) ⊗ₜ[𝔸f k] singleAdele w x) = x := by aesop
-  let ε : (TensorProduct (𝔸f k) V (𝔸f K) ⧸ π.ker) ≃ₗ[V] LocField w :=
-    π.quotKerEquivOfSurjective fun x ↦ ⟨_, π_single x⟩
-  refine ⟨Finite.equiv ε, fun y ↦ ?_⟩
-  -- Multiplication `M` by `locIdele w y` is the identity on `ker π` (the places other than `w`)
-  -- and is multiplication by `y` on the quotient, so `det M` is the local norm.
-  let M : TensorProduct (𝔸f k) V (𝔸f K) →ₗ[V] TensorProduct (𝔸f k) V (𝔸f K) :=
-    (mulLeft (𝔸f k) (locIdele w y).val).baseChange V
-  have one_tmul_surj : Function.Surjective (TensorProduct.mk (𝔸f k) V (𝔸f K) 1) :=
-    TensorProduct.mk_surjective (R := 𝔸f k) (S := V) (M := 𝔸f K) fun x ↦
-      ⟨singleAdele u x, dite_eq_left rfl⟩
-  have fixes_ker : ∀ x ∈ π.ker, M x = x := by
-    refine one_tmul_surj.forall.mpr fun z hz ↦ ?_
-    -- `z` has component `0` at `w`, and `locIdele w y` has component `1` at the other places
-    have h_fix : (locIdele w y).val * z = z := ext_iff.mpr ((and_forall_ne w).mp (by aesop))
-    exact congrArg (TensorProduct.mk (𝔸f k) V (𝔸f K) 1) h_fix
-  have stable : ∀ x ∈ π.ker, M x ∈ π.ker := by grind
-  have on_ker : M.restrict stable = 1 :=
-    LinearMap.ext fun x ↦ Subtype.ext (fixes_ker x x.property)
-  have on_quot : π.ker.mapQ π.ker M stable = ε.symm ∘ₗ Algebra.lmul V W y ∘ₗ ε.symm.symm := by
-    ext z
-    have h_mul : π ((1 : V) ⊗ₜ[𝔸f k] ((locIdele w y).val * z)) =
-        (y : LocField w) * π ((1 : V) ⊗ₜ[𝔸f k] z) := by aesop
-    exact ε.eq_symm_apply.mpr h_mul
-  -- `det M` is the determinant of multiplication by `y`, and it is the `u`-component of the adelic
-  -- norm of `locIdele w y`.
-  have h_det : M.det = (Algebra.lmul V W y).det := by
-    rw [M.det_eq_det_mul_det π.ker stable, on_ker, on_quot, map_one, one_mul, det_conj]
-  exact ext ((det_baseChange _).symm.trans h_det)
+  let u := w.below k
+  let P (a : Algebra (LocField u) (LocField w)) : Prop :=
+    letI := a
+    Module.Finite (LocField u) (LocField w) ∧
+      ∀ y : (LocField w)ˣ, localNorm k w y = y.map (Algebra.norm (LocField u))
+  have h_alg : (locMap (algebraMap k K) (rfl : w.comap (algebraMap k K) = u)).toAlgebra =
+      IsDedekindDomain.HeightOneSpectrum.adicCompletionExtensionAlgebra k K u w := by
+    refine Algebra.algebra_ext _ _ fun x ↦ ?_
+    rw [RingHom.algebraMap_toAlgebra,
+      IsDedekindDomain.HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
+    exact RingHom.congr_fun
+      (IsDedekindDomain.HeightOneSpectrum.eq_adicCompletionExtension_of_continuous k K u w
+        (continuous_locMap _ _) (fun z ↦ locMap_algebraMap _ _ z)) x
+  change P _
+  rw [h_alg]
+  refine ⟨inferInstance, fun y ↦ Units.ext ?_⟩
+  have h_norm (x : 𝔸f K) :
+      adeleNorm k K x = TauCeti.GlobalNumberFields.finiteAdeleNorm k K x :=
+    denseRange_algebraMap_finAdele.eq (fun z ↦
+      (adeleNorm_algebraMap k K z).trans
+        (TauCeti.GlobalNumberFields.finiteAdeleNorm_algebraMap k K z).symm)
+      (continuous_adeleNorm k K) (TauCeti.GlobalNumberFields.continuous_finiteAdeleNorm k K) x
+  change adeleNorm k K (locIdele w y).val u = Algebra.norm (LocField u) y.val
+  rw [h_norm, TauCeti.GlobalNumberFields.finiteAdeleNorm_apply,
+    finprod_eq_single _ ⟨w, inferInstance⟩]
+  · rw [locIdele_apply_self]
+  · rintro ⟨v, hv⟩ hne
+    rw [locIdele_apply_of_ne (fun h ↦ hne (Subtype.ext h)), map_one]
 
 omit h in
 /-- Let `j : Ω → Ω` extend `k → K`. An embedding of `K_w` in `ℚ̄_p` that induces `A` along `i`
@@ -688,9 +681,8 @@ lemma exists_localArtin_eq_of_isFrob_pow {g : Γ} {n : ℕ} (hg : IsFrob A (w.q 
   -- `uniformizer w` and of all units, hence on the dense range of `localArtin`; so `χ s = ψ s = 0`.
   have hφ_residue : IsFrob A (residueCard (fixedFieldOf (K := K) (decompGroup Γ A)) A) φ := by
     rwa [q_eq]
-  obtain ⟨ψ, ⟨ψ_unr, ψ_frob⟩, -⟩ : ∃! ψ : QZChar (decompGroup Γ A),
-      (∀ t ∈ inertiaGroup (decompGroup Γ A) A, ψ.val t = 0) ∧ ψ.val φ = χ.val φ :=
-    existsUnique_unramified_char hφ_residue (χ.val φ)
+  let ψ := unramifiedCharOfFrobValue hφ_residue (χ.val φ)
+  obtain ⟨ψ_unr, ψ_frob⟩ := unramifiedCharOfFrobValue_spec hφ_residue (χ.val φ)
   let E : Subgroup (LocField w)ˣ :=
     ((abelianLift ψ).eqLocus (abelianLift χ)).comap (localArtin Γ A w)
   have unif_mem : uniformizer w ∈ E := by simpa [E, φ_art]
@@ -702,11 +694,9 @@ lemma exists_localArtin_eq_of_isFrob_pow {g : Γ} {n : ℕ} (hg : IsFrob A (w.q 
       hχ _ ⟨u, ⟨locIdele w u, locIdele_mem_idelesUnitOff hu, ideleAt_locIdele ..⟩, rfl⟩
     exact hψu.trans hχu.symm
   -- Every `x` is a unit times a power of `uniformizer w`.
-  have cancel_log (x : (LocField w)ˣ) : v x.val * exp (-(v x.val).log) = 1 := by
-    rw [exp_neg, exp_log (by simp), mul_inv_cancel₀ (by simp)]
   have mem_E (x : (LocField w)ˣ) : x ∈ E :=
     (mul_mem_cancel_right (zpow_mem unif_mem (v x.val).log)).mp
-      (unit_mem _ (by simpa using cancel_log x))
+      (unit_mem _ (v_mul_uniformizer_zpow_log_eq_one x (v_uniformizer w)))
   have agree : ∀ σ : TopologicalAbelianization (decompGroup Γ A),
       abelianLift ψ σ = abelianLift χ σ := h.denseRange_localArtin.eq mem_E
   exact (agree s).symm.trans (ψ_unr s s_mem)
@@ -821,6 +811,64 @@ open Valuation
 /-! ### The tame symbol, the tame generator and tame inertia -/
 
 omit h in
+/-- Kummer reciprocity for a local Artin map `F`. Suppose the `n`-th roots of unity in `E` are
+fixed by the local Galois group `G`. If `F u = g` and `F v = h⁻¹`, the action of `g` on an
+`n`-th root of `v` gives the same ratio as the action of `h` on an `n`-th root of `u`.
+The inverse in `F v = h⁻¹` accounts for the sign in the skew-symmetry of the cup product. -/
+lemma _root_.New.IsLocalArtin.kummer_ratio_eq_of_localArtin_inv
+    {G k E : Type} [Group G] [TopologicalSpace G] [Field k] [Field E] [Algebra k E]
+    [MulSemiringAction G E] {B : ValuationSubring E} [L : IsLocalGalois G k B]
+    {F : kˣ →* TopologicalAbelianization G} (hF : IsLocalArtin G k B F)
+    {n : ℕ} [NeZero n] (h_cyc : ∀ g : G, cyclotomicCharMod E n g = 1)
+    {u v : kˣ} {g h : G} (hg : F u = g) (hh : F v = h⁻¹)
+    {r s : Eˣ} (hr : (r : E) ^ n = algebraMap k E u) (hs : (s : E) ^ n = algebraMap k E v) :
+    g • (s : E) / s = h • (r : E) / r := by
+  -- For `x` in `kˣ`, `a x` is an `n`-th root of `x` and `f x : G → ZMod n` its Kummer character.
+  let ι (x : kˣ) : unitsRep.invariants := DiscreteUnits.ofBase G E (Additive.ofMul x)
+  choose a f ha hf using fun x : kˣ ↦ exists_kummer_cocycle h_cyc (ι x)
+  -- `c` is the cup product for the pairing `(i, j) ↦ μ (i * j)` into the `n`-th roots of unity;
+  -- `c (f x) ξ` is minus the class `δξ ∪ x` that defines the Artin map.
+  let μ : ZMod n →+ DiscreteUnits E := (rootPowHom E n).val
+  let T : DiscreteModule ℤ G := .of (.trivial ℤ G (ZMod n))
+  have equiv (g : G) (i j : T) : μ (T.ρ g i * T.ρ g j) = (unitsModule G).ρ g (μ (i * j)) := by
+    simp [T, ← map_cyclotomicCharMod_mul, h_cyc]
+  let c : ↥(Z1 T.ρ) →+ ↥(Z1 T.ρ) →+ (unitsModule G).H2 :=
+    cupProduct (unitsModule G) T T (.compr₂ .mul μ) equiv
+  have h_cup (x : kˣ) (ξ : ↥(Z1 T.ρ)) :
+      c (f x) ξ = -cyclicClass unitsRep (ofZModCocycle n ξ) (ι x) :=
+    mk_eq_neg_cyclicClass_ofZModCocycle (ha x) ξ _ fun g₁ g₂ ↦ by
+      simp [μ, T, ← hf x (a x) (ha x), ← map_nsmul, mul_comm]
+  -- The cup product is anticommutative. Through `h_cup` and the definition of the Artin map this
+  -- says that `f v` at `g` equals `f u` at `h`.
+  have h_anti : c (f u) (f v) = -c (f v) (f u) := by
+    rw [← cupProduct_flip (W := unitsModule G) (M := T) (N := T) (.compr₂ .mul μ) equiv]
+    -- The flipped pairing `(i, j) ↦ μ (j * i)` is the pairing itself, as `ZMod n` is commutative.
+    have h_flip : (AddMonoidHom.compr₂ .mul μ : T →+ T →+ DiscreteUnits E).flip =
+        .compr₂ .mul μ := by
+      ext i j
+      simp [mul_comm]
+    simp only [c, h_flip]
+  have h_symbol : (f v).val g = (f u).val h := by
+    -- By `h_cup` and the defining formula `hF` at `F u = g` and `F v = h⁻¹`, `h_anti` says that two
+    -- invariants agree; `classOfInvariant` and `QZ.ofZMod` are injective.
+    have h_inv :
+        classOfInvariant G k B (abelianLift (ofZModCocycle n (f v)) g).toAdd =
+          -classOfInvariant G k B (abelianLift (ofZModCocycle n (f u)) (h⁻¹ : G)).toAdd := by
+      rw [← hg, ← hh, hF, hF, ← h_cup, ← h_cup, h_anti]
+    obtain ⟨h_inj, -⟩ := L.isClassOfInvariant_classOfInvariant
+    simpa [h_inj.eq_iff, QZ.ofZMod_injective.eq_iff] using h_inv
+  -- Read the equality in `ZMod n` on the two chosen roots.
+  have hr' : n • (Additive.ofMul r : DiscreteUnits E) = ι u := DiscreteUnits.ext hr
+  have hs' : n • (Additive.ofMul s : DiscreteUnits E) = ι v := DiscreteUnits.ext hs
+  have h_r := hf u (.ofMul r) hr' h
+  have h_s := hf v (.ofMul s) hs' g
+  rw [h_symbol, h_r] at h_s
+  have h_ratios := DiscreteUnits.ext_iff.mp h_s.symm
+  change ((unitsRep g (Additive.ofMul s)).toMul / s : Eˣ).val =
+    ((unitsRep h (Additive.ofMul r)).toMul / r : Eˣ).val at h_ratios
+  simpa only [Units.val_div_eq_div_val, DiscreteUnits.val_unitsRep, toMul_ofMul] using h_ratios
+
+omit h in
 /-- The tame formula for a local field `k`, whose Galois group `G` acts on `E` with valuation ring
 `B`, and a local Artin map `F` for it (`New.IsLocalArtin`). Let `q` be the number of residues of
 `k`. If the unit `u` of `k` has symbol `F u = g` and `y ^ (q - 1) = π` for a uniformiser `π` of `k`,
@@ -844,61 +892,24 @@ lemma valuation_smul_div_sub_lt_one {G k E : Type} [Group G] [TopologicalSpace G
   -- `k` contains the `n`-th roots of unity: `cyclotomicCharMod` is trivial on inertia and at `φ`,
   -- and the products `φ ^ m * i` with `i` in inertia are dense.
   have h_cyc : ∀ g : G, cyclotomicCharMod E n g = 1 := by
-    obtain ⟨-, h_dense, -⟩ := L.frobenius_spec
-    refine (h_dense hφ).eq ?_ (.of_isOpen_ker _ isOpen_ker_cyclotomicCharMod.out)
+    refine (L.denseRange_frob_pow_mul_inertia hφ).eq ?_
+      (.of_isOpen_ker _ isOpen_ker_cyclotomicCharMod.out)
     simp [cyclotomicCharMod_eq_one_of_mem_inertiaGroup _ hn_unit, hφ.cyclotomicCharMod_eq hn_unit,
       hq, ← val_inj, ZMod.natCast_self]
-  -- For `x` in `kˣ`, `a x` is an `n`-th root of `x` and `f x : G → ZMod n` its Kummer character.
-  let ι (x : kˣ) : unitsRep.invariants := DiscreteUnits.ofBase G E (Additive.ofMul x)
-  have h_kummer_exists (x : kˣ) :
-      ∃ (a : (unitsModule G).V) (f : Z1 (Representation.trivial ℤ G (ZMod n))), n • a = ι x ∧
-        ∀ b : (unitsModule G).V, n • b = ι x → ∀ g : G,
-          (rootPowHom E n).val (f.val g) = unitsRep g b - b :=
-    exists_kummer_cocycle h_cyc (ι x)
-  choose a f ha hf using h_kummer_exists
-  -- `c` is the cup product for the pairing `(i, j) ↦ μ (i * j)` into the `n`-th roots of unity;
-  -- `c (f x) ξ` is minus the class `δξ ∪ x` that defines the Artin map.
-  let μ : ZMod n →+ DiscreteUnits E := (rootPowHom E n).val
-  let T : DiscreteModule ℤ G := .of (.trivial ℤ G (ZMod n))
-  have equiv (g : G) (i j : T) : μ (T.ρ g i * T.ρ g j) = (unitsModule G).ρ g (μ (i * j)) := by
-    simp [T, ← map_cyclotomicCharMod_mul, h_cyc]
-  let c : ↥(Z1 T.ρ) →+ ↥(Z1 T.ρ) →+ (unitsModule G).H2 :=
-    cupProduct (unitsModule G) T T (.compr₂ .mul μ) equiv
-  have h_cup (x : kˣ) (ξ : ↥(Z1 T.ρ)) :
-      c (f x) ξ = -cyclicClass unitsRep (ofZModCocycle n ξ) (ι x) :=
-    mk_eq_neg_cyclicClass_ofZModCocycle (ha x) ξ _ fun g₁ g₂ ↦ by
-      simp [μ, T, ← hf x (a x) (ha x), ← map_nsmul, mul_comm]
-  -- The cup product is anticommutative. Through `h_cup` and the definition of the Artin map this
-  -- says that `f π` at `g` equals `f u` at `φ`.
-  have h_anti : c (f u) (f π) = -c (f π) (f u) := by
-    rw [← cupProduct_flip (W := unitsModule G) (M := T) (N := T) (.compr₂ .mul μ) equiv]
-    -- The flipped pairing `(i, j) ↦ μ (j * i)` is the pairing itself, as `ZMod n` is commutative.
-    have h_flip : (AddMonoidHom.compr₂ .mul μ : T →+ T →+ DiscreteUnits E).flip =
-        .compr₂ .mul μ := by
-      ext i j
-      simp [mul_comm]
-    simp only [c, h_flip]
-  have h_symbol : (f π).val g = (f u).val φ := by
-    -- By `h_cup` and the defining formula `hF` at `F u = g` and `F π = φ⁻¹`, `h_anti` says that two
-    -- invariants agree; `classOfInvariant` and `QZ.ofZMod` are injective.
-    have h_inv :
-        classOfInvariant G k B (abelianLift (ofZModCocycle n (f π)) g).toAdd =
-          -classOfInvariant G k B (abelianLift (ofZModCocycle n (f u)) (φ⁻¹ : G)).toAdd := by
-      rw [← hg, ← hFπ, hF, hF, ← h_cup, ← h_cup, h_anti]
-    obtain ⟨h_inj, -⟩ := L.isClassOfInvariant_classOfInvariant
-    simpa [h_inj.eq_iff, QZ.ofZMod_injective.eq_iff] using h_inv
-  -- In terms of the root `r = a u` of `u` in `E` this is `g • y / y = φ • r / r`.
-  let r : E := (Additive.toMul (α := Eˣ) (a u)).val
-  have hr_pow : r ^ n = algebraMap k E u := by simpa [ι, DiscreteUnits.ext_iff] using ha u
+  -- Choose an `n`-th root of `u` and compare its Frobenius action with the Kummer ratio at `y`.
+  obtain ⟨rUnit, hr⟩ := DiscreteUnits.exists_nsmul
+    (DiscreteUnits.ofBase G E (Additive.ofMul u)).val hn.out
+  let r := (rUnit.toMul : E)
+  have hr_pow : r ^ n = algebraMap k E u := by
+    simpa [r, DiscreteUnits.ext_iff] using hr
   have hr_unit : B.valuation r = 1 := by simpa [← hr_pow, hn.out] using hu
-  have h_kummer : g • y / y = φ • r / r := by
-    let Y : DiscreteUnits E := Additive.ofMul (mk0 y hy_ne)
-    have h_Y : (rootPowHom E n).val ((f π).val g) = unitsRep g Y - Y := hf π Y (ext hy) g
-    simpa [Y, r, DiscreteUnits.ext_iff, h_symbol, hf u (a u) (ha u)] using h_Y.symm
+  have h_kummer : g • y / y = φ • r / r :=
+    hF.kummer_ratio_eq_of_localArtin_inv h_cyc hg hFπ
+      (r := rUnit.toMul) hr_pow (s := mk0 y hy_ne) hy
   -- `φ • r / r` is congruent to `r ^ n = u`, as `φ` is a Frobenius and `r` is a unit.
   have h_frob : B.valuation (φ • r - r ^ (n + 1)) < 1 := by simpa [hq] using hφ.right r hr_unit.le
   have h_eq : φ • r / r - algebraMap k E u = (φ • r - r ^ (n + 1)) / r := by
-    rw [← hr_pow, sub_div, pow_succ, mul_div_cancel_right₀ _ (Units.ne_zero _)]
+    rw [← hr_pow, sub_div, pow_succ, mul_div_cancel_right₀ _ (Units.ne_zero rUnit.toMul)]
   simpa only [h_kummer, h_eq, map_div₀, hr_unit, div_one] using h_frob
 
 /-- Let `A` lie over `w`, let `π` in `K` be a uniformiser for `A` and `y ^ (w.q - 1) = π`, where

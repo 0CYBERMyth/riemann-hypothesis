@@ -477,6 +477,31 @@ lemma pairTheta_decay_of_injective (S : Space E n s) (T : Space E n' s') (a b : 
 
 end KernelDecay
 
+section OrthogonalSumHeight
+
+open Space
+
+variable {E n n' : Type*} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+  [Fintype n'] [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ}
+  {S : Space E n s} {T : Space E n' s'}
+
+/-- The height on an orthogonal sum is the larger of the two heights. -/
+lemma Space.height_sum (g : G E s) (h : G E s') :
+    (S.sum T).height (G.sum (g, h)) = max (S.height g) (T.height h) := by
+  simp only [height, Rows.firstMinimum_sum]
+  rcases le_total (S.move g).firstMinimum (T.move h).firstMinimum with h_le | h_le
+  · rw [inf_eq_left.mpr h_le, max_eq_left (inv_anti₀ (S.move g).firstMinimum_pos h_le)]
+  · rw [inf_eq_right.mpr h_le, max_eq_right (inv_anti₀ (T.move h).firstMinimum_pos h_le)]
+
+/-- Adding a definite summand leaves the height of the first summand unchanged. -/
+lemma Space.height_sum_of_definite_right (h_definite : ∀ i j : n', s' i = s' j)
+    (g : G E s) (h : G E s') :
+    (S.sum T).height (G.sum (g, h)) = S.height g := by
+  simp only [height, Rows.firstMinimum_sum, firstMinimum_move_eq_one h_definite,
+    inf_eq_left.mpr (firstMinimum_le_one (V := S.move g))]
+
+end OrthogonalSumHeight
+
 section ModularDataDecay
 
 open Rows NumberField Function Matrix Fock Space IsLocalRing
@@ -528,11 +553,6 @@ lemma Rows.isPrimitiveMatrix_of_liftFn_ne_zero {ι : Type*} {Ψ : (ι → 𝔪.R
   refine ⟨fun _ _ ↦ idem_mul_mem_Ô.1 (h_int _) w hw, L.map (LocInt w).subtype,
     by simp [IsIntMatrix], ?_⟩
   rw [← hY_coe, ← Matrix.map_mul, hL, Matrix.map_one _ (map_zero _) (map_one _)]
-
-/-- The height on the orthogonal sum of `S` and `T` is at most the product of the heights. -/
-lemma Space.height_sum_le (g : G E s) (h : G E s') :
-    (S.sum T).height (G.sum (g, h)) ≤ S.height g * T.height h := by
-  simp [height, field, firstMinimum_pos, inf_le_firstMinimum_sum.trans']
 
 variable [WeilData E]
 

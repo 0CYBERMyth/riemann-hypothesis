@@ -78,6 +78,16 @@ variable {O O' Γ n A : Type*} [CommRing O] [CommRing O'] [Fintype n] [Decidable
 /-- O is a discrete valuation ring (in particular a domain). -/
 class DVR (O : Type*) [CommRing O] extends IsDomain O, IsDiscreteValuationRing O
 
+/-- In a discrete valuation ring, a nonzero `a` divides the `v(a)`-th power of every nonunit.
+Each factor contributes at least one to the valuation. -/
+lemma dvd_pow_addVal_of_not_isUnit [IsDomain O] [IsDiscreteValuationRing O] {a b : O}
+    (ha : a ≠ 0) (hb : ¬ IsUnit b) : a ∣ b ^ (addVal O a).toNat := by
+  have h_b : (1 : ℕ∞) ≤ addVal O b :=
+    Order.one_le_iff_ne_zero.mpr (mt addVal_eq_zero_iff.mp hb)
+  rw [← addVal_le_iff_dvd, addVal_pow]
+  simpa [nsmul_eq_mul, ENat.natCast_toNat (mt addVal_eq_top_iff.mp ha)] using
+    nsmul_le_nsmul_right h_b (addVal O a).toNat
+
 /-- The quotient ring O/aO. -/
 abbrev QuotSpan (a : O) : Type _ := O ⧸ Ideal.span {a}
 
@@ -114,13 +124,16 @@ def relationsOn : Set (Γ →₀ Matrix n n O) := {f : Γ →₀ Matrix n n O | 
 /-- The length of S/(S ∩ T) as an A-module, for submodules S, T of M. -/
 def relLength : ℕ∞ := length A (S ⧸ T.submoduleOf S)
 
+/-- The length of `S` modulo `ker f` is the length of its image `S.map f`. -/
 lemma relLength_ker : relLength S f.ker = length A (S.map f) := by
   rw [← f.range_domRestrict S]
   exact (f.domRestrict S).quotKerEquivRange.length_eq
 
+/-- The relative length of a submodule quotient equals the length of its quotient image. -/
 lemma relLength_eq_length_map_mkQ : relLength S T = length A (S.map T.mkQ) := by
   simp [← relLength_ker]
 
+/-- The length of `S` modulo `T'.comap f` equals the length of `S.map f` modulo `T'`. -/
 lemma relLength_comap : relLength S (Submodule.comap f T') = relLength (S.map f) T' := by
   rw [← T'.ker_mkQ, ← f.ker_comp, relLength_ker, map_comp, relLength_ker]
 
@@ -159,6 +172,7 @@ lemma length_map_add_length_inf_ker :
     length A (S.map f) + length A ↥(S ⊓ f.ker) = length A S := by
   rw [← relLength_ker S f, relLength_add_length_inf]
 
+/-- The relative length of the bottom submodule `⊥` equals the absolute module length. -/
 @[simp]
 lemma relLength_bot : relLength S ⊥ = length A S := by rw [← ker_id, relLength_ker, S.map_id]
 
@@ -170,6 +184,11 @@ lemma smul_quot_eq_zero_of_dvd (h_dvd : a ∣ p) (b : QuotSpan a) : p • b = 0 
 lemma Selmer.nsmul_quot_eq_zero {ℓ M : ℕ} (h_dvd : a ∣ (ℓ : O) ^ M) :
     ∀ x : QuotSpan a, ℓ ^ M • x = 0 :=
   mod_cast smul_quot_eq_zero_of_dvd h_dvd
+
+/-- A natural-number power annihilating the quotient also annihilates every vector in it. -/
+lemma Selmer.nsmul_pi_quot_eq_zero {ℓ M : ℕ} {ι : Type*} (h_dvd : a ∣ (ℓ : O) ^ M)
+    (x : ι → QuotSpan a) : ℓ ^ M • x = 0 :=
+  funext fun i ↦ nsmul_quot_eq_zero h_dvd (x i)
 
 lemma relEval_apply (f : Γ →₀ Matrix n n O) (c : Γ → n → B) :
     relEval B f c = f.sum fun (γ : Γ) (x : Matrix n n O) ↦ x • c γ :=
@@ -227,6 +246,12 @@ lemma relLength_le_of_mapsTo (h_maps : ∀ x ∈ S, f x ∈ S') (h_back : ∀ x 
 lemma relLength_mono {S' T' : Submodule A M} (hS : S ≤ S') (hT : T' ≤ T) :
     relLength S T ≤ relLength S' T' :=
   relLength_le_of_mapsTo .id (fun _ hx ↦ hS hx) fun _ _ hx ↦ hT hx
+
+/-- To compare lengths modulo two submodules, it suffices to compare their intersections
+with the source. -/
+lemma relLength_anti_right_of_inf_le {U : Submodule A M} (h : S ⊓ U ≤ T) :
+    relLength S T ≤ relLength S U :=
+  relLength_le_of_mapsTo LinearMap.id (fun _ hx ↦ hx) fun _ hx hu ↦ h ⟨hx, hu⟩
 
 @[simp]
 lemma relLength_eq_zero : relLength S T = 0 ↔ S ≤ T := by simp [relLength, length_quotient]

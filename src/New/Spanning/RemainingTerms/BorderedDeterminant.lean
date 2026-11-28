@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Ring.IsFormallyReal
 public import New.Spanning.Unfolding.Link
 import Lib.Adelic.Adeles.StrongApproximation
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 /-!
 # Links, lifts and gauges of a term
@@ -93,9 +94,8 @@ lemma liouville_gram [Fintype σ] [Fintype τ]
   -- the product of the ‖Φ w z‖².
   have h_place (w : NumberField.InfinitePlace E) :
       ‖Φ w (aᴴ * Q * b).det‖ ^ 2 ≤ ‖Φ w (aᴴ * Q * a).det‖ * ‖Φ w (bᴴ * Q * b).det‖ := by
-    have h_gram := (hQ w).posSemidef.conjTranspose_mul_mul_same ((a.fromCols b).map (Φ w))
-    rw [← fromBlocks_toBlocks (_ * _)] at h_gram
-    simpa [map_conjTranspose, map_det] using! norm_det_sq_le_of_posSemidef h_gram
+    simpa [map_conjTranspose, map_det] using
+      (hQ w).posSemidef.norm_det_conjTranspose_mul_mul_sq_le (a.map (Φ w)) (b.map (Φ w))
   have h_norm : |↑(norm ℚ (aᴴ * Q * b).det)| ^ 2 ≤
       |(norm ℚ (aᴴ * Q * a).det : ℝ)| * |↑(norm ℚ (bᴴ * Q * b).det)| := by
     simp only [abs_norm_eq_prod_norm_sq, ← prod_pow, ← prod_mul_distrib, ← mul_pow]
@@ -213,12 +213,22 @@ def HasIntegralLifts (m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ (�
 
 /-! ### Products in the coordinates of the lattice -/
 
+/-- The middle part of the class coordinate matrix carries the rational middle form to the
+middle form in lattice coordinates. -/
+lemma gram_classCoordMiddle :
+    ((S.classCoordX₀ c).fromCols (fromRows 0 (1 : Matrix Unit Unit (𝔸f E))))ᴴ *
+        S.latticeMiddle (𝔸f E) * ((S.classCoordX₀ c).fromCols (fromRows 0 1)) =
+      S.ratMiddle (𝔸f E) := by
+  simpa [classCoord_eq_fromBlocks, splitGram, fromBlocks_conjTranspose, fromBlocks_multiply] using!
+    congrArg (fun A : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) ↦ A.toBlocks₂₂.toBlocks₁₁)
+      (classCoord_conj_splitGram c)
+
 /-- The basis `x_i` of `X₀`, written in the lattice coordinates of `c` (the columns of
 `S.classCoordX₀ c`), is orthonormal for the middle Gram matrix `S.latticeMiddle` of the lattice. -/
 lemma gram_classCoordX₀ : (S.classCoordX₀ c)ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c = 1 := by
-  -- the block of `classCoord_conj_splitGram` with rows and columns `𝔰.indexX₀`
-  simpa [classCoord_eq_fromBlocks, splitGram, fromBlocks_conjTranspose, fromBlocks_multiply] using!
-    congrArg (submatrix · 𝔰.indexX₀ 𝔰.indexX₀) (classCoord_conj_splitGram c)
+  have h := congrArg Matrix.toBlocks₁₁ (gram_classCoordMiddle c)
+  rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mul_fromCols] at h
+  simpa only [middleGram, toBlocks_fromBlocks₁₁] using h
 
 variable {c} in
 /-- Vectors of `Λ ∩ X₀`, for the lattice `Λ` of the class `c` in the definite space `X₀`, have
