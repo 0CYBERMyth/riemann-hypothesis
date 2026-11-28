@@ -57,15 +57,14 @@ open scoped Classical in
 number `β_T = (T i).β`, a sum of lengths of `O`-modules. The system `Y k` has elements
 `Θ_Q = (Y k).element Q` of the group rings of class groups `Cl_Q` and a finite number
 `β = (Y k).β`, a sum of valuations. The element `g₀` enters the bounds through `β_T` and `β`.
-Below, `v` is the valuation `ellVal` with `v(ℓ) = 1`. -/
+Below, `v` is the valuation `ellVal` with `v(ℓ) = 1`. The finite sum in (c) forces
+ramification at every place of `Q` (`IsSmallTwist.ramified`). -/
 structure IsSmallTwist (ε : ℝ≥0) (Q : Finset (FinPlace E)) (ψ : Gal(Ω/E) →* PadicAlgCl ℓ) :
     Prop where
   /-- `ψ` comes by `y ↦ y / ȳ` from an idele class character of tame level `Q` trivial above `ℓ`;
   so it is locally constant, anticyclotomic, unramified outside `Q ∪ Q̄` and trivial on the
   decomposition groups above `ℓ`. -/
   isFromU1 : IsFromU1 (placesDividing E ℓ) Q ψ
-  /-- `ψ` is ramified at every prime of `Q`. -/
-  ramified : ∀ v ∈ Q, ∃ g ∈ inertiaAbove {v}, ψ g ≠ 1
   /-- (a) `len Sel_Q(T ψ) ≤ β_T + ε` for each datum, with lengths scaled so that
   `len (O / ℓ) = 1`. -/
   length_le (i : ι) : (T i).TwistedLengthLe Q ψ (O.normLength (T i).β + ε)
@@ -99,6 +98,20 @@ lemma IsSmallTwist.sum_ellVal_tameGenerator_sub_one_le {ε : ℝ≥0} {Q : Finse
     (hA : ∀ w : FinPlace E, IsPlaceOver (A w) w) :
     ∑ w ∈ Q ∪ Q.image star, ellVal (ψ (hA w).tameGenerator - 1) ≤ ε :=
   hψ.sum_le_of_isTameGenerator A hA _ fun w ↦ (hA w).isTameGenerator_tameGenerator
+
+variable {T Y} in
+/-- At a place `v ∈ Q` the chosen tame generator has nontrivial image under a small twist `ψ`.
+If its image were one, the summand `ellVal (ψ γ - 1)` would be infinite. -/
+lemma IsSmallTwist.ramified {ε : ℝ≥0} {Q : Finset (FinPlace E)} {ψ : Gal(Ω/E) →* PadicAlgCl ℓ}
+    (hψ : IsSmallTwist T Y ε Q ψ) (v : FinPlace E) (hv : v ∈ Q) :
+    ∃ g ∈ inertiaAbove {v}, ψ g ≠ 1 := by
+  classical
+  let hA (w : FinPlace E) := FinPlace.isPlaceOver_placeOver w
+  have h_sum := hψ.sum_ellVal_tameGenerator_sub_one_le _ hA
+  have h_finite := ENNReal.sum_ne_top.1 (ne_top_of_le_ne_top ENNReal.coe_ne_top h_sum)
+    v (mem_union_left _ hv)
+  refine ⟨(hA v).tameGenerator, ⟨v, rfl, placeOver v, hA v, (hA v).tameGenerator.property⟩, ?_⟩
+  simpa [ellVal_eq_top_iff, sub_eq_zero] using h_finite
 
 open Pointwise in
 omit [NumberField.IsCMField E] in
@@ -294,12 +307,6 @@ lemma isSmallTwist_twist (hζ : ∀ v : X.auxPrimes, (ζ v : PadicAlgCl ℓ) ^ �
       ellVal (eval (fun v : X.auxPrimes ↦ ζ v - 1) (X.systemPoly k)).val ≤ (Y k).β + ε) :
     IsSmallTwist T Y ε X.auxPrimes (X.twist hζ) where
   isFromU1 := X.isFromU1_twist hζ
-  ramified v hv := by
-    obtain ⟨g, hg, h_value⟩ : ∃ g ∈ inertiaAbove {v}, X.twist hζ g = ζ ⟨v, hv⟩ :=
-      X.exists_mem_inertiaAbove_twist_eq hζ ⟨v, hv⟩ (.inl rfl)
-    have h_finite : ellVal (ζ ⟨v, hv⟩ - 1).val ≠ ⊤ :=
-      ne_top_of_le_ne_top ENNReal.coe_ne_top (h_far _)
-    exact ⟨g, hg, by simpa [h_value, ellVal_eq_top_iff, sub_eq_zero] using h_finite⟩
   length_le i := by
     have h_lt : O.normLength (T i).β + ε < O.normLength (T i).β + 1 :=
       ENNReal.add_lt_add_left (normLength_ne_top (T i).β_ne_top) (mod_cast hε)

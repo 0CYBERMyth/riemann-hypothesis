@@ -1,6 +1,7 @@
 module
 
 public import Lib.General.LinearAlgebra.IntegralLattices
+import TauCeti.RingTheory.Valuation.Pair
 
 /-!
 # Hermite forms over valuation pairs and integral matrices over valued fields
@@ -8,8 +9,8 @@ public import Lib.General.LinearAlgebra.IntegralLattices
 We reduce the columns and rows of matrices over a ring `A` by invertible matrices over a subring
 `R`, under the hypothesis `New.IsValuationPair`. It says that any two elements `a, b` of `A` are
 `R`-multiples of `a - e * (a - b)` for some idempotent `e` of `R`. It holds for a valuation domain
-`A` with `R = ⊤`. For a field with a valuation into `ℤᵐ⁰`, we bound the entries of matrix products
-and give a determinant test for integral invertible matrices.
+`A` with `R = ⊤`. For a field with a valuation into an ordered group with zero, we bound the entries
+of matrix products and give a determinant test for integral invertible matrices.
 
 ## Main definitions and results
 
@@ -62,12 +63,8 @@ lemma transvectionGL_mem_intGL {i j : n} {a : A} (hij : i ≠ j) (ha : a ∈ R) 
 /-- A valuation domain `A` with the subring `R = ⊤` is a valuation pair: any two elements `a`, `b`
 are multiples of `a - e * (a - b)` for some idempotent `e`. -/
 lemma isValuationPair_top [IsDomain A] [ValuationRing A] : IsValuationPair (⊤ : Subring A) := by
-  intro a b
-  obtain ⟨c, rfl⟩ | ⟨c, rfl⟩ := dvd_total a b
-  · -- if `a ∣ b`, take `e = 0`: both elements are multiples of `a`
-    exact ⟨0, by simp, by simp [Submodule.mem_span_singleton, Subring.smul_def, mul_comm a]⟩
-  · -- if `b ∣ a`, take `e = 1`: both elements are multiples of `b`
-    exact ⟨1, by simp, by simp [Submodule.mem_span_singleton, Subring.smul_def, mul_comm b]⟩
+  simpa only [IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
+    Subring.coe_mul] using (Subring.isValuationPair_top (A := A))
 
 /-- Let `(A, R)` be a valuation pair: any `u, v` in `A` are `R`-multiples of `u - e * (u - v)` for
 some idempotent `e` of `R`. For rows `i₀ ≠ i` of a matrix `y` over `A` and a column `a`, some `W`
@@ -125,14 +122,15 @@ lemma IsValuationPair.exists_clear_col (hR : IsValuationPair R) (y : Matrix n k 
       have W_col : ∀ r : n, (W.val * y) r j = y r j := W_keep j hj₀ hjt
       rw [V_keep r j ((W_col i₀).trans hj₀) ((W_col i).trans hji), W_col]
 
-variable [Fintype k]
+variable [Fintype k] {α : Type*} [LinearOrder α]
 
 /-- Hermite form: let `(A, R)` be a valuation pair (any `u, v` in `A` are `R`-multiples of
 `u - e * (u - v)` for some idempotent `e` of `R`), and let `ι` embed `k` in `n`.
 Then an `n × k` matrix `y` over `A` is `U_ι * D` with `U ∈ GL_n(R)` and `U_ι` its columns at `ι`.
-Here `D` is the rows at `ι` of `U⁻¹ * y`, and it is block upper triangular for the weight `wt`. -/
+Here `D` consists of the rows at `ι` of `U⁻¹ * y` and is block upper triangular for the given
+column weight `wt : k → α`, where `α` is any linear order. The default weight is constant. -/
 lemma IsValuationPair.hermite (hR : IsValuationPair R) (ι : k ↪ n) (y : Matrix n k A)
-    (wt : k → ℕ := 0) :
+    (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ U ∈ intGL n R, ∃ D : Matrix k k A,
       -- (a) `D` is block triangular for the weight
       D.BlockTriangular wt ∧
@@ -178,7 +176,7 @@ some idempotent e of R) and the n × k matrix X over A has a left inverse, there
 b, block upper triangular for wt, such that X b has entries in R and a left inverse with entries
 in R. -/
 lemma IsValuationPair.exists_isPrimitiveMatrix_mul (hR : IsValuationPair R) [DecidableEq k]
-    {X : Matrix n k A} (hX : HasLeftInv X) (wt : k → ℕ := 0) :
+    {X : Matrix n k A} (hX : HasLeftInv X) (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ b : GL k A, b.val.BlockTriangular wt ∧ IsPrimitiveMatrix R (X * b.val) := by
   -- Take the Hermite form of `X` with a zero block below it: `X = U₁₂ * D` for an integral `U`.
   -- `D` is invertible because `X` has a left inverse, so `X * D⁻¹ = U₁₂`; the zero block makes
@@ -224,26 +222,29 @@ end Hermite
 /-!
 ## Integral invertible matrices
 
-A fact on matrices over a field `F` with a valuation `v` into `ℤᵐ⁰`, written multiplicatively
-(`v x ≤ 1` on the integers `𝒪[F]`): a determinant test for membership in `GL_n(𝒪[F])`.
+Facts on matrices over a field `F` with a valuation `v` into an ordered group with zero, written
+multiplicatively (`v x ≤ 1` on the integers `𝒪[F]`): a determinant test for membership in
+`GL_n(𝒪[F])`.
 -/
 
 section ValuedMatrix
 
 open Valued WithZero
 
-/-- Let `F` be a field with a valuation into `ℤᵐ⁰`. If every entry of `A` has valuation at most `c`
-and every entry of `B` has valuation at most `d`, then every entry of `A * B` has valuation at most
-`c * d`. -/
-lemma New.v_matrix_mul_le {n F : Type*} [Field F] [Valued F ℤᵐ⁰] [Fintype n] {m l : Type*}
-    {A : Matrix m n F} {B : Matrix n l F} {c d : ℤᵐ⁰} (hA : ∀ (a : m) (b : n), v (A a b) ≤ c)
+/-- Let `F` be a field with a valuation into an ordered group with zero. If every entry of `A`
+has valuation at most `c` and every entry of `B` has valuation at most `d`, then every entry of
+`A * B` has valuation at most `c * d`. -/
+lemma New.v_matrix_mul_le {Γ₀ n F : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    [Field F] [Valued F Γ₀] [Fintype n] {m l : Type*}
+    {A : Matrix m n F} {B : Matrix n l F} {c d : Γ₀} (hA : ∀ (a : m) (b : n), v (A a b) ≤ c)
     (hB : ∀ (a : n) (b : l), v (B a b) ≤ d) (a : m) (b : l) :
     v ((A * B) a b) ≤ c * d :=
   v.map_sum_le fun i _ ↦ (map_mul v _ _).trans_le (mul_le_mul' (hA a i) (hB i b))
 
-/-- Over a field F with a valuation v into ℤᵐ⁰, an invertible matrix g lies in GL_n(𝒪_F) if and
-only if all its entries have valuation at most 1 and v(det g) = 1. -/
-lemma New.mem_intGL_iff_det {n F : Type*} [Field F] [Valued F ℤᵐ⁰] [Fintype n] [DecidableEq n]
+/-- Over a valued field `F`, an invertible matrix `g` lies in `GL_n(𝒪[F])` if and only if all its
+entries have valuation at most `1` and `v(det g) = 1`. -/
+lemma New.mem_intGL_iff_det {Γ₀ n F : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    [Field F] [Valued F Γ₀] [Fintype n] [DecidableEq n]
     {g : GL n F} :
     g ∈ intGL n 𝒪[F] ↔ (∀ a b : n, v (g a b) ≤ 1) ∧ v g.val.det = 1 := by
   have unit_iff (A : Matrix n n 𝒪[F]) : IsUnit A.det ↔ v (𝒪[F].subtype.mapMatrix A).det = 1 := by

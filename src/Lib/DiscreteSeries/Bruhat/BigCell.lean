@@ -74,15 +74,6 @@ private lemma group_eq_inv_mul_of_one_mul {G : Type*} [Group G] {w₁ w₂ σ τ
 variable {A : Type} [CommRing A] [StarRing A] {𝔰 : Shape} {T : 𝔰.Form A} {γ σ : T.G} {p q : ℕ → Aˣ}
 
 omit [StarRing A] in
-private lemma splitGram_mul_apply_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (a : Fin 𝔰.ϱ)
-    (j : 𝔰.BesselIndex) : (T.splitGram * M) (inl a) j = M (eStar a) j := by
-  rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Shape.Form.splitGram, hyperbolicGram, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
-    fromCols_apply_inl, fromCols_apply_inr, Matrix.zero_apply, Matrix.one_apply, zero_mul,
-    Finset.sum_const_zero, zero_add, ite_mul, one_mul, Finset.sum_ite_eq, Finset.mem_univ,
-    ↓reduceIte, eStar]
-
-omit [StarRing A] in
 private lemma splitGram_mul_apply_inr_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)
     (m : 𝔰.MiddleIndex) (j : 𝔰.BesselIndex) :
     (T.splitGram * M) (inr (inl m)) j = ∑ m' : 𝔰.MiddleIndex, T m m' * M (inr (inl m')) j := by
@@ -341,12 +332,9 @@ lemma exists_pivot_mul_eq_one {R : Subring A} (hT : IsIntMatrix R T.splitGram) {
   have h_col (c : Fin 𝔰.ϱ) (hc : c ≤ j) : Z c.castSucc j.castSucc = if c = j then x else 0 := by
     dsimp only [Z]
     rw [(commute_weylElem hσ).eq, frameGram, submatrix_apply, Shape.besselFrame, snoc_castSucc,
-      snoc_castSucc, splitGram_mul_apply_inl, Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply]
-    have h_wj (k : 𝔰.BesselIndex) :
-        (weylElem j p : T.G).val k (inl j) = if k = inl j then 1 else 0 :=
-      weylOn_apply_of_not_swapped k (by simp only [floorOf.eq_1, lt_self_iff_false, false_and,
-        not_false_eq_true])
-    simp only [h_wj, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+      snoc_castSucc, splitGram_mul_apply_inl, Subgroup.coe_mul, Units.val_mul,
+      weylElem, mul_weylOn_apply]
+    simp only [floorOf.eq_1, lt_self_iff_false, false_and, ↓reduceIte]
     split_ifs with h_eq
     · subst h_eq; rfl
     · rw [apply_eq_one_apply_of_mem_floorGroup hσ (eStar c) (inl j)
@@ -406,14 +394,11 @@ lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL [IsHermitianUnit T.splitGram]
     refine inv_mul_mem_of_orbitPoint_eq (b := j.castSucc) hσ
       (mul_mem (heisenbergElem_mem_floorUnipotent j v).1 floorWeyl_mem_floorGroup) ?_
     funext i
-    simp only [orbitPoint, ← Subgroup.coe_inv, inv_inv]
+    simp only [orbitPoint, inv_inv]
     rw [mulVec_single_one, mulVec_single_one, col_apply, col_apply,
-      Shape.besselFrame, snoc_castSucc, Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply, h_cols i]
-    have h_fw (k : 𝔰.BesselIndex) :
-        (floorWeyl j x.val : T.G).val k (inl j) = if k = eStar j then x.val else 0 := by
-      simp only [floorWeyl, weylOn, of_apply, floorOf.eq_1, j.is_lt, x.isUnit, and_self,
-        ↓reduceIte, oppositeIndex.eq_1, BesselIndex.level, Sum.elim_inl]
-    simp only [h_fw, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+      Shape.besselFrame, snoc_castSucc, Subgroup.coe_mul, Units.val_mul, floorWeyl,
+      mul_weylOn_apply, h_cols i]
+    simp [BesselIndex.level]
   have g_int : g.val ∈ intGL 𝔰.BesselIndex R :=
     mul_mem (inv_mem σ_int) (mul_mem v_int (weylOn_mem_intGL hT fun _ _ ↦ by
       rw [Ring.inverse_unit]; exact x_int))
@@ -529,29 +514,16 @@ lemma big_cell_column_eq {τ y y' : T.G} (hσ : σ ∈ floorGroup 𝔰.ϱ) (hτ 
     Sum.elim 0 (Sum.elim 0 fun a : Fin 𝔰.ϱ ↦ p a * y'.val (inl a) (inl b))
   have h_entry (i : 𝔰.BesselIndex) : y.val i (eStar b) * q b = z i := by
     trans (weylElem 𝔰.ϱ p * (σ * y')).val i (inl b)
-    · rw [h_eq, Subgroup.coe_mul, Units.val_mul, coe_weylElem_mul hτ, Matrix.mul_apply,
-        Fintype.sum_sum_type, Fintype.sum_sum_type]
-      simp only [fromBlocks_apply₁₁, fromBlocks_apply₂₁, fromRows_apply_inl, fromRows_apply_inr,
-        Matrix.zero_apply, diagonal_apply, mul_zero, Finset.sum_const_zero, zero_add, mul_ite,
-        Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, eStar]
-    · rw [Subgroup.coe_mul, Units.val_mul, Subgroup.coe_mul, Units.val_mul, ← Matrix.mul_assoc,
-        ← Units.val_mul, ← Subgroup.coe_mul, coe_weylElem_mul hσ, Matrix.mul_apply,
-        Fintype.sum_sum_type, Fintype.sum_sum_type]
-      rcases i with a | m | a
-      · simp only [z, Sum.elim_inl, Pi.zero_apply, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
-          fromCols_apply_inl, fromCols_apply_inr, Matrix.zero_apply, diagonal_apply, zero_mul,
-          Finset.sum_const_zero, zero_add, ite_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-        rw [mem_besselU.1 hy' (eStar a) (inl b) (show b.val ≤ 2 * 𝔰.ϱ - a.val by omega),
-          Matrix.one_apply_ne Sum.inr_ne_inl, mul_zero]
-      · simp only [z, Sum.elim_inr, Sum.elim_inl, Pi.zero_apply, fromBlocks_apply₂₁,
-          fromBlocks_apply₂₂, fromBlocks_apply₁₂, fromRows_apply_inl, Matrix.zero_apply, zero_mul,
-          Finset.sum_const_zero, zero_add, add_zero]
-        exact Finset.sum_eq_zero fun a₁ _ ↦ by
-          rw [mem_besselU.1 hy' (inr (inl a₁)) (inl b) b.is_lt.le,
-            Matrix.one_apply_ne Sum.inr_ne_inl, mul_zero]
-      · simp only [z, Sum.elim_inr, fromBlocks_apply₂₁, fromBlocks_apply₂₂, fromBlocks_apply₂₁,
-          fromBlocks_apply₂₂, fromRows_apply_inr, Matrix.zero_apply, diagonal_apply, zero_mul,
-          Finset.sum_const_zero, add_zero, ite_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+    · rw [h_eq, (commute_weylElem hτ).eq, ← mul_assoc, Subgroup.coe_mul, Units.val_mul,
+        weylElem, mul_weylOn_apply]
+      simp [Subgroup.coe_mul, Matrix.mul_apply, Units.val_mul,
+        mem_floorGroup.1 hτ _ (eStar b) b.is_lt, Matrix.one_apply, mul_ite, BesselIndex.level]
+    · rw [← mul_assoc, Subgroup.coe_mul, Units.val_mul, coe_weylElem_mul hσ, Matrix.mul_apply]
+      have below (k : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : y'.val (inr k) (inl b) = 0 := by
+        rw [mem_besselU.1 hy' (inr k) (inl b) (b.is_lt.le.trans (le_level_inr k)),
+          Matrix.one_apply_ne Sum.inr_ne_inl]
+      obtain a | m | a := i <;>
+        simp [z, Fintype.sum_sum_type, diagonal_apply, below, ite_mul]
   have h_pq : p b = q b := by
     have h1 := h_entry (eStar b)
     dsimp only [z, eStar] at h1

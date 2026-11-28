@@ -176,17 +176,6 @@ attribute [local instance low] Fintype.ofFinite
 variable {V ι κ : Type} [FinComplexSpace V] {S : Scheme} [IsReduced S] [IsLocallyNoetherian S]
   [Finite ι] {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
 
-omit [Finite ι] in
-/-- Homogeneous coordinates for a product of line bundles: if for each factor `l : K` the values
-`θ k (w l)`, `k : ι`, are homogeneous coordinates of `t` for `M l`, then the products
-`∏ l, θ (μ l) (w l)`, indexed by `μ : K → ι`, are homogeneous coordinates of `t` for the product
-bundle `LineBundle.pi M`. Here `V` is any type. -/
-lemma LineBundle.IsHomogeneousCoords.pi {K : Type} {X : Scheme} {t : Spec (CommRingCat.of ℂ) ⟶ X}
-    {V : Sort*} [Fintype K] {M : K → LineBundle X ι} {θ : ι → V → ℂ} {w : K → V}
-    (h : ∀ l : K, (M l).IsHomogeneousCoords t fun k : ι ↦ θ k (w l)) :
-    (LineBundle.pi M).IsHomogeneousCoords t fun μ : K → ι ↦ ∏ l : K, θ (μ l) (w l) := by
-  simp_all [IsHomogeneousCoords, landsIn_iInf, Finset.prod_ne_zero_iff, Finset.prod_mul_distrib]
-
 open HasRingHomProperty MorphismProperty Hom in
 omit [IsReduced S] in
 /-- A flat proper commutative group scheme A over a locally noetherian S is smooth if every point of
@@ -253,9 +242,10 @@ lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [
           (Spec.map (π.appLE U W hWU) _))) h_fibre))
   exact h_alg_smooth.formallySmooth
 
+omit [IsReduced S] [Finite ι] in
 /-- Group and module laws by density. Let `V` be a finite-dimensional complex space, `O` a
-commutative ring and `S` reduced and locally noetherian with complex points `η i`, the finite
-subfamily `η ∘ j` being dense. Let `A` be flat and proper over `S` with a reduced geometric fibre at
+commutative ring and `S` locally noetherian with complex points `η i` and a dense subfamily
+`η ∘ j`. Let `A` be flat and proper over `S` with a reduced geometric fibre at
 a specialisation of every point, and let maps `e i : V → A(η i)` be such that all points `e i z`
 separate `A` and, for each `i`, the `e i v` separate the fibre of `A` over `η i`. If the addition,
 the zero and the action `F i` of `O` on `V` extend to morphisms `m`, `o` and `f c` of `A`, then `A`
@@ -713,7 +703,11 @@ lemma Variety.exists_maps_of_riemann_relation
   obtain ⟨G, hG, hG_pull⟩ := he_pairs.exists_map_of_coords
     (p := fun s ↦ Pi.lift fun l ↦ e s.1.1 (comb s.1.1 (doubledCoeffs p q l) s.2 s.1.2))
     hM (isProjEmbedding_pi (Pi.π _) (fun _ ↦ hN) (Pi.hom_ext _ _)) hM_coords
-    fun s ↦ .pi fun l ↦ by simpa [← comp_left, IsHomogeneousCoords.pull_iff] using he_coords _ _
+    fun s ↦ by
+      let z (l : (Bool ⊕ K) ⊕ Bool ⊕ K) := comb s.1.1 (doubledCoeffs p q l) s.2 s.1.2
+      refine IsHomogeneousCoords.pi (A := .of ℂ)
+        (v := fun l k ↦ (x s.1.1).thetaCoord k (z l)) fun l ↦ ?_
+      simpa [← comp_left, IsHomogeneousCoords.pull_iff] using he_coords s.1.1 (z l)
   refine ⟨fun l ↦ G ≫ Pi.π _ l, fun l i y z ↦ ?_, ?_⟩
   · rw [← assoc, hG ((i, y), z), Pi.lift_comp_π]
   · rw [← hM_class, ← hG_pull]

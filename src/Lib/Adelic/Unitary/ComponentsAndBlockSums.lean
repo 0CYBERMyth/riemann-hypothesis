@@ -93,6 +93,12 @@ lemma _root_.Set.Finite.conjClosure (hS : S.Finite) : S.conjClosure.Finite := hS
 self-conjugate, and it holds at most one place of each conjugate pair. -/
 abbrev _root_.Set.IsConjDisjoint : Prop := Disjoint S (star ⁻¹' S)
 
+/-- If `S` and its conjugates are disjoint from `T`, they are also disjoint from its conjugates. -/
+lemma _root_.Disjoint.conjClosure_right {S T : Set (FinPlace E)}
+    (h : Disjoint S.conjClosure T) : Disjoint S.conjClosure T.conjClosure := by
+  rw [Set.disjoint_left] at h ⊢
+  grind [star_star]
+
 @[fun_prop]
 lemma Gf.continuous_atPlace : Continuous (Gf.atPlace (n := n) w) := by
   simp only [atPlace, MonoidHom.coe_comp]
@@ -169,6 +175,13 @@ lemma Gf.supportedOn_compl : supportedOn n S.conjClosureᶜ = trivialOn n S := b
   ext g
   grind [mem_supportedOn, mem_trivialOn, atPlace_star_eq_one_iff, star_star]
 
+/-- Elements supported on `S` and its conjugates are trivial at `T` when the two conjugation
+closures are disjoint. -/
+lemma Gf.supportedOn_le_trivialOn_of_disjoint {T : Set (FinPlace E)}
+    (h : Disjoint S.conjClosure T.conjClosure) : supportedOn n S ≤ trivialOn n T := by
+  rw [← supportedOn_compl]
+  exact supportedOn_mono (Set.disjoint_left.1 (h.mono_left Set.subset_union_left))
+
 /-- An element supported on `S ∪ S̄` commutes with one that is trivial on `S`. -/
 lemma Gf.commute_supportedOn_trivialOn (hg : g ∈ supportedOn n S) (hk : k ∈ trivialOn n S) :
     Commute g k :=
@@ -185,11 +198,21 @@ lemma Gf.eq_of_supportedOn (hg : g ∈ supportedOn n S) (hk : k ∈ supportedOn 
     exact Units.ext (by simp only [atPlace_star (star_star u), h_eq (star u) hu_star])
   · rw [mem_supportedOn.1 hg u hu hu_star, mem_supportedOn.1 hk u hu hu_star]
 
+/-- If a finite adelic unitary matrix is integral outside `S ∪ S̄`, it is integral everywhere
+exactly when it is integral on `S`. Unitarity transfers integrality to the conjugate place. -/
+lemma Gf.mem_stdLevel_iff_of_integral_off (h_off : g ∈ localLevel n S.conjClosureᶜ) :
+    g ∈ stdLevel E n ↔ ∀ w ∈ S, g.atPlace w ∈ localIntGL n w := by
+  refine ⟨fun h w _ ↦ mem_stdLevel_iff.1 h w, fun h ↦ mem_stdLevel_iff.2 fun w ↦ ?_⟩
+  by_cases hw : w ∈ S.conjClosure
+  · exact Or.elim hw (h w) (fun hw_star ↦ atPlace_star_mem_iff.1 (h (star w) hw_star))
+  · exact mem_localLevel.1 h_off w hw
+
 /-- An element supported on `S ∪ S̄` is integral if and only if its components at the places
 of `S` are integral. -/
 lemma Gf.mem_stdLevel_iff_of_supportedOn (hg : g ∈ supportedOn n S) :
     g ∈ stdLevel E n ↔ ∀ w ∈ S, g.atPlace w ∈ localIntGL n w := by
-  grind [atPlace_star_mem_iff, mem_stdLevel_iff, mem_supportedOn, one_mem]
+  apply mem_stdLevel_iff_of_integral_off
+  grind [mem_localLevel, mem_supportedOn, one_mem]
 
 /-! ### The part supported on `S ∪ S̄`, and generation by local elements -/
 
@@ -210,6 +233,10 @@ lemma Gf.atPlace_componentOn :
   map_evalAt_cutGL w S.conjClosure g.val
 
 lemma Gf.componentOn_mem_supportedOn : componentOn n S g ∈ supportedOn n S := by simp_all
+
+/-- Projecting onto a set of places fixes every element supported there and at their conjugates. -/
+lemma Gf.componentOn_eq_self (hg : g ∈ supportedOn n S) : componentOn n S g = g :=
+  eq_of_supportedOn componentOn_mem_supportedOn hg (by simp +contextual)
 
 lemma Gf.componentOn_mem_stdLevel (hg : g ∈ stdLevel E n) : componentOn n S g ∈ stdLevel E n := by
   grind [atPlace_componentOn, mem_stdLevel_iff, one_mem]
@@ -400,6 +427,14 @@ def U.sum {J' : Matrix n n R} {J'' : Matrix (m ⊕ n) (m ⊕ n) R} (h : fromBloc
   (blockGL.comp ((U J).subtype.prodMap (U J').subtype)).codRestrict (U J'') <| by
     aesop (add simp [mem_unitaryGroupOf_iff, star_eq_conjTranspose, fromBlocks_conjTranspose,
       fromBlocks_multiply])
+
+/-- The block embedding a ↦ diag(a, 1) of U(diag ε) into the unitary group of the concatenated
+signs (ε, η). -/
+@[simps! apply_coe_val]
+noncomputable def U.inl {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
+    (ε : n → ℤˣ) (η : m → ℤˣ) :
+    U (signMatrix ε) →* U (signMatrix (Sum.elim ε η)) :=
+  (sum (signMatrix_sum ε η)).comp (MonoidHom.inl (U (signMatrix ε)) (U (signMatrix η)))
 
 /-- The block diagonal homomorphism U_m(R) × U_n(R) → U_{m+n}(R), (g, h) ↦ diag(g, h), between
 the unitary groups of identity matrices. -/

@@ -18,6 +18,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.RepresentationTheory.CharacterTable.CentralCharacter
 import TauCeti.RepresentationTheory.CharacterTable.Completeness
+import TauCeti.RepresentationTheory.Unitary
 public import Lib.Speed
 
 /-!
@@ -655,20 +656,14 @@ lemma New.IsCentralProj.isChar_card_mul_coeff (h : IsCentralProj e) :
     IsChar fun g : G ↦ Nat.card G * e.coeff g := by
   -- The pairing of |G|·e with a character χ is the trace of e on a representation with character
   -- conj χ. As e acts there by an idempotent, this trace is a natural number, the rank.
-  have h_class : IsClassFunction fun g ↦ Nat.card G * e.coeff g := by simp [h.isClassFunction _ _]
   -- A class function whose pairing with every character is in `ℕ` is an `ℕ`-combination of
   -- characters, hence a character.
-  suffices h_nat : ∀ χ : G → ℂ, IsChar χ →
-      ∃ m : ℕ, classInner χ (fun g ↦ Nat.card G * e.coeff g) = algebraMap ℕ ℂ m from
-    isChar_of_mem_virtualChars (h_class.mem_virtualChars h_nat)
-  intro χ hχ
-  obtain ⟨ρ, hρ⟩ : ∃ ρ : FDRep ℂ G, ρ.character = fun g ↦ starRingEnd ℂ (χ g) := hχ.star
-  have h_trace :
-      classInner χ (fun g ↦ Nat.card G * e.coeff g) = trace ℂ ρ (asAlgebraHom ρ.ρ e) := by
-    simp [classInner, finMean, finsum_eq_sum_of_fintype, ← congrFun hρ, asAlgebraHom_eq_sum,
-      FDRep.character, sum_div, mul_rotate']
-  use Module.finrank ℂ (range (asAlgebraHom ρ.ρ e))
-  rw [h_trace, (h.isIdempotentElem.map _).isProj_range.trace, eq_natCast]
+  refine isChar_of_mem_virtualChars <|
+    IsClassFunction.mem_virtualChars (by simp [h.isClassFunction _ _]) fun χ hχ ↦ ?_
+  obtain ⟨ρ, hρ⟩ := hχ.star
+  refine ⟨_, by simpa [classInner, finMean, finsum_eq_sum_of_fintype, ← congrFun hρ,
+    asAlgebraHom_eq_sum, FDRep.character, sum_div, mul_rotate', eq_natCast] using
+    (h.isIdempotentElem.map (asAlgebraHom ρ.ρ)).isProj_range.trace⟩
 
 /-- If `e` is a central idempotent of the complex group algebra of a finite group `G`, then
 `g ↦ |G| · e(g)`, with `e(g)` the coefficient of `g`, is the character of a representation of `G` of
@@ -704,6 +699,7 @@ end ProjectionCharacter
 section CentralConvolution
 
 open LinearMap LinearIsometryEquiv
+open scoped InnerProductSpace
 
 namespace New.IsCentralProj
 
@@ -728,6 +724,16 @@ lemma self_adjoint {V : Type*} [AddCommGroup V] [Module ℂ V] (ρ : Representat
   simp only [Representation.asAlgebraHom_eq_sum, LinearMap.sum_apply, map_sum]
   exact Fintype.sum_equiv (.inv G) _ _ h_term
 
+/-- In a unitary representation, a central idempotent of the complex group algebra acts as an
+orthogonal projection. -/
+lemma isSymmetricProjection {H : Type*} [Group H] [Fintype H]
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    {ρ : Representation ℂ H V} (hρ : ∀ (s : H) (x y : V), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ)
+    {z : MonoidAlgebra ℂ H} (hz : IsCentralProj z) :
+    (ρ.asAlgebraHom z).IsSymmetricProjection :=
+  ρ.isSymmetricProjection_asAlgebraHom hρ (fun s ↦ by
+    simpa using hz.isChar_card_mul_coeff.apply_inv s) hz.isIdempotentElem
+
 /-- Convolution with a central idempotent e of ℂ[G], along a homomorphism φ : G → H of finite
 groups, is a contraction of ℓ²(H, V): ∑_s ‖∑_t e(t) f(φ(t)⁻¹ s)‖² ≤ ∑_s ‖f(s)‖². -/
 lemma sum_norm_sq_conv_le {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
@@ -747,11 +753,9 @@ lemma sum_norm_sq_conv_le {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 
         ext f s
         change f ((φ (t * u))⁻¹ * s) = f ((φ u)⁻¹ * ((φ t)⁻¹ * s))
         simp [mul_assoc] }
-  -- for `σ = 1` the map `σ⁻¹ ∘ conj ∘ σ` of `self_adjoint` is `conj` by definition
-  have h_symm : (ρ.asAlgebraHom e).IsSymmetric :=
-    he.self_adjoint ρ 1 (innerₛₗ ℂ) fun t ↦ (L t).inner_map_map
   obtain ⟨K, _, hK : ρ.asAlgebraHom e = K.starProjection⟩ :=
-    isSymmetricProjection_iff_eq_coe_starProjection.1 ⟨he.isIdempotentElem.map _, h_symm⟩
+    isSymmetricProjection_iff_eq_coe_starProjection.1
+      (he.isSymmetricProjection (ρ := ρ) fun t ↦ (L t).inner_map_map)
   have h_norm : ‖ρ.asAlgebraHom e (.toLp 2 f)‖ ≤ ‖WithLp.toLp 2 f‖ := by
     simpa [hK] using K.norm_starProjection_apply_le _
   -- write both norms in coordinates and square
