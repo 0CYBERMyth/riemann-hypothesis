@@ -209,7 +209,7 @@ lemma norm_map_eval_le_of_isHomogeneous {ι : Type*} {Q : MvPolynomial ι ℂ} {
   let u : ℂ := σ.symm (t : ℂ)⁻¹
   have h_eval : Q.eval (fun i ↦ u * z i) = u ^ d * Q.eval z := by
     have h_comp : (eval z).comp C = RingHom.id ℂ := RingHom.ext fun _ ↦ eval_C _
-    simpa [aeval_bind₁, aeval_eq_eval, -coe_aeval_eq_eval, h_comp] using
+    simpa [aeval_eq_eval, -coe_aeval_eq_eval, h_comp] using
       congrArg (aeval z) (isHomogeneous_iff_aeval_smul_X.1 hQ u (by simp [u, ht.ne']))
   have h_scaled : ‖σ (Q.eval fun i ↦ u * z i)‖ ≤ B :=
     hB _ fun i ↦ by simpa [u, abs_of_pos ht, inv_mul_le_iff₀ ht] using hz i

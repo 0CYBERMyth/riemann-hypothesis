@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Adeles.Basic
 
@@ -50,10 +51,8 @@ Known: standard facts on finite fields and on residue fields of CM fields.
 /-- For a nonzero element `s` of a field, a power of `s` whose integer exponent is a finite sum is
 the product of the powers of `s`. -/
 theorem New.DiscreteSeries.zpow_sum_of_ne_zero {ι K : Type*} [Field K] {s : K} (hs : s ≠ 0)
-    (t : Finset ι) (f : ι → ℤ) : s ^ ∑ i ∈ t, f i = ∏ i ∈ t, s ^ f i := by
-  induction t using Finset.cons_induction with
-  | empty => simp
-  | cons a t ha ih => rw [Finset.sum_cons, Finset.prod_cons, zpow_add₀ hs, ih]
+    (t : Finset ι) (f : ι → ℤ) : s ^ ∑ i ∈ t, f i = ∏ i ∈ t, s ^ f i :=
+  (Finset.prod_zpow_eq_zpow_sum_of_isUnit t hs.isUnit f).symm
 
 /-!
 ## Residue fields at self-conjugate places of a CM field
@@ -273,10 +272,10 @@ lemma exists_pow_card_pow_eq_of_root {P : k[X]} (hP : Irreducible P) {x : K} (hx
 
 end New
 
-/-! ## Sums over `ℤ/N` for `N` prime -/
+/-! ## Splitting a sum into zero and units -/
 
-/-- For a prime modulus `N`, every nonzero element of `ℤ/N` is a unit, so a sum over `ℤ/N` is its
-term at `0` plus the sum over the units. -/
-lemma New.sum_eq_add_sum_units {N : ℕ} [Fact N.Prime] {V : Type*} [AddCommMonoid V]
-    (f : ZMod N → V) : ∑ c : ZMod N, f c = f 0 + ∑ c : (ZMod N)ˣ, f c.val := by
+/-- A sum over a finite group with zero separates into its term at `0` and the sum over units. -/
+lemma New.sum_eq_add_sum_units {K V : Type*} [GroupWithZero K] [Fintype K] [Fintype Kˣ]
+    [AddCommMonoid V] (f : K → V) : ∑ c : K, f c = f 0 + ∑ c : Kˣ, f c.val := by
+  classical
   simp [Fintype.sum_eq_add_sum_subtype_ne f 0, ← unitsEquivNeZero.sum_comp]

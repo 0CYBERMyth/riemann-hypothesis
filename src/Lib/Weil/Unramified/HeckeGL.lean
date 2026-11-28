@@ -3,7 +3,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 import Mathlib.LinearAlgebra.Matrix.Module
-import Mathlib.LinearAlgebra.Projectivization.Cardinality
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -69,7 +68,7 @@ Valuations are multiplicative: `v x ≤ 1` means integral and `v ϖ = exp (-1)`.
 
 section HeckeGL
 
-open Matrix IsLocalRing Module Valued DoubleCoset Set Finset WithZero Projectivization
+open Matrix IsLocalRing Module Valued DoubleCoset Set Finset WithZero
 
 namespace New
 
@@ -225,23 +224,6 @@ lemma map_residueOrZero_mul {y : Matrix n n (LocField w)} (hz : ∀ (i : m) (j :
   rw [map_mul, Matrix.map_apply, Matrix.map_apply, ← residueOrZero_coe ⟨z a k, hz a k⟩,
     ← residueOrZero_coe ⟨y k b, hy k b⟩]
 
-/-- Over a field with q elements, the subgroup H of GL_n of matrices whose i-th column vanishes
-off the diagonal (the stabiliser of a line) has index 1 + q + ⋯ + q^(n − 1). -/
-lemma index_stabilizer_line {F : Type*} [Field F] [Finite F] (i : n) {H : Subgroup (GL n F)}
-    (hH : ∀ g : GL n F, g ∈ H ↔ ∀ j ≠ i, g j i = 0) :
-    H.index = ∑ j ∈ Finset.range (Fintype.card n), Nat.card F ^ j := by
-  -- `GL n F` acts transitively on the projective space (`SL n F` does), and `H` is the stabiliser
-  -- of a point.
-  let p : Projectivization F (n → F) := .mk F (Pi.single i 1) (by simp)
-  have h_stab : H = MulAction.stabilizer (GL n F) p := by
-    ext g
-    simp [hH, p, Projectivization.mk_eq_mk_iff', funext_iff, Pi.single_apply, Units.smul_def,
-      ite_eq_iff', forall_and, eq_comm (a := (0 : F))]
-  have h_transitive : MulAction.IsPretransitive (GL n F) (Projectivization F (n → F)) :=
-    .of_smul_eq SpecialLinearGroup.toGL rfl
-  rw [h_stab, MulAction.index_stabilizer_of_transitive,
-    Projectivization.card_of_finrank _ _ (finrank_pi F)]
-
 /-! ### The double cosets and their parametrisation by subspaces -/
 
 /-- For a uniformiser ϖ of E_w and a set s of indices, the diagonal matrix with ϖ on s and 1
@@ -269,8 +251,9 @@ lemma mul_mul_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) {k k' : G
     (hk : k ∈ localIntGL n w) (hk' : k' ∈ localIntGL n w) :
     k * g * k' ∈ basicDoubleCoset n w j := by
   obtain ⟨hg_int, hg_inv, hg_det⟩ := hg
-  refine ⟨v_matrix_mul_le (v_matrix_mul_le hk.isIntMatrix hg_int) hk'.isIntMatrix,
-    v_matrix_mul_le hk'.isIntMatrix_inv (v_matrix_mul_le hg_inv hk.isIntMatrix_inv), ?_⟩
+  refine ⟨v_matrix_mul_le (v_matrix_mul_le (Γ₀ := ℤᵐ⁰) hk.isIntMatrix hg_int) hk'.isIntMatrix,
+    v_matrix_mul_le (Γ₀ := ℤᵐ⁰) hk'.isIntMatrix_inv
+      (v_matrix_mul_le hg_inv hk.isIntMatrix_inv), ?_⟩
   -- The determinants of `k` and `k'` have valuation `1`.
   simp [(mem_intGL_iff_det.mp hk).right, (mem_intGL_iff_det.mp hk').right, hg_det]
 

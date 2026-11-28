@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.Padics.Factorial
 public import New.Derivatives.FormalGroup.ThetaProducts
 public import New.UpperBound.Size.ShortColumns
 import New.Reduction.Data.Sizes
@@ -220,8 +221,7 @@ lemma padicValNat_mono_of_dvd {p : ℕ} [hp : Fact p.Prime] {a b : ℕ} (hab : a
 `v(n!) = ⌊n / p⌋ + v(⌊n / p⌋!)`. -/
 lemma padicValNat_factorial_eq_div_add {p : ℕ} [Fact p.Prime] (n : ℕ) :
     padicValNat p n ! = n / p + padicValNat p (n / p)! := by
-  rw [Nat.padicValNat_def, Nat.padicValNat_def, ← multiplicity_mul_div_factorial,
-    multiplicity_factorial_mul, add_comm]
+  simpa [add_comm] using TauCeti.padicValNat_factorial_eq_add_sum p n 1
 
 /-- For a prime `p`, the first term of Legendre's formula gives `n / p - 1 ≤ v(n!)`, with
 `v = padicValNat p` and `n / p` taken as real division. -/

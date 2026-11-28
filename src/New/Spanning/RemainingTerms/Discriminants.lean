@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Submodule.Prod.Index
 public import TauCeti.LinearAlgebra.Submodule.Zeta
@@ -77,16 +78,6 @@ lemma colLattice_mul (B : Matrix l m A) (C : Matrix m n A) :
     colLattice R (B * C) = (colLattice R C).map (B.mulVecLin.restrictScalars R) := by
   rw [colLattice, colLattice, ← Submodule.map_comp, mulVecLin_mul, LinearMap.restrictScalars_comp]
 
-/-- If the lattice of the columns of `C` lies in that of the columns of `B`, then `C = B U` for
-some matrix `U` with entries in `R`. -/
-lemma exists_isIntMatrix_mul_eq {B : Matrix l m A} {C : Matrix l n A}
-    (h_le : colLattice R C ≤ colLattice R B) :
-    ∃ U : Matrix m n A, IsIntMatrix R U ∧ B * U = C := by
-  classical
-  have h_col (j : n) : ∃ v ∈ intVectors R m, B *ᵥ v = C.col j := h_le (col_mem_colLattice j)
-  choose v hv_int hv using h_col
-  exact ⟨(of v)ᵀ, fun i j ↦ hv_int j i, ext_col hv⟩
-
 /-- If `U` has entries in `R`, then the lattice of the columns of `B * U` lies in that of the
 columns of `B`. -/
 lemma colLattice_mul_le (B : Matrix l m A) {U : Matrix m n A} (hU : IsIntMatrix R U) :
@@ -136,27 +127,6 @@ lemma _root_.New.IsValuationPair.exists_square_colLattice_eq (hR : IsValuationPa
     exact colLattice_mul_le Y fun i j ↦ hV_int (.inr i) (.inl j)
   · rw [← hY]
     exact colLattice_mul_le D fun i j ↦ hV_inv_int (.inl i) (.inr j)
-
-/-- If `R` is a valuation pair, that is, any `a`, `b` in `A` are `R`-multiples of `(1 - e) a + e b`
-for some idempotent `e` of `R`, then every finitely generated ideal of `R` is principal. -/
-lemma _root_.New.IsValuationPair.isBezout (hR : IsValuationPair R) : IsBezout R := by
-  refine IsBezout.iff_span_pair_isPrincipal.2 fun a b ↦ ?_
-  -- `a` and `b` are multiples of `a - e * (a - b)`, which lies in the ideal they generate
-  obtain ⟨e, -, h_le⟩ : ∃ e : R, e.val * e = e ∧
-      R ∙ a.val ⊔ R ∙ b.val ≤ R ∙ (a.val - e * (a.val - b.val)) :=
-    hR a b
-  have h_mem (c : R) (hc : c.val ∈ R ∙ (a - e * (a - b) : A)) : c ∈ R ∙ (a - e * (a - b)) := by
-    simpa [Submodule.mem_span_singleton, Subtype.ext_iff, Subring.smul_def] using hc
-  have ha' : a ∈ R ∙ (a - e * (a - b)) :=
-    h_mem a (h_le (Submodule.mem_sup_left (Submodule.mem_span_singleton_self _)))
-  have hb' : b ∈ R ∙ (a - e * (a - b)) :=
-    h_mem b (h_le (Submodule.mem_sup_right (Submodule.mem_span_singleton_self _)))
-  have ha : a ∈ Ideal.span {a, b} := Ideal.subset_span (by simp)
-  have hb : b ∈ Ideal.span {a, b} := Ideal.subset_span (by simp)
-  have h_gen : a - e * (a - b) ∈ Ideal.span {a, b} :=
-    sub_mem ha (Ideal.mul_mem_left _ e (sub_mem ha hb))
-  exact ⟨a - e * (a - b), le_antisymm (Ideal.span_le.2 (Set.pair_subset ha' hb'))
-    ((Submodule.span_singleton_le_iff_mem _ _).2 h_gen)⟩
 
 end Columns
 
@@ -528,45 +498,19 @@ lemma IsLatticeOfRank.exists_eq_colLattice_sublatticeBasis_mul {L : Submodule (�
       colLattice (Ô E) ((sublatticeBasis h_left_inv W).val * A.val) = L ∧
       discriminant r L = sublatticeDiscriminant h_left_inv W * genIndex A.val.det := by
   classical
-  -- Let `x a` be a basis of `L`, and `S = y b` the basis of the saturated lattice of the span `W`
-  -- of `x`. Then `x = y T` with `T` invertible, and `A = b⁻¹ T a`.
+  -- Take the rational column space of a basis of the lattice.
   obtain ⟨x, a, hx, rfl⟩ := hL
   obtain ⟨W, hW⟩ : ∃ W : Submodule E (κ → E), colSpan x = W := ⟨colSpan x, rfl⟩
   obtain rfl : finrank E W = r := by
     rw [← hW, LinearMap.finrank_range_of_inj hx.injective_mulVec, Module.finrank_fin_fun]
-  obtain ⟨y, b, -, hy_span, h_basis⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul h_left_inv W
-  set S : Matrix κ (Fin (finrank E W)) (𝔸f E) := (sublatticeBasis h_left_inv W).val with hS
-  obtain ⟨T, hT : y * T = x⟩ := exists_mul_eq_of_range_le fun i ↦
-    hy_span.ge (hW.le ⟨Pi.single i 1, x.mulVec_single_one i⟩)
-  let ⟨xInv, hxInv⟩ := hx
-  have hT_unit : IsUnit T := .of_mul_eq_one_right (xInv * y) (by rw [Matrix.mul_assoc, hT, hxInv])
-  let A : GL (Fin (finrank E W)) (𝔸f E) :=
-    b⁻¹ * GeneralLinearGroup.map (algebraMap E (𝔸f E)) hT_unit.unit * a
-  have hA : S * A.val = finAdeleMatrix x * a.val := by simp [h_basis, ← hT, A, Matrix.mul_assoc]
-  -- `A` is integral: it is an integral left inverse of `H S` times the integral matrix `H (x a)`.
-  have hA_int : IsIntMatrix (Ô E) A.val := by
-    obtain ⟨p, hp_int, hp : p * (H * S) = 1⟩ :=
-      (isPrimitiveMatrix_mul_sublatticeBasis h_left_inv W).right
-    have h_int : IsIntMatrix (Ô E) (p * (H * (finAdeleMatrix x * a.val))) :=
-      hp_int.mul (colLattice_le_preimageLattice_iff.1 h_le)
-    rwa [← hA, ← Matrix.mul_assoc H, ← Matrix.mul_assoc p, hp, Matrix.one_mul] at h_int
-  refine ⟨W, A, rfl, hA_int, by rw [← hS, hA], ?_⟩
-  rw [discriminant_colLattice hx, ← hA, sqrt_genIndex_det_gram_mul, sublatticeDiscriminant, ← hS]
+  obtain ⟨A, hA_int, hA⟩ := exists_integral_sublatticeBasis_factor h_left_inv hW.le
+    (det_gram_ne_zero hx) a (colLattice_le_preimageLattice_iff.1 h_le)
+  refine ⟨W, A, rfl, hA_int, by rw [← hA], ?_⟩
+  rw [discriminant_colLattice hx, hA, sqrt_genIndex_det_gram_mul, sublatticeDiscriminant]
 
 end Saturated
 
-/-- Let `E` be a CM field with a primitive 5040th root of unity. Every ideal of finite index in the
-ring `Ô E` of integral finite adeles is principal. -/
-lemma isPrincipal_of_cardQuot_ne_zero (I : Ideal (Ô E)) (hI : I.cardQuot ≠ 0) : I.IsPrincipal := by
-  -- `I` contains its index, a non-zero integer, so it is generated by an ideal of `𝓞 E`.
-  have h_mem : algebraMap (𝓞 E) (Ô E) I.cardQuot ∈ I := by
-    simpa [Submodule.cardQuot] using AddSubgroup.nsmul_index_mem I.toAddSubgroup 1
-  have h_fg : I.FG := by
-    rw [← map_under_Ô (Nat.cast_ne_zero.2 hI) h_mem]
-    exact Ideal.FG.map (IsNoetherian.noetherian _) _
-  exact (IsAdelic.isValuationPair.isBezout (R := Ô E)).isPrincipal_of_FG I h_fg
-
-omit [Fintype κ] [DecidableEq κ] in
+omit [Fintype κ] [DecidableEq κ] [IsCMField E] [HasPrimitiveRoot5040 E] in
 /-- For an adelic matrix `B` with `r` columns, the sum of `[L : M] ^ (-(r + μ))` over the submodules
 `M` of finite index in the span `L = colLattice (Ô E) B` of its columns is at most `ζ(μ) ^ r`, where
 `ζ(μ) = idealZeta (Ô E) μ` is the sum of `[Ô : I] ^ (-μ)` over the ideals `I` of finite index. -/
@@ -577,9 +521,10 @@ lemma tsum_submoduleIndex_colLattice_inv_pow_le (B : Matrix κ (Fin r) (𝔸f E)
   obtain ⟨f, hf⟩ := exists_range_eq_colLattice (R := Ô E) B
   rw [← hf, show idealZeta (Ô E) μ = submoduleZeta (Ô E) (Ô E) μ from (submoduleZeta_def ..).symm]
   exact (tsum_relIndex_range_le_submoduleZeta f (r + μ)).trans
-    (submoduleZeta_pi_le isPrincipal_of_cardQuot_ne_zero r μ)
+    (submoduleZeta_pi_le (fun _ ↦
+      IsDedekindDomain.FiniteAdeleRing.isPrincipal_of_cardQuot_ne_zero (R := 𝓞 E) (K := E)) r μ)
 
-omit [DecidableEq κ] in
+omit [DecidableEq κ] [IsCMField E] [HasPrimitiveRoot5040 E] in
 /-- For a lattice `L` of rank `r`, the sum of `[L : M] ^ (-(r + μ))` over the sublattices `M` of
 finite index is at most `ζ(μ) ^ r`, where `ζ(μ) = idealZeta (Ô E) μ` is the sum of
 `[Ô : I] ^ (-μ)` over the ideals `I` of finite index in `Ô`. (Hey's formula would give the sum

@@ -8,7 +8,7 @@ import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.LinearAlgebra.Eigenspace.Zero
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import Lib.LocalGL.Green.HallAlgebra
@@ -219,6 +219,12 @@ lemma conj_moebius : ∀ c : SimClass k, conj (moebius c) = moebius c := by
     simp [μ', ← map_sum, mul_simClassOf, finsum_eq_sum_of_fintype, sum_moebius_simClassOf_endOnSub]
   exact congrFun (isUnit_constOne.mul_right_cancel h_inv)
 
+/-- Pointwise multiplication by the real-valued Möbius function can be moved from the first
+argument of the rank inner product to the second. -/
+lemma rankInner_mulMoebius_left (m : ℕ) (F H : Hall k) :
+    rankInner m F.mulMoebius H = rankInner m F H.mulMoebius := by
+  simp [rankInner, mul_right_comm, mul_assoc]
+
 /-! ### The cuspidal function attached to `η` -/
 
 /-- The induction product of `New.Hall.greenCuspidal k η` with the constant function
@@ -415,21 +421,11 @@ over 0 ≤ i < n, as an identity in any field. -/
 lemma card_GL_eq_prod {n R : Type*} [Fintype n] [DecidableEq n] [Field R] :
     Nat.card (GL n k) =
       ∏ i ∈ range (Fintype.card n), (Nat.card k ^ i * (Nat.card k ^ (i + 1) - 1) : R) := by
-  -- Mathlib gives `∏ i, (q ^ n - q ^ i)`; regroup the factors by induction on `d`.
-  suffices h_prod : ∀ d : ℕ,
-      ∏ i : Fin d, ((Fintype.card k : R) ^ d - (Fintype.card k : R) ^ (i : ℕ)) =
-      (∏ i ∈ range d, (Fintype.card k : R) ^ i) *
-        ∏ i ∈ range d, ((Fintype.card k : R) ^ (i + 1) - 1) by
-    have h_card : Nat.card (GL n k) = Nat.card (GL (Fin (card n)) k) :=
-      Nat.card_congr (Units.mapEquiv (reindexRingEquiv k (equivFin n)).toMulEquiv).toEquiv
-    rw [h_card, card_GL_field]
-    simpa [Nat.pow_le_pow_right card_pos, prod_mul_distrib] using h_prod (card n)
-  intro d
-  induction d with
-  | zero => rw [Fin.prod_univ_zero, prod_range_zero, prod_range_zero, one_mul]
-  | succ m ih =>
-    simp_all [Fin.prod_univ_succ, prod_range_succ, pow_succ, ← sub_mul, prod_mul_distrib]
-    ring
+  have h_card : Nat.card (GL n k) = Nat.card (GL (Fin (card n)) k) :=
+    Nat.card_congr (Units.mapEquiv (reindexRingEquiv k (equivFin n)).toMulEquiv).toEquiv
+  rw [h_card, TauCeti.natCard_GL_fin k]
+  push_cast [Nat.cast_sub (Nat.one_le_pow _ _ (Nat.card_pos (α := k)))]
+  rw [prod_mul_distrib, prod_pow_eq_pow_sum, sum_range_id, Nat.choose_two_right]
 
 open Classical in
 /-- Let `g` be an endomorphism of a finite space `V` and `U ≠ V` a `g`-stable subspace. The sum of
@@ -702,8 +698,8 @@ lemma rankInner_greenCuspidal_mulMoebius {L : Type*} [Field L] [Finite L] [Algeb
   refine star_injective ?_
   simp only [rankInner_eq_classInner_simClassOf, classInner, finMean]
   rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
-  simp [induced, cls_conj, unit_eq, sum_eq_add_sum_subtype_ne _ (0 : L), mul_left_comm, Ne.symm,
-    mul_div, ← unitsEquivNeZero.sum_comp, Fintype.card_subtype, ← sum_boole, ← sum_comm_cycle,
+  simp [induced, cls_conj, unit_eq, New.sum_eq_add_sum_units (K := L), mul_left_comm, Ne.symm,
+    mul_div, Fintype.card_subtype, ← sum_boole, ← sum_comm_cycle,
     ← sum_div, mul_sum, field, card_congr (generalLinearEquiv k L).toEquiv, mul_comm _ (η _)]
 
 /-- The characteristic of a finite field is prime. -/

@@ -207,6 +207,16 @@ lemma witt (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R} (hJ : Jᴴ =
   let ⟨g, _, hg⟩ := witt_of_quasiReflection_mem hz hJ hJ' hX hY h_gram ⊤ (by simp)
   ⟨g, hg⟩
 
+/-- Witt's theorem for vectors: nonzero vectors with the same self-pairing are in the same
+unitary orbit. -/
+lemma witt_vec (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R}
+    (hJ : Jᴴ = J) (hJ' : IsUnit J) {x y : n → R} (hx : x ≠ 0) (hy : y ≠ 0)
+    (h_pair : star x ⬝ᵥ J *ᵥ x = star y ⬝ᵥ J *ᵥ y) :
+    ∃ g : U J, (g : Matrix n n R) *ᵥ x = y := by
+  obtain ⟨g, hg⟩ := witt hz hJ hJ' (.of_ne_zero hx) (.of_ne_zero hy)
+    (by rw [gram_replicateCol, gram_replicateCol, h_pair])
+  exact ⟨g, by rwa [← replicateCol_mulVec, replicateCol_inj] at hg⟩
+
 end Witt
 
 end New

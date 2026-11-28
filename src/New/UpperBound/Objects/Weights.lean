@@ -118,10 +118,14 @@ namespace Data
 
 variable {P : Parameters} (D : Data P)
 
+/-- The rank `D.n 0` is `D.k`. -/
 lemma n_zero : D.n 0 = D.k := by simp [n]
 
+/-- Consecutive ranks differ by `t + 1`:
+`D.n (j + 1) = D.n j + (D.t + 1)`. -/
 lemma n_succ (j : ℕ) : D.n (j + 1) = D.n j + (D.t + 1) := by grind [n]
 
+/-- Every rank `D.n j` is at least `D.k`. -/
 lemma k_le_n (j : ℕ) : D.k ≤ D.n j := by simp [n]
 
 lemma n_pos (j : ℕ) : 0 < D.n j := D.k_pos.trans_le (D.k_le_n j)
@@ -558,7 +562,7 @@ lemma sum_paramX (j : ℕ) (τ : D.Φ) :
       2 * D.firstRowExcess τ - 2 * (D.t + 1) * ∑ i ∈ range j, (D.liftWeight (i + 1) τ : ℤ) := by
   induction j with
   | zero =>
-    simp [n_zero, paramX, sum_congr rfl fun p hp ↦ if_pos (mem_range.1 hp),
+    simp [n_zero, paramX, sum_congr rfl fun p hp ↦ ite_eq_left (mem_range.1 hp),
       sum_add_distrib, sum_twiceBlockEntry, D.k_pos]
   | succ j ih =>
     rw [n_succ, sum_range_add, ih, sum_congr rfl fun b hb ↦ D.paramX_block j τ (mem_range.1 hb),

@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosure
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
 public import Lib.GaloisRep.Main.SelmerModules
 public import Lib.Weil.Construction.WeilData
@@ -184,6 +185,27 @@ private lemma locIdele_mem_idelesUnitOff_of_mem_or_v_eq_one {T : Set (FinPlace E
     rw [locIdele_apply_of_ne (ne_of_mem_of_not_mem hu_T hw).symm x, map_one]
   · exact locIdele_mem_idelesUnitOff hx_unit
 
+/-- Let `S ⊆ T`, let each `w q` be a place outside `T` of prime norm, and let `u` be a place of `S`,
+or a place of non-prime norm at which `x` is a local unit. Then the idele `New.locIdele u x`, whose
+only component different from `1` is `x` at `u`, is a unit outside `T` and a `p`-th power at every
+place `w q`. -/
+private lemma locIdele_mem_inf_iInf_pow {p : ℕ} {ι : Type} {S T : Set (FinPlace E)} (hST : S ⊆ T)
+    (w : ι → FinPlace E) (hwT : ∀ q, w q ∉ T) (hw_prime : ∀ q, (w q).q.Prime)
+    (u : FinPlace E) (x : (LocField u)ˣ)
+    (hu : u ∈ S ∨ ¬ u.q.Prime ∧ v x.val = 1) :
+    locIdele u x ∈ idelesUnitOff T ⊓ ⨅ q, (powMonoidHom p).range.comap (ideleAt (w q)) := by
+  -- `u` is none of the `w q`, which lie outside `T` and have prime norm
+  have h_ne (q : ι) : w q ≠ u := by
+    rintro rfl
+    rcases hu with hu_S | ⟨hu_not_prime, -⟩
+    · exact hwT q (hST hu_S)
+    · exact hu_not_prime (hw_prime q)
+  refine ⟨locIdele_mem_idelesUnitOff_of_mem_or_v_eq_one (hu.imp (fun hu_S ↦ hST hu_S) And.right),
+    mem_iInf.mpr fun q ↦ ?_⟩
+  change ideleAt (w q) (locIdele u x) ∈ (powMonoidHom p).range
+  rw [ideleAt_locIdele_of_ne (h_ne q) x]
+  exact one_mem _
+
 /-- Grunwald's theorem in prime exponent. Let `E` be totally complex, `p` prime, `S` a finite set of
 finite places, and `ψ` a character of the finite ideles with values in `ℚ/ℤ` (written
 multiplicatively), with open kernel and killed by `p`; it need not be trivial on `Eˣ`. Then some
@@ -270,18 +292,7 @@ lemma grunwald [IsTotallyComplex E] {p : ℕ} {S : Set (FinPlace E)} (hp : p.Pri
     exists_nsmul_eq_zero_abelianLift_artinMap_eq_of_apply_principalIdele_eq_one ψ hψ_open hψ_pow
       h_sup hU_open h_pow_mem h_principal
   refine ⟨χ, hχ_pow, fun u x hu ↦ hχ_eq (locIdele u x) ?_⟩
-  -- `locIdele u x ∈ U`: it is a unit outside `T`, and `u` is none of the `w q`, which lie outside
-  -- `T` and have prime norm.
-  have h_ne (q : Q) : w q ≠ u := by
-    rintro rfl
-    rcases hu with hu_S | ⟨hu_not_prime, -⟩
-    · exact hwT q (hST hu_S)
-    · exact hu_not_prime (hw_prime q)
-  refine ⟨locIdele_mem_idelesUnitOff_of_mem_or_v_eq_one (hu.imp (fun hu_S ↦ hST hu_S) And.right),
-    mem_iInf.mpr fun q ↦ ?_⟩
-  change ideleAt (w q) (locIdele u x) ∈ (powMonoidHom p).range
-  rw [ideleAt_locIdele_of_ne (h_ne q) x]
-  exact one_mem _
+  exact locIdele_mem_inf_iInf_pow hST w hwT hw_prime u x hu
 
 variable [IsCMField E] (χ : QZChar Gal(Ω/E))
 
@@ -419,29 +430,15 @@ private lemma range_intTrace_stepField_eq_top {p : ℕ} (h_rank : Module.finrank
     ext (by simp [algebraMap_intTrace (L := stepField χ), trace_apply, map_one, h_rank])
   have hp_mem : (p : 𝓞 E) ∈ u.asIdeal := hu ⟨1, h_trace_one⟩
   obtain ⟨P, rfl⟩ := FinPlace.comap_surjective (algebraMap E (stepField χ)) u
-  refine not_dvd_differentIdeal_stepField χ (fun h_place ↦ h_unram h_place hp_mem)
-    (dvd_iff_le.mpr ?_)
-  -- `P` contains the different if the traces of `P⁻¹` are integers
-  rw [differentialIdeal_le_iff (K := E) (L := stepField χ) P.ne_bot]
-  rintro _ ⟨x, hx, rfl⟩
-  -- `tr x` is integral: as `u / u = 1`, it suffices that `tr x * u ⊆ u`
-  let u : FractionalIdeal (nonZeroDivisors (𝓞 E)) E := (P.below E).asIdeal
-  have hu_ne : u ≠ 0 := coeIdeal_ne_zero.mpr (P.below E).ne_bot
-  suffices h_div : trace E (stepField χ) x ∈ u / u by
-    rw [div_self hu_ne] at h_div
-    exact coeToSubmodule_one.le h_div
-  -- for `a ∈ u ⊆ P`, `x * a` is an integer `z`, and `tr z = tr x * a` lies in `u`
-  refine (mem_div_iff_of_ne_zero hu_ne).mpr ?_
-  rintro _ ⟨a, ha, rfl⟩
-  obtain ⟨z, -, hz : algebraMap (𝓞 (stepField χ)) (stepField χ) z =
-      x * algebraMap (𝓞 (stepField χ)) (stepField χ) (algebraMap (𝓞 E) (𝓞 (stepField χ)) a)⟩ :=
-    (mem_inv_iff (coeIdeal_ne_zero.mpr P.ne_bot)).mp hx _ ⟨_, ha, rfl⟩
-  refine ⟨_, hu ⟨z, rfl⟩, ?_⟩
-  -- `z = x * a`, so `tr z = tr x * a`
-  change algebraMap (𝓞 E) E (intTrace (𝓞 E) (𝓞 (stepField χ)) z) =
-    trace E (stepField χ) x * algebraMap (𝓞 E) E a
-  rw [algebraMap_intTrace (L := stepField χ), hz]
-  simp [algebraMap_eq_smul_one]
+  -- Since all traces lie in the prime downstairs, its extension divides the different.
+  let extendedIdeal := (P.below E).asIdeal.map (algebraMap (𝓞 E) (𝓞 (stepField χ)))
+  have h_map_dvd : extendedIdeal ∣ differentIdeal (𝓞 E) (𝓞 (stepField χ)) :=
+    (TauCeti.dvd_differentIdeal_iff_forall_intTrace_mem _ (P.below E).ne_bot
+      extendedIdeal 1 (mul_one _)).2 fun x _ ↦ hu ⟨x, rfl⟩
+  have h_prime_dvd : P.asIdeal ∣ extendedIdeal :=
+    (liesOver_iff_dvd_map P.isPrime.ne_top).1 inferInstance
+  exact not_dvd_differentIdeal_stepField χ (fun h_place ↦ h_unram h_place hp_mem)
+    (h_prime_dvd.trans h_map_dvd)
 
 /-- Let `E` be a CM field containing a primitive 5040th root of unity (`New.HasPrimitiveRoot5040`),
 and let `p` be prime. Write `New.QZChar.symmetrize χ` for the character `g ↦ χ g + χ gᶜ`, where `gᶜ`
@@ -600,18 +597,12 @@ lemma New.multiplicity_star_differentIdeal {L : Type} [Field L] [CMType L] (u : 
   -- when the different times `y` is, that is (`forall_ψf_mul_eq_one_iff`), when `ψf` is trivial on
   -- `Ô L * y`. As `ψf` is invariant under conjugation, `g * star g⁻¹` is integral, which bounds
   -- the multiplicity at `star u` by the one at `u`; the other bound is this one at `star u`.
-  obtain ⟨g, hg_val, hg_dual⟩ : ∃ g : (𝔸f L)ˣ,
-      (∀ u' : FinPlace L,
-        v (g.val u') = exp (-(multiplicity u'.asIdeal (differentIdeal ℤ (𝓞 L)) : ℤ))) ∧
-      ∀ y : 𝔸f L, (∀ c ∈ differentIdeal ℤ (𝓞 L), c • y ∈ Ô L) ↔ g.val * y ∈ Ô L := by
-    obtain ⟨-, -, -, g, -, hg_val, hg_dual⟩ :=
-      exists_reduction_and_idele_generator (E := L) (differentIdeal_ne_bot (A := ℤ))
-    exact ⟨g, hg_val, hg_dual⟩
+  obtain ⟨g, hg_val, hg_dual⟩ := exists_idele_generator_traceDual L
   have hg_star : g.val * star g⁻¹.val ∈ Ô L := by
     -- `ψf (a * g⁻¹) = 1` for integral `a`, as `g * g⁻¹ = 1` is integral
     have h_inv_dual : ∀ a ∈ Ô L, ψf L (a * g⁻¹.val) = 1 :=
-      forall_ψf_mul_eq_one_iff.mpr ((hg_dual g⁻¹.val).mpr (by simp))
-    refine (hg_dual _).mp (forall_ψf_mul_eq_one_iff.mp fun a ha ↦ ?_)
+      (hg_dual g⁻¹.val).mpr (by simp)
+    refine (hg_dual _).mp fun a ha ↦ ?_
     -- conjugation: `ψf (a * star g⁻¹) = ψf (g⁻¹ * star a)`, and `star a` is integral
     rw [← ψf_star, star_mul', star_star]
     exact h_inv_dual (star a) (star_mem_Ô ha)

@@ -409,7 +409,7 @@ lemma exists_length_cocycles_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
   calc length O (D.cocycles ∅) + d • length O (n → QuotSpan a)
       = length O (D.cocycles ∅ × (Fin d → n → QuotSpan a)) := by simp [length_prod]
     _ ≤ length O ((D.relations R × (n → QuotSpan a)) × ∀ v : D.localPrimes, D.localCocycles v) :=
-        length_le_of_card_le ℓ h_prod
+        length_le_of_card_le h_prod
     _ = length O (D.relations R) + length O (n → QuotSpan a) +
           ∑ v ∈ D.localPrimes, length O (D.localCocycles v) := by
         rw [length_prod, length_prod, length_pi_of_fintype O (ι := D.localPrimes),

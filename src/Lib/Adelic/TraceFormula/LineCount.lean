@@ -84,9 +84,9 @@ the line of `e_i`, exactly when `h e_i` lies on the line of `g e_i`. -/
 lemma inv_mul_mem_parabolic_ne :
     g⁻¹ * h ∈ parabolic (· ≠ i) ↔
       ∃ c : F, (h : Matrix n n F).col i = c • (g : Matrix n n F).col i := by
-  have h_col (j : n) : (g⁻¹ * h) j i = ((g⁻¹ : GL n F) *ᵥ (h : Matrix n n F).col i) j := by
-    simp [Matrix.mul_apply, mulVec, dotProduct]
-  simp only [mem_parabolic_ne, h_col, ← exists_eq_smul_single_iff]
+  rw [mem_parabolic_ne, ← exists_eq_smul_single_iff]
+  change (∃ c : F, ((g⁻¹ * h : GL n F) : Matrix n n F).col i = c • Pi.single i 1) ↔ _
+  rw [Units.val_mul, col_mul_eq_mulVec_col]
   refine exists_congr fun c ↦ ?_
   rw [← mulVec_single_one (g : Matrix n n F), ← mulVec_smul]
   exact ⟨fun h_eq ↦ by simp [← h_eq, mulVec_mulVec],
@@ -111,10 +111,6 @@ lemma diag_ne_zero_of_row (hg : ∀ j ≠ i, g i j = 0) : g i i ≠ 0 :=
 /-- Replacing the `j`-th column of the identity matrix by `z` gives determinant `z j`. -/
 lemma det_updateCol_one (j : n) (z : n → F) : (updateCol 1 j z).det = z j := by
   rw [← cramer_apply, cramer_one, one_apply_eq_self]
-
-/-- Replacing the `j`-th row of the identity matrix by `z` gives determinant `z j`. -/
-lemma det_updateRow_one (j : n) (z : n → F) : (updateRow 1 j z).det = z j := by
-  rw [← det_transpose, ← updateCol_transpose, transpose_one, det_updateCol_one]
 
 /-- Every non-zero vector is the `i`-th column of an invertible matrix. -/
 lemma exists_col_eq (i : n) {z : n → F} (hz : z ≠ 0) :
@@ -224,28 +220,26 @@ structure KeepsLine (i : n) (M : Matrix n n F) : Prop where
   /-- The block on the other indices is invertible. -/
   block_det_ne_zero : (M.toSquareBlockProp (· ≠ i)).det ≠ 0
 
-/-- If `KeepsLine i N`, so that the column `i` of `N` vanishes off the diagonal and its block on
-the other indices is invertible, then the diagonal entry at `i` of `M * N` is the product of those
-of `M` and `N`. -/
-lemma KeepsLine.mul_apply_self (hN : KeepsLine i N) : (M * N) i i = M i i * N i i := by
+/-- When `N` preserves the line of `e_i`, the `i`-th column of `M * N` is the `i`-th
+column of `M` multiplied by `N i i`. -/
+lemma KeepsLine.mul_apply_col (hN : KeepsLine i N) (j : n) :
+    (M * N) j i = M j i * N i i := by
   rw [Matrix.mul_apply]
-  exact Fintype.sum_eq_single i fun j hj ↦ mul_eq_zero_of_right _ (hN.col_eq_zero j hj)
+  exact Fintype.sum_eq_single i fun l hl ↦ mul_eq_zero_of_right _ (hN.col_eq_zero l hl)
 
 /-- If `M` and `N` satisfy `KeepsLine i` (their column `i` vanishes off the diagonal and their
 block on the other indices is invertible), then so does `M * N`. -/
 lemma KeepsLine.mul (hM : KeepsLine i M) (hN : KeepsLine i N) : KeepsLine i (M * N) where
-  col_eq_zero j hj := by
-    rw [Matrix.mul_apply,
-      Fintype.sum_eq_single i fun l hl ↦ mul_eq_zero_of_right _ (hN.col_eq_zero l hl),
-      hM.col_eq_zero j hj, zero_mul]
+  col_eq_zero j hj := by rw [hN.mul_apply_col, hM.col_eq_zero j hj, zero_mul]
   block_det_ne_zero := by
+    have h_cross : M.toBlock (· ≠ i) (· = i) = 0 := by
+      ext a b
+      change M a b = 0
+      simpa only [b.property] using hM.col_eq_zero a a.property
     have h_block : (M * N).toSquareBlockProp (· ≠ i) =
         M.toSquareBlockProp (· ≠ i) * N.toSquareBlockProp (· ≠ i) := by
-      ext a b
-      have h_corner : M a i * N i b = 0 := mul_eq_zero_of_left (hM.col_eq_zero a a.property) _
-      simp only [toSquareBlockProp_def, Matrix.mul_apply, of_apply]
-      rw [← sum_subtype (univ.erase i) (by simp) fun l : n ↦ M a l * N l b,
-        sum_erase univ (f := fun l : n ↦ M a l * N l b) h_corner]
+      simpa only [toSquareBlockProp, h_cross, Matrix.zero_mul, zero_add] using
+        toBlock_mul_eq_add (· ≠ i) (· = i) (· ≠ i) M N
     rw [h_block, det_mul]
     exact mul_ne_zero hM.block_det_ne_zero hN.block_det_ne_zero
 
