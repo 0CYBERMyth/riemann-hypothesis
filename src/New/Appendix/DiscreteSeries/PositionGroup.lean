@@ -81,7 +81,7 @@ lemma LowersFlag.inv {g : (Matrix n n ℂ)ˣ} {σ : ℂ}
     blockTriangular_one.add fun a b hba ↦ hN_tri a b.castSucc (le_of_lt hba)
   have hT_diag (a : Fin d) : T a a = 1 := by simp [hT, initCols, hN_tri]
   have hT_unit : IsUnit T.det := by simp [det_of_isUpperTriangular hT_tri, hT_diag]
-  have : Invertible T := T.invertibleOfIsUnitDet hT_unit
+  let : Invertible T := T.invertibleOfIsUnitDet hT_unit
   have hg_inv : (↑g⁻¹ : Matrix n n ℂ) * initCols v = initCols v * T⁻¹ :=
     calc _ = (↑g⁻¹ : Matrix n n ℂ) * ((g : Matrix n n ℂ) * initCols v) * T⁻¹ := by
           rw [mul_initCols_eq hN, ← Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hT_unit]
@@ -550,6 +550,13 @@ lemma conj_inl_sub_one_mul (w : USign (Sum.elim ε (1 : Unit → ℤˣ))) (g : U
       (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) * fromBlocks ((g : Matrix n n ℂ) - 1) 0 0 0 :=
   (Units.eq_mul_inv_iff_mul_eq _).1 (conj_inl_sub_one w g)
 
+omit [DecidableEq n] in
+private lemma mul_frame_blocks_iff
+    {Y W : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ} {D : Matrix n n ℂ}
+    {A : Matrix (n ⊕ Unit) n ℂ} {b : Matrix (n ⊕ Unit) Unit ℂ} (hw : W = fromCols A b) :
+    Y * W = W * fromBlocks D 0 0 0 ↔ Y * A = A * D ∧ Y * b = 0 := by
+  simp [hw, mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff]
+
 /-- Let `w = (i₀, v₁)` lie in `U(ε ⊕ 1)`, where `v₁` is the only column of `v`. For `g` in `U(ε)`
 the element `w (g ⊕ 1) w⁻¹` fixes `v₁`: its difference with `1` lowers the flag of `v`, with sum of
 coefficients `0`. -/
@@ -560,18 +567,11 @@ lemma lowersFlag_conj_inl_sub_one {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ : 
     LowersFlag 0 v
       (((w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1)
       0 := by
-  set Y : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ :=
-    ((w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1
-  -- Read the last column of `Y w = w ((g - 1) ⊕ 0)`.
-  have h_vec : Y * replicateCol Unit (v.col 0) = 0 := by
-    have h_eq := conj_inl_sub_one_mul w g
-    rw [hw, mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff] at h_eq
-    simpa [Y] using h_eq.right
   refine ⟨0, fun a ↦ a.elim0, ?_, Finset.sum_of_isEmpty _⟩
   rw [Matrix.mul_zero]
   ext i b
   obtain rfl : b = 0 := Fin.fin_one_eq_zero b
-  exact congrFun₂ h_vec i ()
+  exact congrFun₂ ((mul_frame_blocks_iff hw).mp (conj_inl_sub_one_mul w g)).2 i ()
 
 /-- Let `w = (i₀, v₁)` lie in `U(ε ⊕ 1)`, where `v₁` is the only column of `v`. For `g` in `U(ε)`,
 `InducesOn 0 v i₀` holds: `w (g ⊕ 1) w⁻¹ - 1` acts on the image of `i₀` as `g - 1`. So
@@ -583,14 +583,7 @@ lemma inducesOn_conj_inl_sub_one {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ : M
     InducesOn 0 v i₀
       (((w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1)
       ((g : Matrix n n ℂ) - 1) := by
-  set Y : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ :=
-    ((w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1
-  -- Read the first block of columns of `Y w = w ((g - 1) ⊕ 0)`.
-  have h_image : Y * i₀ = i₀ * ((g : Matrix n n ℂ) - 1) := by
-    have h_eq := conj_inl_sub_one_mul w g
-    rw [hw, mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff] at h_eq
-    simpa [Y] using h_eq.left
-  exact ⟨0, by rw [Matrix.mul_zero, add_zero, h_image]⟩
+  exact ⟨0, by simpa using ((mul_frame_blocks_iff hw).mp (conj_inl_sub_one_mul w g)).1⟩
 
 /-- Let `(v, i₀)` be a position of `U(ε)` in `U(ε ⊕ 1)` with `d = 0`: `v` has a single column `v₁`,
 of norm `±1` for the form `ε ⊕ 1`, and `i₀` is an isometry of `(ℂ^n, ε)` into its orthogonal
@@ -612,17 +605,15 @@ lemma IsPosition.exists_conj_inl_eq {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ 
     rw [Subsingleton.elim N 0, Matrix.mul_zero] at hN
     ext i b
     exact congrFun₂ hN i 0
-  have h_cols : Y * (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) =
-      (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) * fromBlocks ((y : Matrix n n ℂ) - 1) 0 0 0 := by
-    simp [hw, mul_fromCols, fromCols_mul_fromBlocks, h_image, h_vec]
   refine ⟨y, Subtype.ext (Units.ext (sub_left_injective (b := 1) ?_))⟩
-  exact (Units.mul_left_inj _).1 ((conj_inl_sub_one_mul w y).trans h_cols.symm)
+  exact (Units.mul_left_inj _).1
+    ((conj_inl_sub_one_mul w y).trans ((mul_frame_blocks_iff hw).mpr ⟨h_image, h_vec⟩).symm)
 
 omit [Fintype X] [DecidableEq n] in
-/-- If `l` is steep (so its weight is `0` on `X` and in `[-3 B, -B]` elsewhere) and has a large gap,
+/-- If `l` has gap `h` and is steep (its weight is `0` on `X` and in `[-3 B, -B]` elsewhere),
 the weight of the lowest `K`-type of `-l` lies in `[0, 3 B]`. -/
 lemma IsSteep.lowestKType_neg_mem {B : ℝ} {l : HCParam ε} {M h : ℕ} {e : X ⊕ Fin M ≃ n}
-    (h_steep : IsSteep l B e) (hl_gap : l.HasLargeGap h) (hB : 0 ≤ B) (i : n) :
+    (h_steep : IsSteep l B e) (hl_gap : l.HasGap h) (hB : 0 ≤ B) (i : n) :
     ((-l).lowestKType i : ℝ) ∈ Set.Icc 0 (3 * B) := by
   obtain ⟨x | a, rfl⟩ := e.surjective i
   · simpa [h_steep.weight_eq_zero] using hB
@@ -646,7 +637,7 @@ lemma sq_norm_fromCols_le {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ : Matrix (
 /-- Let the integer vectors `l = 2 λ` for `U(ε)` and `-l'` for `U(ε ⊕ 1)` be steep with `B ≥ 1`: on
 `X` the signs are `+1` and the weight of the lowest `K`-type is `0`; on the other `M`, resp.
 `M + 1`, coordinates the signs are `+, -, +, …` and the weight decreases strictly in `[-3 B, -B]`.
-Let `M` be even and let `λ` be a Harish-Chandra parameter with gap `500 (card n)³ + h` between
+Let `M` be even and let `λ` be a Harish-Chandra parameter with gap at least `h` between
 entries of opposite signs. Then `-l'`, `-l` have a stationary position with one vector `v`: an
 isometry `i₀` of `(ℂ^n, ε)` into the orthogonal complement of `v`, the identity on `ℂ^X`, with
 `i₀† μ' i₀ = μ` for the weights `μ'`, `μ` of `-l'`, `-l` as diagonal matrices. The form of signs
@@ -655,7 +646,7 @@ isometry `i₀` of `(ℂ^n, ε)` into the orthogonal complement of `v`, the iden
 lemma IsSteep.exists_isStationary_conjTranspose_mul_mul_eq_one {B : ℝ} {l : HCParam ε}
     {l' : HCParam (Sum.elim ε (1 : Unit → ℤˣ))} {M h : ℕ} {e : X ⊕ Fin M ≃ n}
     {e' : X ⊕ Fin (M + 1) ≃ n ⊕ Unit} (hM : Even M) (h_steep : IsSteep l B e)
-    (h_steep' : IsSteep (-l') B e') (hB : 1 ≤ B) (hl_gap : l.HasLargeGap h) :
+    (h_steep' : IsSteep (-l') B e') (hB : 1 ≤ B) (hl_gap : l.HasGap h) :
     ∃ (v : Matrix (n ⊕ Unit) (Fin 1) ℂ) (i₀ : Matrix (n ⊕ Unit) n ℂ),
       IsStationary (-l') (-l) e' e 0 v i₀ ∧
       (vᴴ * signMatrix (Sum.elim ε (1 : Unit → ℤˣ)) * v) 0 0 = 1 ∧
