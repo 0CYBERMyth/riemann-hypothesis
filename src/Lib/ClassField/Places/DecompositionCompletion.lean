@@ -7,6 +7,7 @@ import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Analysis.Normed.Field.Approximation
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Lib.PadicHodge.PeriodRings.AxTheorem
@@ -102,9 +103,7 @@ lemma Selmer.residueCard_padic : residueCard ℚ_[p] (intQpBar p) = p := by
 ring of `ℚ̄_p` to itself, and this ring meets `ℚ_p` in `ℤ_p`, a discrete valuation ring with
 finite residue field. -/
 instance isLocalGalois_padic : IsLocalGalois (Gp p) ℚ_[p] (intQpBar p) where
-  mem_decompGroup g := by
-    -- The Galois group acts by isometries, so it maps the valuation ring to itself.
-    exact mem_decompGroup_iff.mpr fun x ↦ by simp [← nndist_zero_right, ← nndist_smul g x]
+  mem_decompGroup := mem_decompGroup_intQpBar
   isDiscreteValuationRing :=
     IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing valRingBelowEquivPadicInt.symm
   finite_residue := finite_of_card_ne_zero (residueCard_padic.trans_ne NeZero.out)
@@ -117,28 +116,18 @@ lemma padic_mem_topologicalClosure {F : Type*} [NormedField F] [PadicField F p] 
 
 /-- A ring homomorphism `ι` from the algebraic closure `Ω` of `ℚ` to `ℚ̄_p` has dense image. -/
 lemma denseRange_emb_padicAlgCl : DenseRange ι := by
-  -- The closure `L` of the image of `ι` in the completion `ℂ_p` is a complete field in which the
-  -- algebraically closed field `Ω` is dense, so it is algebraically closed. It contains `ℚ_p`,
-  -- hence every element that is algebraic over `ℚ_p`.
-  let L : IntermediateField ℚ_[p] ℂ_[p] :=
-    Subfield.toIntermediateField _ (padic_mem_topologicalClosure (coeRingHom.comp ι).fieldRange)
-  let ιL : Ω →+* L := (coeRingHom.comp ι).codRestrict L fun x ↦ subset_closure ⟨x, rfl⟩
-  have h_dense : DenseRange ιL := by
-    rw [DenseRange, dense_iff, ← range_comp]
-    exact le_rfl
-  have h_closed : IsAlgClosed L := by
-    have hL_complete : CompleteSpace L := isClosed_closure.completeSpace_coe
-    let alg : Algebra Ω L := ιL.toAlgebra
-    exact IsAlgClosed.of_denseRange (K := Ω) h_dense
-  -- Density in `ℚ̄_p` may be tested in the completion.
-  refine isDenseInducing_coe.dense_iff.mpr fun x ↦ ?_
-  -- `x` is algebraic over `ℚ_p` and its minimal polynomial splits in `L`, so `x` lies in `L`.
-  have h_mem : algebraMap (PadicAlgCl p) ℂ_[p] x ∈ L :=
-    (IsGalois.integral ℚ_[p] x).algebraMap.mem_intermediateField_of_minpoly_splits
-      (IsAlgClosed.splits _)
-  -- `L` is by definition the closure of the image of `ι` in `ℂ_p`.
-  rw [← range_comp]
-  exact h_mem
+  let L := ι.toRatAlgHom.fieldRange
+  have : IsAlgClosed L := IsAlgClosed.of_ringEquiv Ω L ι.toRatAlgHom.equivFieldRange.toRingEquiv
+  -- The image of `ι` contains each element algebraic over `ℚ`, since its minimal polynomial
+  -- splits over the algebraically closed field `L`.
+  have h_range : {y : PadicAlgCl p | IsAlgebraic ℚ y} ⊆ range ι := by
+    intro y hy
+    change y ∈ L
+    exact hy.isIntegral.mem_intermediateField_of_minpoly_splits (IsAlgClosed.splits _)
+  -- Because `ℚ` is dense in `ℚ_p`, the elements algebraic over `ℚ` are dense in `ℚ̄_p`.
+  intro x
+  have h_alg : IsAlgebraic ℚ_[p] x := Algebra.IsAlgebraic.isAlgebraic x
+  exact closure_mono h_range (h_alg.mem_closure_setOf_isAlgebraic (Padic.denseRange_ratCast p))
 
 /-! ### Open subgroups of the Galois group of `ℚ_p` -/
 
@@ -681,9 +670,7 @@ lemma ordRat_fixedFieldOf_decompGroup (h : IsPlaceOver A v) :
 and acts as x ↦ x ^ v.q modulo the maximal ideal of A (`IsFrob`). -/
 lemma exists_isFrob (h : IsPlaceOver A v) : ∃ φ : Γ, IsFrob A v.q φ := by
   -- A Frobenius of the decomposition field, for its residue order `v.q`, is one in `Γ`.
-  obtain ⟨φ, hφ⟩ :
-      ∃ φ : decompGroup Γ A, IsFrob A (residueCard (fixedFieldOf (decompGroup Γ A)) A) φ :=
-    (h.isLocalGalois_decompGroup Γ).frobenius_spec.left
+  obtain ⟨φ, hφ⟩ := (h.isLocalGalois_decompGroup Γ).exists_isFrob
   rw [h.residueCard_fixedFieldOf_decompGroup Γ] at hφ
   exact ⟨φ, hφ⟩
 
@@ -870,10 +857,7 @@ lemma decompGroup_le (h : IsPlaceOver A v) {φ : Γ} (hφ : IsFrob A v.q φ) {U 
   let φ' : decompGroup Γ A := ⟨φ, hφ.left⟩
   have hφ' : IsFrob A (residueCard (fixedFieldOf (decompGroup Γ A)) A) φ' := by
     rwa [h.residueCard_fixedFieldOf_decompGroup Γ]
-  obtain ⟨-, h_gen, -⟩ := (h.isLocalGalois_decompGroup Γ).frobenius_spec
-  have h_dense : DenseRange fun p : ℕ × inertiaGroup (decompGroup Γ A) A ↦
-      φ' ^ p.fst * (p.snd : decompGroup Γ A) :=
-    h_gen hφ'
+  have h_dense := (h.isLocalGalois_decompGroup Γ).denseRange_frob_pow_mul_inertia hφ'
   have h_closed : IsClosed {g : decompGroup Γ A | (g : Γ) ∈ U} :=
     (U.isClosed_of_isOpen hU).preimage_val
   have h_mem (p : ℕ × inertiaGroup (decompGroup Γ A) A) :
