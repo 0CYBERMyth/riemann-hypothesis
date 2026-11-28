@@ -173,7 +173,8 @@ variable (A)
 lemma card_hom_QZ : Nat.card (A →+ QZ) = Nat.card A :=
   TauCeti.natCard_characterModule A
 
-instance [Finite A] : Finite (A →+ QZ) := finite_of_card_ne_zero (by simp [ne])
+instance [Finite A] : Finite (A →+ QZ) :=
+  inferInstanceAs (Finite (CharacterModule A))
 
 end New
 
