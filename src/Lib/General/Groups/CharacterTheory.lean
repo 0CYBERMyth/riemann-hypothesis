@@ -124,13 +124,16 @@ lemma finMean_sum (s : Finset ι) (f : ι → α → ℂ) :
     finMean (fun x : α ↦ ∑ i ∈ s, f i x) = ∑ i ∈ s, finMean (f i) := by
   simp [finMean_eq, s.sum_comm, sum_div]
 
+/-- The average of a constant function over a nonempty finite type is that constant. -/
 @[simp]
 lemma finMean_const [Nonempty α] (c : ℂ) : finMean (fun _ : α ↦ c) = c := by
   simp [finMean_eq]
 
+/-- Complex conjugation commutes with `finMean`. -/
 lemma finMean_conj : finMean (fun x : α ↦ conj (f x)) = conj (finMean f) := by
   simp [finMean_eq]
 
+/-- A bijection `e : β ≃ α` preserving values identifies `finMean f` with `finMean g`. -/
 lemma finMean_equiv (e : β ≃ α) (hfg : ∀ x : β, f (e x) = g x) : finMean f = finMean g := by
   simp [finMean_eq, ← hfg, card_congr e, Equiv.sum_comp]
 
