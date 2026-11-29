@@ -664,6 +664,22 @@ lemma norm_unitary_conjTranspose_mulVec_le {ι : Type} [Fintype ι] [DecidableEq
         grw [norm_mul, norm_star, entry_norm_bound_of_unitary Q.property, hu k]
     _ = card ι * R := by simp
 
+/-- For `0 < r`, the density `sphereDensity (s + 1) r / 2` times `(36 / r) ^ s` is at most
+`4 * 3 ^ 144`: it is `π (36 π) ^ s / s!`, and `π ≤ 4` and `x ^ s / s! ≤ exp x`. -/
+private lemma ofReal_sphereDensity_mul_inv_pow_le {r : ℝ} (hr : 0 < r) :
+    ENNReal.ofReal (sphereDensity (s + 1) r / 2) * (ENNReal.ofReal (r / 36))⁻¹ ^ s ≤
+      ENNReal.ofReal (4 * 3 ^ 144) := by
+  rw [← ofReal_inv_of_pos (by positivity), ← ofReal_pow (by positivity),
+    ← ofReal_mul (by positivity)]
+  apply ofReal_le_ofReal
+  calc sphereDensity (s + 1) r / 2 * (r / 36)⁻¹ ^ s = π * ((π * 36) ^ s / s.factorial) := by
+        simp only [sphereDensity, Nat.add_sub_cancel, inv_div, div_pow, mul_pow, pow_succ]
+        field
+    _ ≤ 4 * ((4 * 36) ^ s / s.factorial) := by gcongr <;> exact pi_le_four
+    _ ≤ 4 * rexp (4 * 36) := by grw [pow_div_factorial_le_exp _ (by norm_num) s]
+    _ = 4 * rexp 1 ^ 144 := by norm_num [exp_one_pow]
+    _ ≤ 4 * 3 ^ 144 := by grw [exp_one_lt_three]
+
 /-- The integral of `(36 / r) ^ s` over `0 < r ≤ R` against the density
 `sphereDensity (s + 1) r / 2 = π ^ (s + 1) r ^ s / s!` is at most `4 * 3 ^ 144 * R`. -/
 lemma setLIntegral_inv_pow_sphereDensity_le (s : ℕ) (R : ℝ) :
@@ -672,17 +688,8 @@ lemma setLIntegral_inv_pow_sphereDensity_le (s : ℕ) (R : ℝ) :
           (fun r : ℝ ↦ ENNReal.ofReal (sphereDensity (s + 1) r / 2)) ≤
       ENNReal.ofReal (4 * 3 ^ 144) * ENNReal.ofReal R := by
   have integrand_le (r : ℝ) (hr : 0 < r) : ENNReal.ofReal (sphereDensity (s + 1) r / 2) *
-      (ENNReal.ofReal (r / 36))⁻¹ ^ s ≤ ENNReal.ofReal (4 * 3 ^ 144) := by
-    rw [← ofReal_inv_of_pos (by positivity), ← ofReal_pow (by positivity),
-      ← ofReal_mul (by positivity)]
-    apply ofReal_le_ofReal
-    calc sphereDensity (s + 1) r / 2 * (r / 36)⁻¹ ^ s = π * ((π * 36) ^ s / s.factorial) := by
-          simp only [sphereDensity, Nat.add_sub_cancel, inv_div, div_pow, mul_pow, pow_succ]
-          field
-      _ ≤ 4 * ((4 * 36) ^ s / s.factorial) := by gcongr <;> exact pi_le_four
-      _ ≤ 4 * rexp (4 * 36) := by grw [pow_div_factorial_le_exp _ (by norm_num) s]
-      _ = 4 * rexp 1 ^ 144 := by norm_num [exp_one_pow]
-      _ ≤ 4 * 3 ^ 144 := by grw [exp_one_lt_three]
+      (ENNReal.ofReal (r / 36))⁻¹ ^ s ≤ ENNReal.ofReal (4 * 3 ^ 144) :=
+    ofReal_sphereDensity_mul_inv_pow_le hr
   rw [restrict_withDensity measurableSet_Iic, restrict_restrict measurableSet_Iic, Iic_inter_Ioi]
   calc _ ≤ ∫⁻ r : ℝ in Ioc 0 R, ENNReal.ofReal (sphereDensity (s + 1) r / 2) *
           (ENNReal.ofReal (r / 36))⁻¹ ^ s :=
