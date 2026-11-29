@@ -226,8 +226,8 @@ def splittingIdempotent (g : GL n F) : Matrix n n F := aeval g.val (splittingPol
 /-- The matrix `splittingIdempotent g = p(g)` is idempotent, by the Cayley-Hamilton theorem. -/
 lemma isIdempotentElem_splittingIdempotent (g : GL n F) :
     IsIdempotentElem (splittingIdempotent g) := by
-  have h_dvd := aeval_dvd g.val (exists_idempotent_mod g.val.charpoly).choose_spec.1
-  rwa [aeval_self_charpoly, zero_dvd_iff, map_sub, map_mul, sub_eq_zero] at h_dvd
+  have h_eval := aeval_eq_of_charpoly_dvd_sub (exists_idempotent_mod g.val.charpoly).choose_spec.1
+  rwa [map_mul] at h_eval
 
 /-- If the characteristic polynomial of `g` is separable and not irreducible, the idempotent
 `splittingIdempotent g` is neither `0` nor `1`. -/

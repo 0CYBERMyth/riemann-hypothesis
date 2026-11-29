@@ -149,6 +149,12 @@ lemma commute_conjTranspose_aeval [StarRing R] (x : Matrix n n R) [IsStarNormal 
   have h_conj : Commute (aeval x w)ᴴ x := h_star.symm.star_left
   exact aeval_semiconj h_conj.eq z
 
+/-- Polynomials congruent modulo the characteristic polynomial of `Y` agree at `Y`. -/
+lemma aeval_eq_of_charpoly_dvd_sub {p q : R[X]} (h : Y.charpoly ∣ p - q) :
+    aeval Y p = aeval Y q := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact aeval_eq_zero_of_dvd_aeval_eq_zero h Y.aeval_self_charpoly
+
 /-- The characteristic polynomial of `Y` divides `χ(q(X))`, where `χ` is the characteristic
 polynomial of `q(Y)`. -/
 lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q := by
