@@ -1074,7 +1074,7 @@ theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) �
       (Complex.continuous_conj.comp (DiscreteSeries.continuous_weightMinors
         (continuous_U_iff_matrix.1 continuous_subtypeVal)
         fun k ↦ GeneralLinearGroup.det_ne_zero k.val.val))
-  refine (integral_eq_of_circle_mean (T := fun θ k ↦ T θ * k)
+  refine (integral_eq_of_probability_mean (ν := volume) (T := fun θ k ↦ T θ * k) (by simp)
     ((hT_cont.comp continuous_fst).mul continuous_snd).measurable
     (fun θ ↦ measurePreserving_mul_left _ (T θ))
     (integrable_of_compactSpace h_int_cont) h_mean).trans ?_
