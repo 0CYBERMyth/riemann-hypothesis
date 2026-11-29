@@ -253,8 +253,8 @@ lemma differentiable_entireTheta (hs : s = 1) (h_projReal : V.projReal f = f) :
         ((norm_exp_le_exp_norm _).trans (Real.exp_le_exp.mpr h_exponent)) (norm_nonneg _))
       (V.norm_apply_le (realVec w) f) (norm_nonneg _)
       (mul_nonneg (Real.exp_nonneg _) (norm_nonneg _))
-  exact (eventually_differentiableAt_integral ((integrable_exp_mul_realVac C).mul_const _)
-    h_meas h_dominated).self_of_nhds
+  exact (analyticAt_integral ((integrable_exp_mul_realVac C).mul_const _)
+    h_meas h_dominated).differentiableAt
 
 end EntireTheta
 
