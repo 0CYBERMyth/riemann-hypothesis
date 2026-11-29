@@ -584,10 +584,8 @@ lemma algebraMap_ResField_surjective : Function.Surjective (algebraMap (𝓞 E) 
 
 /-- The residue field at w has `w.q` elements, the absolute norm of w. -/
 lemma card_ResField : Nat.card (ResField w) = w.q := by
-  have h_ker : w.asIdeal = RingHom.ker (algebraMap (𝓞 E) (ResField w)) := Ideal.ext (by simp)
-  rw [FinPlace.q, Ideal.absNorm_eq_natCard, h_ker]
-  exact (card_congr
-    (RingHom.quotientKerEquivOfSurjective (algebraMap_ResField_surjective w)).toEquiv).symm
+  rw [FinPlace.q, Ideal.absNorm_eq_natCard]
+  exact (Nat.card_congr (w.residueFieldEquivAdicCompletionIntegers (K := E)).toEquiv).symm
 
 /-- The residue field at a finite place is finite. -/
 instance instFiniteResField : Finite (ResField w) :=
