@@ -56,6 +56,8 @@ noncomputable def placePerm {P : Parameters} (s : ℕ) (σ : Gal(ℂ/K P)) :
     Equiv.Perm (NumberField.InfinitePlace (P.E s)) :=
   Equiv.mulLeft (NumberField.InfinitePlace.mk (RingHom.comp σ (Φ 1)) : P.Φ s)
 
+/-- The place `placePerm s σ v` is the product, in the group of infinite places, of the place of
+`σ ∘ Φ 1` with `v`. -/
 lemma placePerm_apply {P : Parameters} {s : ℕ} (σ : Gal(ℂ/P.K)) (v : P.Φ s) :
     placePerm s σ v = (NumberField.InfinitePlace.mk (RingHom.comp σ (Φ 1)) : P.Φ s) * v := rfl
 
@@ -353,6 +355,7 @@ write `ϖ` for it. It is a purely imaginary generator of the different of `E`: s
 def deltaE (P : Parameters) (s : ℕ) : 𝓞 (P.E s) :=
   P.differentGenPhase s * (P.relDifferentGen s * P.sqrtNegDInE s)
 
+/-- By definition, `deltaE` is the product of `differentGenPhase`, `relDifferentGen` and `√-d`. -/
 lemma deltaE_def : P.deltaE s = P.differentGenPhase s * (P.relDifferentGen s * P.sqrtNegDInE s) :=
   rfl
 
@@ -423,6 +426,8 @@ attached to the infinite place `v`. -/
 def galOfPlaceInt (v : P.Φ s) : 𝓞 (P.E s) →+* 𝓞 (P.E s) :=
   MulSemiringAction.toRingHom Gal(P.E s/P.K) (𝓞 (P.E s)) (P.galOfPlace s v)
 
+/-- The ring of integers acted on by `galOfPlaceInt v` agrees, inside `E`, with the action of the
+element `galOfPlace s v` of `Gal(E/K)`. -/
 @[simp]
 theorem coe_galOfPlaceInt {v : P.Φ s} (x : 𝓞 (P.E s)) :
     (galOfPlaceInt v x : P.E s) = P.galOfPlace s v x := rfl
