@@ -151,6 +151,7 @@ lemma continuous_adeleOfLocal : Continuous (adeleOfLocal P) := by
 lemma continuous_evalPlaces : Continuous (evalPlaces P) :=
   continuous_pi fun w ↦ continuous_evalAt w.val
 
+/-- Projecting `adeleOfLocal P x` to the places in `P` recovers `x`. -/
 @[simp]
 lemma evalPlaces_adeleOfLocal (x : LocProd P) : evalPlaces P (adeleOfLocal P x) = x :=
   funext fun w ↦ dite_eq_left w.prop
@@ -196,10 +197,12 @@ lemma mem_integralOff {x : 𝔸f E} :
     x ∈ integralOff S ↔ ∀ w : FinPlace E, w ∉ S → v (x w) ≤ 1 := by
   simp [integralOff, IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers]
 
+/-- The subgroup `integralOff S` of finite adeles integral outside `S` is open. -/
 lemma isOpen_integralOff : IsOpen (integralOff S : Set (𝔸f E)) :=
   AddSubgroup.isOpen_mono (H₁ := (Ô E).toAddSubgroup) (H₂ := (integralOff S).toAddSubgroup)
     (fun _ hx ↦ (mem_integralOff S).2 fun w _ ↦ mem_Ô.1 hx w) isOpen_Ô
 
+/-- Extending `x : LocProd S` by zero lies in `integralOff S`. -/
 @[simp]
 lemma adeleOfLocal_mem_integralOff (x : LocProd S) : adeleOfLocal S x ∈ integralOff S :=
   (mem_integralOff S).2 fun w hw ↦ by simp [adeleOfLocal_apply, hw]
@@ -386,6 +389,7 @@ lemma sqrt_genIndex_le_prod_norm [IsTotallyComplex E] [PlaceEmbedding E] {y : E}
 abbrev _root_.Finset.StarStable [IsCMField E] : Prop := Fact (∀ w ∈ S, star w ∈ S)
 
 variable {S} in
+/-- If `S` is stable under conjugation and `w ∈ S`, then `star w ∈ S`. -/
 lemma star_mem_of_starStable [IsCMField E] [hS : S.StarStable] {w : FinPlace E} (hw : w ∈ S) :
     star w ∈ S :=
   hS.out w hw
@@ -402,6 +406,7 @@ instance : StarRing (LocProd S) :=
       obtain ⟨y, rfl⟩ : ∃ y : 𝔸f E, evalPlaces S y = x := ⟨_, evalPlaces_adeleOfLocal S x⟩
       simp [funext_iff, ← finAdele_star_apply]
 
+/-- Complex conjugation commutes with `evalPlaces S` on finite adeles. -/
 @[simp]
 lemma star_evalPlaces (x : 𝔸f E) : star (evalPlaces S x) = evalPlaces S (star x) := rfl
 
