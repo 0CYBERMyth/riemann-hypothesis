@@ -226,6 +226,23 @@ lemma SpansLattice.hasLatticeBounds_or_latticeSplitsAt {Y : Grading V N (X ⊕ U
     by_contra! h_upper
     exact h_fail ⟨h_lower, smul_le_iff_forall.2 h_upper⟩
   -- The vector `q ^ k y` of `Λ⁺` is not in `Λ⁻`, so it generates `Λ⁺` over `Λ⁻` at some `w ∣ N`.
+  exact odd_and_exists_mem_latticeSplitsAt_of_notMem hL hπ hq h_lower hy hy_notMem
+
+/-- For `hL : Y.SpansLattice a π u`, `hπ : IsSplitSquarefree P N π`, and
+`h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x`, any `y ∈
+Y.latticeMinus x` with `q.val ^ k • y ∉ Y.latticeMinus 1` yields `Odd s` and a place
+`w₀ ∈ P` with `Y.LatticeSplitsAt w₀ x`. -/
+private lemma odd_and_exists_mem_latticeSplitsAt_of_notMem {E X ι : Type}
+    [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
+    {ε : ι → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} {Y : Grading V N (X ⊕ Unit) s}
+    {a π q : (𝔸f E)ˣ} {u : unitary (𝔸f E)} {P : Finset (FinPlace E)} {k : ℕ}
+    {x : Gf E ι} (hL : Y.SpansLattice a π u) (hπ : IsSplitSquarefree P N π)
+    (hq : ∀ w : FinPlace E, w ∈ P ∨ star w ∈ P → v (q.val w) = 1)
+    (h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x)
+    {y : ι → 𝔸f E} (hy : y ∈ Y.latticeMinus x) (hy_notMem : q.val ^ k • y ∉ Y.latticeMinus 1) :
+    Odd s ∧ ∃ w ∈ P, Y.LatticeSplitsAt w x := by
+  have h_dual : q.val ^ k • Y.latticePlus x ≤ Y.latticePlus 1 := by
+    simpa only [star_pow, star_star] using smul_latticeMinus_le_iff.1 h_lower
   have h_plus : q.val ^ k • y ∈ Y.latticePlus 1 :=
     smul_le_iff_forall.1 h_dual y (latticeMinus_le_latticePlus hy)
   obtain ⟨hs, w, hw, h_gen⟩ : Odd s ∧ ∃ w : FinPlace E, (w ∈ P ∨ star w ∈ P) ∧
