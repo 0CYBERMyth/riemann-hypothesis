@@ -275,6 +275,15 @@ lemma measurePreserving_orbitMeasure [IsInvInvariant ν] [c : HasCutoff ν X] :
     MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((orbitMeasure ν μ).prod ν) μ :=
   (isCutoff_chosenCutoff ν).measurePreserving
 
+/-- Unfold the orbit measure in the second factor of a product, keeping the first variable fixed. -/
+@[to_additive measurePreserving_prod_addOrbitMeasure]
+lemma measurePreserving_prod_orbitMeasure [IsInvInvariant ν] [HasCutoff ν X]
+    {Z : Type*} [MeasurableSpace Z] (m : Measure Z) [SFinite m] :
+    MeasurePreserving (fun p : (Z × X) × H ↦ (p.1.1, p.2 • p.1.2))
+      ((m.prod (orbitMeasure ν μ)).prod ν) (m.prod μ) :=
+  ((MeasurePreserving.id m).prod measurePreserving_orbitMeasure).comp
+    (measurePreserving_prodAssoc m (orbitMeasure ν μ) ν)
+
 /-- Let the action of H on X have a cutoff for the inversion invariant measure ν and let the
 invariant measure μ be positive on nonempty open sets. An H-stable property that holds almost
 everywhere for the quotient measure `New.orbitMeasure` holds on a dense subset of X. -/
