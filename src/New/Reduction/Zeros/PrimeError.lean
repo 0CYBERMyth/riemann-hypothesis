@@ -190,6 +190,21 @@ lemma analyticAt_logDerivMean_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
   analyticAt_logDerivMean (fun ψ ↦ entireL_ne_zero ψ hs)
     (fun ψ ↦ entireL_ne_zero (quadTwist ψ d) hs)
 
+variable {d q} in
+/-- The normalized mean `G_q(s) / s` used in the prime remainder transform is analytic at a
+nonzero point where all the entire L-functions and their quadratic twists are nonzero. -/
+lemma analyticAt_logDerivMean_div {s : ℂ} (hs : s ≠ 0)
+    (h_char : ∀ ψ : DirichletCharacter ℂ q, entireL ψ s ≠ 0)
+    (h_twist : ∀ ψ : DirichletCharacter ℂ q, entireL (quadTwist ψ d) s ≠ 0) :
+    AnalyticAt ℂ (fun z ↦ logDerivMean d q z / z) s :=
+  (analyticAt_logDerivMean h_char h_twist).div analyticAt_id hs
+
+/-- The normalized mean `G_q(s) / s` is analytic throughout `1 ≤ re s`. -/
+lemma analyticAt_logDerivMean_div_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
+    AnalyticAt ℂ (fun z ↦ logDerivMean d q z / z) s :=
+  (analyticAt_logDerivMean_of_one_le_re d q hs).div analyticAt_id
+    (ne_zero_of_re_pos (zero_lt_one.trans_le hs))
+
 /-- Growth of the remainder: for a prime `d`, `q ≥ 1` and `v ≥ 0`,
 `|R_q(e ^ v)| ≤ (|re G_q(1)| + 5) e ^ v`. -/
 lemma abs_primeRemainder_exp_le {v : ℝ} (hv : 0 ≤ v) :
@@ -373,8 +388,7 @@ lemma ofReal_re_logDerivMean_one (hd : d ≠ 2) (h_cop : q.Coprime d) :
   let F (s : ℂ) : ℂ := logDerivMean d q s / s - re (logDerivMean d q 1)
   have hF : AnalyticOnNhd ℂ F (ofReal '' Set.Ici 1) := by
     rintro _ ⟨x, hx : 1 ≤ x, rfl⟩
-    exact ((analyticAt_logDerivMean_of_one_le_re d q (by simpa)).div analyticAt_id
-      (ofReal_ne_zero.2 (by positivity))).sub analyticAt_const
+    exact (analyticAt_logDerivMean_div_of_one_le_re d q (by simpa)).sub analyticAt_const
   have h_real (x : ℝ) (hx : 2 < x) : (F x).im = 0 := by
     have h_eq : F x =
         (∫ v : ℝ in .Ioi 0, primeRemainder d q (rexp v) * cexp ((1 - x : ℂ) * v)) * (x - 1) := by
@@ -463,8 +477,8 @@ lemma isPolar_primeRemainder (hd : d % 8 = 7) (h_cop : q.Coprime d) :
     abs_primeRemainder_exp_le d q hv
   refine isPolar_of_tendsto h_meas h_growth (fun z _ ↦ h_mero z) h_transform fun ρ hρ ↦ ?_
   obtain rfl | hρ₁ := eq_or_ne ρ 1
-  · have hF : AnalyticAt ℂ F 1 := ((analyticAt_logDerivMean_of_one_le_re d q one_re.ge).div
-      analyticAt_id one_ne_zero).sub analyticAt_const
+  · have hF : AnalyticAt ℂ F 1 :=
+      (analyticAt_logDerivMean_div_of_one_le_re d q one_re.ge).sub analyticAt_const
     have hF_one : F 1 = 0 := by simp [F, c, ofReal_re_logDerivMean_one hd_ne h_cop]
     have h_lim : Tendsto F (𝓝[≠] 1) (𝓝 0) := by
       simpa [hF_one] using hF.continuousAt.continuousWithinAt.tendsto
