@@ -597,6 +597,21 @@ lemma sphericalMean_apply_translate (hy : y ∈ levelSpace ρ (lineStabilizer w 
     Fintype.sum_equiv (Equiv.mulRight (reduceGL k)) _
       (fun g ↦ ρ (liftMatrix g.val).val y) h_term]
 
+/-- For `j` in the stabiliser `J_line` of the line of `e_i` modulo `w`, the element
+`j diag (ϖ, 1, …, 1)` lies in the coset `raiseCosetRep i ξ J_line` of some form `ξ` with
+`ξ e_i = 1`; so these cosets cover `J_line diag (ϖ, 1, …, 1) J_line`. -/
+private lemma exists_raiseCosetRep_inv_mul_mem {j : GL n (LocField w)}
+    (hj : j ∈ lineStabilizer w i) : ∃ ξ : n → ResField w,
+      ξ i = 1 ∧ (raiseCosetRep i ξ)⁻¹ * (j * lineElement w i) ∈ lineStabilizer w i := by
+  obtain ⟨k, hk, rfl⟩ : ∃ k : localIntGL n w, k.val ∈ lineStabilizer w i ∧ j = k.val⁻¹ :=
+    ⟨⟨j⁻¹, lineStabilizer_le_localIntGL w i (inv_mem hj)⟩, inv_mem hj, (inv_inv j).symm⟩
+  have h_corner : (reduceGL k).val i i ≠ 0 :=
+    diag_ne_zero_of_col (mem_parabolic_ne.1 (coe_mem_lineStabilizer.1 hk))
+  -- The hyperplane is given by the `i`-th row of `k`, scaled to take the value `1` at `e_i`.
+  let ξ : n → ResField w := ((reduceGL k).val i i)⁻¹ • (reduceGL k).val.row i
+  have hξ : ξ i = 1 := by simp [ξ, h_corner]
+  exact ⟨ξ, hξ, (raiseCosetRep_inv_mul_mem_lineStabilizer_iff hξ).2 ⟨_, rfl⟩⟩
+
 /-- Let `y` be fixed by the stabiliser `J_line` of the line of `e_i` modulo `w`. Then
 `T⁺ y = lineRaise i ρ y` is the sum of its translates by the coset representatives
 `raiseCosetRep i ξ` of `J_line diag (ϖ, 1, …, 1) J_line`, over the forms `ξ` with `ξ e_i = 1`, that
@@ -613,17 +628,30 @@ lemma lineRaise_eq_sum [Fintype (ResField w)] [DecidableEq (ResField w)]
     rw [reduceGL_liftMatrix_updateRow hη, h_row] at hc
     exact (eq_of_eq_smul_of_apply_eq_one hη hξ hc).symm
   have h_cover (j : GL n (LocField w)) (hj : j ∈ lineStabilizer w i) : ∃ ξ : n → ResField w,
-      ξ i = 1 ∧ (raiseCosetRep i ξ)⁻¹ * (j * lineElement w i) ∈ lineStabilizer w i := by
-    obtain ⟨k, hk, rfl⟩ : ∃ k : localIntGL n w, k.val ∈ lineStabilizer w i ∧ j = k.val⁻¹ :=
-      ⟨⟨j⁻¹, lineStabilizer_le_localIntGL w i (inv_mem hj)⟩, inv_mem hj, (inv_inv j).symm⟩
-    have h_corner : (reduceGL k).val i i ≠ 0 :=
-      diag_ne_zero_of_col (mem_parabolic_ne.1 (coe_mem_lineStabilizer.1 hk))
-    -- The hyperplane is given by the `i`-th row of `k`, scaled to take the value `1` at `e_i`.
-    let ξ : n → ResField w := ((reduceGL k).val i i)⁻¹ • (reduceGL k).val.row i
-    have hξ : ξ i = 1 := by simp [ξ, h_corner]
-    exact ⟨ξ, hξ, (raiseCosetRep_inv_mul_mem_lineStabilizer_iff hξ).2 ⟨_, rfl⟩⟩
+      ξ i = 1 ∧ (raiseCosetRep i ξ)⁻¹ * (j * lineElement w i) ∈ lineStabilizer w i :=
+    exists_raiseCosetRep_inv_mul_mem hj
   exact heckeCoset_eq_sum hy (fun ξ hξ ↦ raiseCosetRep_mem_doubleCoset (mem_filter.1 hξ).2)
     (by simpa using fun ξ hξ η ↦ h_inj ξ η hξ) (by simpa using h_cover)
+
+/-- For `j` in the stabiliser `J_line` of the line of `e_i` modulo `w`, the element
+`j diag (ϖ, 1, …, 1)⁻¹` lies in the coset `lowerCosetRep i z J_line` of some vector `z` with
+`z i = 1`; so these cosets cover `J_line diag (ϖ, 1, …, 1)⁻¹ J_line`. -/
+private lemma exists_lowerCosetRep_inv_mul_mem {j : GL n (LocField w)}
+    (hj : j ∈ lineStabilizer w i) : ∃ z : n → ResField w,
+      z i = 1 ∧ (lowerCosetRep i z)⁻¹ * (j * (lineElement w i)⁻¹) ∈ lineStabilizer w i := by
+  have h_conj : lineElement w i * j * (lineElement w i)⁻¹ ∈ hyperplaneStabilizer w i := by
+    simpa [← conj_lineElement_mem_lineStabilizer_iff, mul_assoc] using hj
+  obtain ⟨k, hk, h_eq⟩ : ∃ k : localIntGL n w, k.val ∈ hyperplaneStabilizer w i ∧
+      j * (lineElement w i)⁻¹ = (lineElement w i)⁻¹ * k.val :=
+    ⟨⟨_, (mem_hyperplaneStabilizer.1 h_conj).1⟩, h_conj, by simp [mul_assoc]⟩
+  have h_corner : (reduceGL k).val i i ≠ 0 :=
+    diag_ne_zero_of_row (mem_parabolic_eq.1 (coe_mem_hyperplaneStabilizer.1 hk))
+  -- The line is spanned by the `i`-th column of `k`, scaled to have the entry `1` at `i`.
+  let z : n → ResField w := ((reduceGL k).val i i)⁻¹ • (reduceGL k).val.col i
+  have hz : z i = 1 := by simp [z, h_corner]
+  rw [h_eq]
+  exact ⟨z, hz, (lowerCosetRep_inv_mul_mem_lineStabilizer_iff hz).2
+    ⟨(reduceGL k).val i i, (smul_inv_smul₀ h_corner _).symm⟩⟩
 
 /-- Let `y` be fixed by the stabiliser `J_line` of the line of `e_i` modulo `w`. Then
 `T⁻ y = lineLower i ρ y` is the sum of its translates by the coset representatives
@@ -640,20 +668,8 @@ lemma lineLower_eq_sum [Fintype (ResField w)] [DecidableEq (ResField w)]
     rw [col_reduceGL_liftMatrix_updateCol hz'] at hc
     exact eq_of_eq_smul_of_apply_eq_one hz hz' hc
   have h_cover (j : GL n (LocField w)) (hj : j ∈ lineStabilizer w i) : ∃ z : n → ResField w,
-      z i = 1 ∧ (lowerCosetRep i z)⁻¹ * (j * (lineElement w i)⁻¹) ∈ lineStabilizer w i := by
-    have h_conj : lineElement w i * j * (lineElement w i)⁻¹ ∈ hyperplaneStabilizer w i := by
-      simpa [← conj_lineElement_mem_lineStabilizer_iff, mul_assoc] using hj
-    obtain ⟨k, hk, h_eq⟩ : ∃ k : localIntGL n w, k.val ∈ hyperplaneStabilizer w i ∧
-        j * (lineElement w i)⁻¹ = (lineElement w i)⁻¹ * k.val :=
-      ⟨⟨_, (mem_hyperplaneStabilizer.1 h_conj).1⟩, h_conj, by simp [mul_assoc]⟩
-    have h_corner : (reduceGL k).val i i ≠ 0 :=
-      diag_ne_zero_of_row (mem_parabolic_eq.1 (coe_mem_hyperplaneStabilizer.1 hk))
-    -- The line is spanned by the `i`-th column of `k`, scaled to have the entry `1` at `i`.
-    let z : n → ResField w := ((reduceGL k).val i i)⁻¹ • (reduceGL k).val.col i
-    have hz : z i = 1 := by simp [z, h_corner]
-    rw [h_eq]
-    exact ⟨z, hz, (lowerCosetRep_inv_mul_mem_lineStabilizer_iff hz).2
-      ⟨(reduceGL k).val i i, (smul_inv_smul₀ h_corner _).symm⟩⟩
+      z i = 1 ∧ (lowerCosetRep i z)⁻¹ * (j * (lineElement w i)⁻¹) ∈ lineStabilizer w i :=
+    exists_lowerCosetRep_inv_mul_mem hj
   exact heckeCoset_eq_sum hy (fun z hz ↦ lowerCosetRep_mem_doubleCoset (mem_filter.1 hz).2)
     (by simpa using fun z hz z' ↦ h_inj z z' hz) (by simpa using h_cover)
 
