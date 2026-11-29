@@ -790,21 +790,18 @@ private lemma map_conjNormal_eq_of_forall_artinMap_eq (χ : QZChar Γ)
     μ (MulAut.conjNormal g k) = μ k := by
   let L : IntermediateField K Ω := fixedFieldOf (ker χ)
   obtain ⟨z, hz⟩ : ∃ z : (𝔸f L)ˣ, artinMap (ker χ) z = k := artinMap_surjective (ker χ) k
-  -- Make `L` an `L`-algebra through `σ = g⁻¹` rather than the identity. This extension has degree
-  -- one, so its norm `adeleNorm L L` is the inverse of `σ` on ideles, that is, the action of `g`.
-  -- All uses of `adeleNorm L L` below refer to this algebra structure.
-  let σ : Ω →ₐ[K] Ω := MulSemiringAction.toAlgHom K Ω g⁻¹
-  let algebraViaσ : Algebra L L := (σ.restrictNormal L).toAlgebra
-  have hσ_conj (t : Ω) : σ (MulAut.conjNormal g k • t) = k • σ t := by
-    simp [σ, (ker χ).smul_def, mul_smul]
-  have h_art : artinMap (ker χ) (z.map (adeleNorm L L)) = MulAut.conjNormal g k :=
-    artinMap_map_adeleNorm hz σ (fun t ↦ (σ.restrictNormal_commutes L t).symm) hσ_conj
-  have h_norm : (z.map (adeleNorm L L)).map (adeleNorm K L) = z.map (adeleNorm K L) :=
-    Units.ext (by simp)
-  calc μ (MulAut.conjNormal g k) = toHom ψ ((z.map (adeleNorm L L)).map (adeleNorm K L)) :=
-        hμ _ _ h_art
-    _ = toHom ψ (z.map (adeleNorm K L)) := by rw [h_norm]
-    _ = μ k := (hμ _ _ hz).symm
+  -- Act on ideles by g. Its inverse σ intertwines the two actions on the algebraic closure.
+  let σ := MulSemiringAction.toAlgEquiv K Ω g⁻¹
+  let τ := (σ.restrictNormal L).symm
+  let z' := z.map (adeleMap τ.toRingHom).toMonoidHom
+  have h_art : artinMap (ker χ) z' = MulAut.conjNormal g k :=
+    artinMap_map_equiv τ.toRingEquiv hz σ (fun a ↦ (σ.restrictNormal_commutes L a).symm)
+      (fun t ↦ by simp [σ, (ker χ).smul_def, mul_smul])
+  -- The norm is invariant under τ on L, hence on the finite adeles by density.
+  have norm_invariant : ∀ y : 𝔸f L, adeleNorm K L (adeleMap τ.toRingHom y) = adeleNorm K L y :=
+    denseRange_algebraMap_finAdele.eq fun a : L ↦ by simp [Algebra.norm_eq_of_algEquiv τ]
+  rw [hμ z' _ h_art, hμ z k hz, show z'.map (adeleNorm K L) = z.map (adeleNorm K L) from
+    Units.ext (norm_invariant z.val)]
 
 /-- Let `K` be totally complex and `Γ` the Galois group of `Ω/K`, and let `ψ` be a continuous
 character of the finite ideles with values in `ℚ/ℤ` that vanishes on `Kˣ` and is killed by `n`.
