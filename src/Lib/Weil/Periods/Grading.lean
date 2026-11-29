@@ -244,7 +244,8 @@ lemma HasDegreeGe.mul {R ι κ : Type*} [NonUnitalNonAssocSemiring R]
   · simp [hx c b hcb]
   · simp [hy b a (by lia)]
 
-/-- The matrix in rational coordinates, `V.ratCoordMatrix`, is a topological embedding. -/
+/-- The map `V.ratCoordMatrix`, sending `g` to its matrix in rational coordinates, is a topological
+embedding. -/
 @[fun_prop]
 lemma Space.isEmbedding_ratCoordMatrix : Topology.IsEmbedding V.ratCoordMatrix := by
   -- The map is `G.adeleMatrix` followed by conjugation with the point `V.x`.
