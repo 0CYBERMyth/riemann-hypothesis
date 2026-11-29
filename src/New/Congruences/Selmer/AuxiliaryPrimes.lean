@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import Lib.ClassField.Global.CMSplittingCharacters
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.Chebotarev
@@ -132,23 +133,19 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
       (∀ t : (LocField P)ˣ, v (t.val - 1) < 1 → lg t = 1) ∧
       ∀ t : (LocField P)ˣ, v ((t ^ k).val - 1) < 1 → lg t = 1 := by
   set g : (IsLocalRing.ResidueField (LocInt P))ˣ := (LocInt P).unitGroupToResidueFieldUnits ⟨u, hu⟩
-  have hu_unit : v u.val = 1 := (v.mem_unitGroup_iff _ u).mp hu
-  have h_unit_mem (t : (LocField P)ˣ) :
-      t * uniformizer P ^ (v t.val).log ∈ (LocInt P).unitGroup :=
-    (v.mem_unitGroup_iff ..).mpr (by simp [-WithZero.inv_exp, WithZero.exp_neg])
-  -- `unitPart` divides out the power of the uniformizer; `residueUnit` is the residue of the result
+  -- Divide by the uniformiser power before taking the residue.
   let unitPart : (LocField P)ˣ →* (LocInt P).unitGroup :=
-    .mk' (fun t ↦ ⟨t * uniformizer P ^ (v t.val).log, h_unit_mem t⟩) <| by
-      intro t t'
-      have h_log : (v (t * t').val).log = (v t.val).log + (v t'.val).log := by simp
-      ext1
-      simp only [Subgroup.coe_mul, h_log, zpow_add]
-      exact mul_mul_mul_comm ..
+    v.unitPart (uniformizer P) (by simp [Valuation.ord_def])
   let residueUnit : (LocField P)ˣ →* (IsLocalRing.ResidueField (LocInt P))ˣ :=
     (LocInt P).unitGroupToResidueFieldUnits.comp unitPart
+  have on_unit (x : (LocField P)ˣ) (hx : x ∈ (LocInt P).unitGroup) :
+      residueUnit x = (LocInt P).unitGroupToResidueFieldUnits ⟨x, hx⟩ :=
+    congrArg (LocInt P).unitGroupToResidueFieldUnits (v.unitPart_coe _ _ ⟨x, hx⟩)
+  have hu_unit : residueUnit u = g := on_unit u hu
   have h_residue_one (t : (LocField P)ˣ) (ht : v (t.val - 1) < 1) : residueUnit t = 1 := by
     have ht_unit : v t.val = 1 := by simpa using v.map_one_add_of_lt ht
-    exact Units.ext (residue_eq_iff_valuation_sub_lt_one.mpr (by simpa [unitPart, ht_unit]))
+    rw [on_unit t ((v.mem_unitGroup_iff _ _).2 ht_unit)]
+    exact Units.ext (residue_eq_iff_valuation_sub_lt_one.mpr (by simpa using ht))
   have h_order : orderOf g = q * k := by
     rw [orderOf_eq_card_of_forall_mem_zpowers h_gen, card_units, ← tsub_eq_of_eq_add_rev hk,
       ← card_ResField P]
