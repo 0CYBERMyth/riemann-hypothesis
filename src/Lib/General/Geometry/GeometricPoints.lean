@@ -164,7 +164,8 @@ lemma AddObj.smoothOfRelativeDimension_of_fibres {S : Scheme} {κ : Type} {g : �
   -- dimension `n`; by `property_of_isOpenImmersion` the whole fibre has dimension `n`, and `n = g`
   -- by `h_dim`.
   refine ⟨fun x ↦ ?_⟩
-  obtain ⟨n, U, hU, V, hV, hxV, hVU, hn⟩ := A.hom.exists_isStandardSmoothOfRelativeDimension_of_smooth x
+  obtain ⟨n, U, hU, V, hV, hxV, hVU, hn⟩ :=
+    A.hom.exists_isStandardSmoothOfRelativeDimension_of_smooth x
   let c : Spec (.of ℂ) := IsLocalRing.closedPoint ℂ
   obtain ⟨i, hi⟩ : ∃ i : κ, (y i).left c ∈ V := hy.exists_mem_open V.isOpen ⟨x, hxV⟩
   suffices h_fibre : SmoothOfRelativeDimension n (snd A.hom (η i)) by
