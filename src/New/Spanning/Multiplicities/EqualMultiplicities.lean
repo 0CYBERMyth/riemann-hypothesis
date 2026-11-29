@@ -9,7 +9,6 @@ import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import New.Determinant.Norms.AdjointThetaLift
 import Lib.Adelic.TraceFormula.CuspidalComparison
 import Lib.Adelic.TraceFormula.CuspidalType
-import Lib.Adelic.TraceFormula.LineDeterminant
 import Lib.PadicComparison.Descent.TestCategory
 import New.Reduction.Data.Sizes
 
