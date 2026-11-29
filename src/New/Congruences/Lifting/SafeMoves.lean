@@ -517,6 +517,30 @@ lemma isSafeMoveSnd_sum {P : S.SidePairing S'} {κ : ℕ} {x : k.Letter → S.ex
   exact isSafe_sum (fun i ↦ ⟨smul_sub_mem_letterPart g (hx i),
     (gal_smul_mem_letterPart g).2 (hy' i)⟩) fun i ↦ h_safe i g
 
+/-- For a pairing `P` of the sides `S`, `S'`, let `y i`, `w i`, `x i` and `y' i`, `w' i`, `x' i` lie
+in `letterPart i`, the parts of the letter `i`. Suppose that at each letter `i` four safe moves lead
+from `(y i, y' i)` to `(x i, x' i)` (`P.IsSafePath κ`). Then, summing each move over the letters,
+four safe moves lead from the sums of the `y i` and `y' i` to the sums of the `x i` and `x' i`. -/
+lemma isSafePath_sum {P : S.SidePairing S'} {κ : ℕ} {y w x : k.Letter → S.extensionLattice.Ambient}
+    {y' w' x' : k.Letter → S'.extensionLattice.Ambient}
+    (hy : ∀ i : k.Letter, y i ∈ S.extensionLattice.letterPart i)
+    (hy' : ∀ i : k.Letter, y' i ∈ S'.extensionLattice.letterPart i)
+    (hw : ∀ i : k.Letter, w i ∈ S.extensionLattice.letterPart i)
+    (hw' : ∀ i : k.Letter, w' i ∈ S'.extensionLattice.letterPart i)
+    (hx : ∀ i : k.Letter, x i ∈ S.extensionLattice.letterPart i)
+    (hx' : ∀ i : k.Letter, x' i ∈ S'.extensionLattice.letterPart i)
+    (h_path : ∀ i : k.Letter, P.IsSafePath κ (y i) (w i) (x i) (y' i) (w' i) (x' i)) :
+    P.IsSafePath κ (∑ i, y i) (∑ i, w i) (∑ i, x i) (∑ i, y' i) (∑ i, w' i) (∑ i, x' i) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [← sum_sub_distrib]
+  · exact isSafeMoveFst_sum (fun i ↦ sub_mem (hy i) (hw i)) hy' fun i ↦
+      (h_path i).isSafeMoveFst_start
+  · exact isSafeMoveSnd_sum hw (fun i ↦ sub_mem (hy' i) (hw' i)) fun i ↦
+      (h_path i).isSafeMoveSnd_start
+  · exact isSafeMoveFst_sum (fun i ↦ sub_mem (hw i) (hx i)) hw' fun i ↦
+      (h_path i).isSafeMoveFst_end
+  · exact isSafeMoveSnd_sum hx (fun i ↦ sub_mem (hw' i) (hx' i)) fun i ↦
+      (h_path i).isSafeMoveSnd_end
+
 /-- Safety is checked letter by letter. Let `S`, `S'` be sides of the chart `k` with pairing `P`. At
 each letter `i` let `y i`, `w i`, `x i` lie over `p ^ e` times the constant of `c` at `i`
 (`LiesOver`), likewise `y' i`, `w' i`, `x' i` over `p ^ e' c'`, and let `φ` map `∑ x i` and
@@ -545,18 +569,10 @@ lemma SidePairing.isScaledCupCoboundary_of_isSafePath {c' : S'.paramLattice} {P 
     exact isSafeMoveSnd_sum (fun i ↦ (hx i).mem_letterPart)
       (fun i ↦ smul_sub_mem_letterPart g (hx' i).mem_letterPart) fun i ↦ h_cocycles i g
   have h_path_sum :
-      P.IsSafePath κ (∑ i, y i) (∑ i, w i) (∑ i, x i) (∑ i, y' i) (∑ i, w' i) (∑ i, x' i) := by
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [← sum_sub_distrib]
-    · exact isSafeMoveFst_sum (fun i ↦ sub_mem (hy i).mem_letterPart (hw i).mem_letterPart)
-        (fun i ↦ (hy' i).mem_letterPart) fun i ↦ (h_path i).isSafeMoveFst_start
-    · exact isSafeMoveSnd_sum (fun i ↦ (hw i).mem_letterPart)
-        (fun i ↦ sub_mem (hy' i).mem_letterPart (hw' i).mem_letterPart) fun i ↦
-          (h_path i).isSafeMoveSnd_start
-    · exact isSafeMoveFst_sum (fun i ↦ sub_mem (hw i).mem_letterPart (hx i).mem_letterPart)
-        (fun i ↦ (hw' i).mem_letterPart) fun i ↦ (h_path i).isSafeMoveFst_end
-    · exact isSafeMoveSnd_sum (fun i ↦ (hx i).mem_letterPart)
-        (fun i ↦ sub_mem (hw' i).mem_letterPart (hx' i).mem_letterPart) fun i ↦
-          (h_path i).isSafeMoveSnd_end
+      P.IsSafePath κ (∑ i, y i) (∑ i, w i) (∑ i, x i) (∑ i, y' i) (∑ i, w' i) (∑ i, x' i) :=
+    isSafePath_sum (fun i ↦ (hy i).mem_letterPart) (fun i ↦ (hy' i).mem_letterPart)
+      (fun i ↦ (hw i).mem_letterPart) (fun i ↦ (hw' i).mem_letterPart)
+      (fun i ↦ (hx i).mem_letterPart) (fun i ↦ (hx' i).mem_letterPart) h_path
   rw [← h_phi, ← h_phi'] at h_path_sum
   exact .of_isSafePath P (∑ i, x i) (∑ i, w i) (∑ i, x' i) (∑ i, w' i) hN
     (projTrivial_sum_of_liesOver hx) (projTrivial_sum_of_liesOver hw)
