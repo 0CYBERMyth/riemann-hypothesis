@@ -109,7 +109,8 @@ lemma one_le_cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : ℕ) :
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {V : Space E n s} {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ}
 
-/-- A matrix with entries bounded by `r` is also bounded by `t` whenever `r ≤ t`. -/
+/-- If `a` is integrally bounded by `r` (integral at finite places, norm at most
+`r` at infinite places) and `r ≤ t`, then `a` is integrally bounded by `t`. -/
 lemma Reduction.IsIntBounded.mono {r t : ℝ} {a : Matrix n n (𝔸 E)} (ha : IsIntBounded r a)
     (h_le : r ≤ t) : IsIntBounded t a :=
   ⟨ha.1, fun w ↦ (ha.2 w).trans h_le⟩
