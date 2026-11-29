@@ -238,6 +238,38 @@ lemma filling_besselDegree_eq_exp_sum :
     rw [exp_log (one_pos.trans_le (D.targetParameter_sub_mem_Icc v (mem_range.1 hi)).1)]
     ring
 
+/-- Lower bound in `log_filling_besselDegree_mem_Icc`. Let `v` be an infinite place and
+`k - 1 ≤ l < r`. With `ς = D.targetParameter v`, the sum of `log (ς_i - ς_l)` over `i < l` is at
+least `(k - 1) log W_v`, where `W_v` is `D.weight v`. -/
+private lemma le_sum_log_targetParameter_sub (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r) :
+    (D.k - 1) * Real.log (D.weight v) ≤
+      ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) := by
+  -- Keep only the terms `i < k - 1`; each of these differences is at least `weight v`.
+  have h_diff (i : ℕ) (hi : i ∈ range (D.k - 1)) :
+      (D.weight v : ℝ) ≤ D.targetParameter v i - D.targetParameter v l :=
+    (D.weight_le_liftWeight_sub 0 v).trans (by norm_cast; grind [targetParameter_eq])
+  calc
+    _ ≤ ∑ i ∈ range (D.k - 1), log (D.targetParameter v i - D.targetParameter v l) := by
+      simpa using sum_le_sum fun i hi ↦ log_le_log (HasLogBound.pos D) (h_diff i hi)
+    _ ≤ _ := sum_le_sum_of_subset_of_nonneg (range_mono (mem_Ico.1 hl).1) fun i hi _ ↦
+      log_nonneg (D.targetParameter_sub_mem_Icc v (mem_range.1 hi)).1
+
+/-- Upper bound in `log_filling_besselDegree_mem_Icc`. Let `v` be an infinite place and
+`k - 1 ≤ l < r`. With `ς = D.targetParameter v`, the sum of `log (ς_i - ς_l)` over `i < l` is at
+most `r (log W_v + 1/x)`, where `W_v` is `D.weight v` and `x` is `D.x`. -/
+private lemma sum_log_targetParameter_sub_le (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r) :
+    ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) ≤
+      D.r * (Real.log (D.weight v) + D.x⁻¹) := by
+  -- Each of the `l < r` differences is at most `liftWeight (l + 2 - k) v` by
+  -- `targetParameter_sub_mem_Icc`.
+  calc
+    _ ≤ ∑ i ∈ range l, Real.log (D.liftWeight (l + 2 - D.k) v) := sum_le_sum fun i hi ↦ by
+      obtain ⟨h_one_le, h_le_w⟩ := D.targetParameter_sub_mem_Icc v (mem_range.1 hi)
+      exact log_le_log (one_pos.trans_le h_one_le) h_le_w
+    _ = l * Real.log (D.liftWeight (l + 2 - D.k) v) := by simp
+    _ ≤ D.r * (Real.log (D.weight v) + D.x⁻¹) := by
+      grw [(mem_Ico.1 hl).2, D.log_liftWeight_le (by grind)]
+
 /-- The logarithm of the degree of the Bessel systems of `D`, plus `f` times the sum of `log l!`
 over `k − 1 ≤ l < r`, lies between `∑_v m (k − 1) log W_v` and `∑_v m r (log W_v + 1/x)`. Here `v`
 runs over the `f` infinite places, `k` is the rank of `X₀`, `r` is the number of entries of the
@@ -253,28 +285,12 @@ lemma log_filling_besselDegree_mem_Icc :
       (∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) - Real.log l !)) :=
     D.filling_besselDegree_eq_exp_sum
   have h_low (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r) : (D.k - 1) * Real.log (D.weight v) ≤
-      ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) := by
-    -- Keep only the terms `i < k - 1`; each of these differences is at least `weight v`.
-    have h_diff (i : ℕ) (hi : i ∈ range (D.k - 1)) :
-        (D.weight v : ℝ) ≤ D.targetParameter v i - D.targetParameter v l :=
-      (D.weight_le_liftWeight_sub 0 v).trans (by norm_cast; grind [targetParameter_eq])
-    calc
-      _ ≤ ∑ i ∈ range (D.k - 1), log (D.targetParameter v i - D.targetParameter v l) := by
-        simpa using sum_le_sum fun i hi ↦ log_le_log (HasLogBound.pos D) (h_diff i hi)
-      _ ≤ _ := sum_le_sum_of_subset_of_nonneg (range_mono (mem_Ico.1 hl).1) fun i hi _ ↦
-        log_nonneg (D.targetParameter_sub_mem_Icc v (mem_range.1 hi)).1
+      ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) :=
+    D.le_sum_log_targetParameter_sub v l hl
   have h_up (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r) :
       ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) ≤
-        D.r * (Real.log (D.weight v) + D.x⁻¹) := by
-    -- Each of the `l < r` differences is at most `liftWeight (l + 2 - k) v` by
-    -- `targetParameter_sub_mem_Icc`.
-    calc
-      _ ≤ ∑ i ∈ range l, Real.log (D.liftWeight (l + 2 - D.k) v) := sum_le_sum fun i hi ↦ by
-        obtain ⟨h_one_le, h_le_w⟩ := D.targetParameter_sub_mem_Icc v (mem_range.1 hi)
-        exact log_le_log (one_pos.trans_le h_one_le) h_le_w
-      _ = l * Real.log (D.liftWeight (l + 2 - D.k) v) := by simp
-      _ ≤ D.r * (Real.log (D.weight v) + D.x⁻¹) := by
-        grw [(mem_Ico.1 hl).2, D.log_liftWeight_le (by grind)]
+        D.r * (Real.log (D.weight v) + D.x⁻¹) :=
+    D.sum_log_targetParameter_sub_le v l hl
   -- Sum both bounds over `v` and over the `m` values of `l`.
   have h_card : D.r - (D.k - 1) = D.m := by grind
   constructor
