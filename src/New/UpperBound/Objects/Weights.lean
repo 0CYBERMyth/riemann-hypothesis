@@ -310,6 +310,25 @@ lemma liftDiagram_eq_sum_columnCount (j : ℕ) (τ : D.Φ) (p : ℕ) :
     · rw [D.liftDiagram_succ j τ hp, ih, D.sum_columnCount_Ioo_succ (j + 1) τ hp, Nat.cast_add,
         cast_columnCount_n_succ]
 
+/-- Row `p` of the diagram `D.liftDiagram i τ` of lift `i + 1` is at most `a_τ` (if `p = 0`) plus
+`κ_1` (if `p < D.k`) plus `i * Δ`: there are at most `κ_1` columns of height `k`, and each further
+lift adds at most `Δ` columns. -/
+private lemma liftDiagram_le_add_mul_gap (i : ℕ) (τ : D.Φ) (p : ℕ) :
+    D.liftDiagram i τ p ≤ (if p = 0 then (D.firstRowExcess τ : ℤ) else 0) +
+      (if p < D.k then (D.liftWeight 1 τ : ℤ) else 0) + i * D.gap := by
+  induction i with
+  | zero =>
+    rcases lt_or_ge p D.k with hp | hp
+    · rw [D.liftDiagram_zero τ hp, ite_eq_left hp]
+      omega
+    · rw [liftDiagram, n_zero, ite_eq_right hp.not_gt]
+      positivity
+  | succ i ih =>
+    rcases lt_or_ge p (D.n (i + 1)) with hp | hp
+    · grind [D.liftDiagram_succ i τ hp]
+    · rw [liftDiagram, ite_eq_right hp.not_gt]
+      positivity
+
 /-- Let `j < D.m`, where `D.m` is the number of lifts. Row `p` of the diagram
 `μ_{j+1}^+ = D.liftDiagram j τ` of lift `j + 1` has a bound that depends on `p`. For `p = 0` the row
 is at most `a_τ + κ_{j+1}`. For `0 < p < D.k` it is at most `κ_{j+1}`. Otherwise it is at most
@@ -320,19 +339,8 @@ lemma liftDiagram_le {j : ℕ} (τ : D.Φ) (hj : j < D.m) (p : ℕ) :
       else if p < D.k then (D.liftWeight (j + 1) τ : ℤ) else D.m * D.gap := by
   -- There are at most `κ_1` columns of height `k`, and each further lift adds at most `Δ` columns.
   have h_count (i : ℕ) : D.liftDiagram i τ p ≤ (if p = 0 then (D.firstRowExcess τ : ℤ) else 0) +
-      (if p < D.k then (D.liftWeight 1 τ : ℤ) else 0) + i * D.gap := by
-    induction i with
-    | zero =>
-      rcases lt_or_ge p D.k with hp | hp
-      · rw [D.liftDiagram_zero τ hp, ite_eq_left hp]
-        omega
-      · rw [liftDiagram, n_zero, ite_eq_right hp.not_gt]
-        positivity
-    | succ i ih =>
-      rcases lt_or_ge p (D.n (i + 1)) with hp | hp
-      · grind [D.liftDiagram_succ i τ hp]
-      · rw [liftDiagram, ite_eq_right hp.not_gt]
-        positivity
+      (if p < D.k then (D.liftWeight 1 τ : ℤ) else 0) + i * D.gap :=
+    D.liftDiagram_le_add_mul_gap i τ p
   have h_weight : D.liftWeight (j + 1) τ = D.liftWeight 1 τ + j * D.gap := by
     rw [add_comm j, liftWeight_add]
   have h_gap : (j * D.gap : ℤ) ≤ D.m * D.gap := by gcongr
