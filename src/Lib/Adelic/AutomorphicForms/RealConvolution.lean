@@ -195,6 +195,7 @@ theorem isCuspKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlace E �
   rw [h_prod, norm_prod, ← prod_pow, ← prod_mul_distrib]
   exact prod_le_prod₀ (fun _ _ ↦ by positivity) fun w _ ↦ h_place w (g w)
 
+/-- Evaluates `V.formRep α k y` at `g` as `y (g * (1, k))` by definition. -/
 @[simp]
 theorem Space.formRep_apply (k : Gf E n) (y : V.Form α) (g : G E s) :
     V.formRep α k y g = y (g * (1, k)) :=
@@ -435,6 +436,8 @@ lemma integral_comp_mul_right (x : G E s) (h_rat : V.Γ.FixesLeft F)
     identDistrib_orbitMeasure_mul_right x fun γ ↦ h_rat γ γ.property
   exact ⟨h.integral_eq, h.integrable_iff⟩
 
+/-- Identifies the inner product `⟪y, y'⟫_ℂ` on `V.Form e` with the Petersson
+pairing `V.petersson y y'`. -/
 theorem inner_eq_petersson (y y' : V.Form e) : ⟪y, y'⟫_ℂ = V.petersson y y' := rfl
 
 /-- For automorphic functions `F`, `F'` and the Petersson product, right translation by `x⁻¹` is
@@ -457,6 +460,8 @@ theorem inner_formRep (k : Gf E n) (y y' : V.Form e) :
   simpa [-Prod.inv_mk] using
     y.prop.petersson_comp_mul_right (y'.prop.comp_mul_right k).toIsAutomorphic (1, k)
 
+/-- Conjugating the Petersson pairing `V.petersson F F'` swaps its arguments
+`F` and `F'`. -/
 @[simp]
 theorem conj_petersson : conj (V.petersson F F') = V.petersson F' F := by
   simp [petersson, mul_comm, ← integral_conj]
