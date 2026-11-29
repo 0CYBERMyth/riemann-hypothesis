@@ -239,7 +239,8 @@ lemma New.Variety.exists_cancels_frobPow_locally {p : ℕ} [ThePrime p] {R : Typ
   -- `α = 𝔴 T` contains a product of primes `𝔮 l ⊇ α`. A point `β` of `T` in a test sends, on each
   -- factor, some `𝔮 l` into `(z)`; partition the factors by this `l`: where `z` dies, `β` factors
   -- through `T ⧸ 𝔮 l`.
-  obtain ⟨T, t, h_finiteType, lift_pt⟩ := exists_locallyOfFiniteType_forall_factors W.hom
+  have : CompactSpace W.left := QuasiCompact.compactSpace_of_compactSpace W.hom
+  obtain ⟨T, t, h_finiteType, lift_pt⟩ := exists_locallyOfFiniteType_forall_factors W.left
   have h_noetherian : IsNoetherianRing T :=
     isLocallyNoetherian_Spec.mp (LocallyOfFiniteType.isLocallyNoetherian (t ≫ W.hom))
   let α : Ideal T := 𝔴.map (preimage (t ≫ W.hom)).hom

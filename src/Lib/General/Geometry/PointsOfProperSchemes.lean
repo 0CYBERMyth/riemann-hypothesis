@@ -28,7 +28,7 @@ change to `k`, it also has an étale atlas.
   of `X` with values in `S`, one ideal `I` of `S` describes the ring maps `γ : S →+* B` along which
   `a` lands in `Z`, namely those that kill `I`. It is finitely generated if `i` is of finite
   presentation.
-* `New.Variety.exists_locallyOfFiniteType_forall_factors`: a proper scheme `X` over `Spec R`
+* `New.Variety.exists_locallyOfFiniteType_forall_factors`: a quasi-compact scheme `X`
   receives a morphism `Spec T ⟶ X` from one affine scheme, locally of finite type, through which
   every point with values in a comparable ring (`New.Variety.IsComparableRing`) factors.
 * `New.Variety.isProperOver_pointsToBase`: the functor of points of `X` over `R` satisfies
@@ -160,11 +160,11 @@ open CategoryTheory Limits AlgebraicGeometry CommRingCat Scheme Spec terminal Id
 
 variable {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R)
 
-/-- If X is proper over Spec R, there is a morphism a: Spec T → X, locally of finite type, through
+/-- If X is quasi-compact, there is a morphism a: Spec T → X, locally of finite type, through
 which every morphism Spec O → X factors, for all rings O whose identity map satisfies
 `New.Variety.IsComparableRing`: any two elements are comparable for divisibility after a partition
 by an idempotent. -/
-lemma New.Variety.exists_locallyOfFiniteType_forall_factors [IsProper s] :
+lemma New.Variety.exists_locallyOfFiniteType_forall_factors (X : Scheme) [CompactSpace X] :
     ∃ (T : CommRingCat) (a : Spec T ⟶ X),
       LocallyOfFiniteType a ∧
       ∀ O : CommRingCat,
@@ -172,7 +172,6 @@ lemma New.Variety.exists_locallyOfFiniteType_forall_factors [IsProper s] :
           ∀ z : Spec O ⟶ X, ∃ u : T ⟶ O, Spec.map u ≫ a = z := by
   -- Take the disjoint union of a finite affine open cover `𝒰` of `X`. Partition `Spec O` into
   -- finitely many clopen pieces, each sent by the `O`-valued point `z` into one member of `𝒰`.
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace s
   let 𝒰 : X.OpenCover := X.affineCover.finiteSubcover
   have : LocallyOfFiniteType (Sigma.desc 𝒰.f) :=
     HasRingHomProperty.instIsZariskiLocalAtSource.sigmaDesc inferInstance
@@ -230,7 +229,8 @@ lemma New.Variety.isProperOver_pointsToBase [IsProper s] : IsProperOver (pointsT
   · -- A geometric point `z` whose ring map on `R` lands in the valuation ring `O` extends to
     -- an `O`-point by the valuative criterion, and `O`-points factor through the atlas `a`,
     -- as a valuation ring is a comparable ring.
-    obtain ⟨T, a, -, ha⟩ := exists_locallyOfFiniteType_forall_factors s
+    have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace s
+    obtain ⟨T, a, -, ha⟩ := exists_locallyOfFiniteType_forall_factors X
     refine ⟨T, ⟨a⟩, fun {K} _ _ O z hz ↦ ?_⟩
     let ρ₀ : R →+* O := (baseRingMap (pointsToBase s) z).hom.codRestrict O hz
     obtain ⟨⟨⟨l, hl, -⟩⟩⟩ := (UniversallyClosed.eq_valuativeCriterion.le X (Spec R) s
@@ -454,7 +454,9 @@ lemma isAffinelyCovered_algPointsOf {C : Type 1} [Category C] {ι : C ⥤ CommAl
   -- Take the affine scheme `Spec T` of `exists_locallyOfFiniteType_forall_factors` for the base
   -- change of `W` to `k`: every point with values in a comparable ring factors through `t`.
   let b : Spec (.of k) ⟶ Spec R := specMap (algebraMap R k)
-  obtain ⟨T, t, -, h_lift⟩ := exists_locallyOfFiniteType_forall_factors (snd W.hom b)
+  have : CompactSpace (Limits.pullback W.hom b : Scheme) :=
+    QuasiCompact.compactSpace_of_compactSpace (snd W.hom b)
+  obtain ⟨T, t, -, h_lift⟩ := exists_locallyOfFiniteType_forall_factors (Limits.pullback W.hom b)
   obtain ⟨ρ, hρ⟩ : ∃ ρ : CommRingCat.of k ⟶ T, Spec.map ρ = t ≫ snd W.hom b := map_surjective _
   let : Algebra k T := ρ.hom.toAlgebra
   -- `t` followed by the first projection is a `T`-point of `W` over `Spec R`.
