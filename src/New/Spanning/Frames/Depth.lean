@@ -474,10 +474,6 @@ lemma lintegral_invDepthWeight_le {g : T.G} (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead
   -- Move `g` into the box `F.boxSet`, then use induction on the length of the head.
   obtain ⟨ξ, hξ, h_box⟩ : ∃ ξ ∈ partialUnitriangularGroup j, ξ * g ∈ F.boxSet := h_near
   obtain ⟨γ, hγ, n, hn, rfl⟩ := exists_floorGroup_mul_unipotentBelow hξ
-  have h_floors (a : ℕ) (ha : a ≤ j) :
-      ∫⁻ ν, F.invDepthWeight a x (weylElem a p * (ν * (γ * n * g))) ∂ascConv heisenbergMeasure a ≤
-        (∏ l ∈ .range a, F.floorModulus l (p l)⁻¹) * Γ.loss ^ (10 ^ 6 * (𝔰.n * (𝔰.n * a))) :=
-    Γ.lintegral_invDepthWeight_le_of_mem_boxSet hj hp hx h_box ha
   have h_right_inv : ascConv heisenbergMeasure j ∗ₘ .dirac n = ascConv heisenbergMeasure j :=
     (ascConv_heisenbergMeasure_invariant hn).left
   calc ∫⁻ ν, F.invDepthWeight j x (weylElem j p * (ν * g)) ∂ascConv heisenbergMeasure j
@@ -491,7 +487,7 @@ lemma lintegral_invDepthWeight_le {g : T.G} (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead
       -- `γ⁻¹` commutes with `weylElem j p` and does not change the weight
       simp [weylElem_mul_left_comm, hγ, mul_assoc]
     _ ≤ (∏ l ∈ .range j, F.floorModulus l (p l)⁻¹) * Γ.loss ^ (10 ^ 6 * (𝔰.n * (𝔰.n * j))) :=
-      h_floors j le_rfl
+      Γ.lintegral_invDepthWeight_le_of_mem_boxSet hj hp hx h_box le_rfl
     _ ≤ _ := by
       have hj_le : j ≤ 𝔰.n := hj.step
       grw [floorsConst, pow_three, ← Nat.mul_le_mul_left _ hj_le]
@@ -764,11 +760,6 @@ lemma lintegral_depthWeight_le (hj : j ≤ 𝔰.ϱ) (g y : T.G) (h_near : F.IsNe
   -- then use induction on the length.
   obtain ⟨ξ, hξ, hg⟩ : ∃ ξ ∈ partialUnitriangularGroup j, ξ * g ∈ F.boxSet := h_near
   obtain ⟨γ, hγ, n, hn, rfl⟩ := exists_floorGroup_mul_unipotentBelow hξ
-  have h_floors (a : ℕ) (ha : a ≤ 𝔰.ϱ) (y : T.G) :
-      ∫⁻ ν, Γ.positionsOfSize.indicator (F.depthWeight a (γ * n * g)) ((γ * n * g)⁻¹ * (ν * y))
-        ∂ascConv heisenbergMeasure a ≤ ∏ l ∈ .range a,
-          F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) :=
-    Γ.lintegral_depthWeight_le_of_mem_boxSet hg ha y
   have h_left_inv : .dirac n⁻¹ ∗ₘ ascConv heisenbergMeasure j = ascConv heisenbergMeasure j :=
     (ascConv_heisenbergMeasure_invariant (inv_mem hn)).right
   calc
@@ -783,7 +774,8 @@ lemma lintegral_depthWeight_le (hj : j ≤ 𝔰.ϱ) (g y : T.G) (h_near : F.IsNe
         funext fun z ↦ depthWeight_mul_left hξ
       rw [h_weight]
       simp [mul_assoc]
-    _ ≤ ∏ l ∈ .range j, F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) := h_floors j hj (γ * y)
+    _ ≤ ∏ l ∈ .range j, F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) :=
+      Γ.lintegral_depthWeight_le_of_mem_boxSet hg hj (γ * y)
     _ ≤ _ := by
       -- `Γ.floorConst l` has a further factor `≥ 1` and a larger exponent
       gcongr
