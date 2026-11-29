@@ -239,6 +239,8 @@ lemma classSum_pos [HasFiniteType Γ K] [PartialOrder W] [IsOrderedAddMonoid W]
   exact sum_pos' (fun q _ ↦ smul_nonneg (h_weight q).le (h_nonneg _))
     ⟨c, mem_univ c, smul_pos (h_weight c) hc⟩
 
+/-- The class sum of the constant function `1` is strictly positive when `(Γ, K)`
+has finite type. -/
 lemma classSum_one_pos [HasFiniteType Γ K] : (0 : ℝ) < classSum Γ K 1 :=
   classSum_pos (fun _ ↦ zero_le_one) (c := mk Γ K 1) zero_lt_one
 
