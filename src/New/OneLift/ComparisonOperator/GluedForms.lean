@@ -153,8 +153,10 @@ omit [DecidableEq n] in
 private lemma reduction_genIntAdele_mul_eq_zero_iff {x : Ô E} {z : 𝔸f E}
     (hx : (x : 𝔸f E) = O.genIdele.val * z) :
     O.chosenModulusSq.reduction (O.genIntAdele * x) = 0 ↔ z ∈ Ô E := by
-  rw [reduction_levelModulus_eq_zero_iff, Subring.coe_mul, hx]
-  simp [sq, mul_assoc]
+  rw [reduction_levelModulus_eq_zero_iff]
+  change O.genIdele⁻¹.val ^ 2 * (O.genIdele.val * (x : 𝔸f E)) ∈ Ô E ↔ _
+  rw [hx, sq, mul_assoc O.genIdele⁻¹.val, ← mul_assoc O.genIdele⁻¹.val O.genIdele.val,
+    Units.inv_mul, one_mul, ← mul_assoc, Units.inv_mul, one_mul]
 
 namespace DividedSplitting
 
