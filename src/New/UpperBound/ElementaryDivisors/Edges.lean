@@ -194,6 +194,26 @@ lemma depthScaling_eq_kroneckerPi (r : ℕ) :
       symPowMatrix n (diagonal fun b : Fin k ↦ T.sqrtPrime ^ T.deepIndicator r (b, s)) :=
   T.diagonal_pow_depth T.sqrtPrime
 
+/-- Let `u` lie in the parahoric subgroup for the blocks of sizes `r` and `k - r`. In each letter
+`s`, the entry `(i, j)` of the letter matrix of `u` times `w ^ e_i` is divisible by `w ^ e_j`, where
+`e_b = T.deepIndicator r (b, s)` is `1` at the deep variables and `0` at the others: the entries in
+a shallow row and a deep column are divisible by `p = w ^ 2`. -/
+private lemma sqrtPrime_pow_dvd_mul_letterMatrix {r : ℕ} {u : GL (Fin k) W}
+    (hu : u ∈ parahoric W (twoBlock k r)) (s : ZMod N) (i j : Fin k) :
+    T.sqrtPrime ^ T.deepIndicator r (j, s) ∣
+      T.sqrtPrime ^ T.deepIndicator r (i, s) * T.letterMatrix s u i j := by
+  obtain hij | hij := le_or_gt (T.deepIndicator r (j, s)) (T.deepIndicator r (i, s))
+  · exact (pow_dvd_pow T.sqrtPrime hij).mul_right _
+  · -- The deep block is the second one for `s` even and the first one for `s` odd.
+    have h_even (hs : T.isEven s = true) : twoBlock k r i < twoBlock k r j := by
+      grind [deepIndicator, twoBlock]
+    have h_odd (hs : T.isEven s = false) : twoBlock k r j < twoBlock k r i := by
+      grind [deepIndicator, twoBlock]
+    have hp : T.sqrtPrime ^ 2 ∣ T.letterMatrix s u i j := by
+      rw [T.sqrtPrime_sq]
+      exact T.p_dvd_letterMatrix_of_mem_parahoric s hu i j h_even h_odd
+    exact ((pow_dvd_pow T.sqrtPrime (by grind [deepIndicator])).trans hp).mul_left _
+
 /-- The stabilizer of the edge preserves its halfway lattice, spanned by the monomials
 `w ^ (-depth β) z ^ β`. The diagonal matrix `Δ = T.depthScaling k n r` has entries `w ^ depth β`. If
 `u` lies in the parahoric subgroup for the blocks of sizes `r` and `k - r`, which stabilizes the
@@ -204,18 +224,8 @@ lemma exists_depthScaling_mul_letterRep_eq {r : ℕ} {u : GL (Fin k) W}
       T.depthScaling k n r * T.letterRep n u = A * T.depthScaling k n r := by
   -- The entries in a shallow row and a deep column are divisible by `p = w ^ 2`.
   have h_dvd (s : ZMod N) (i j : Fin k) : T.sqrtPrime ^ T.deepIndicator r (j, s) ∣
-      T.sqrtPrime ^ T.deepIndicator r (i, s) * T.letterMatrix s u i j := by
-    obtain hij | hij := le_or_gt (T.deepIndicator r (j, s)) (T.deepIndicator r (i, s))
-    · exact (pow_dvd_pow T.sqrtPrime hij).mul_right _
-    · -- The deep block is the second one for `s` even and the first one for `s` odd.
-      have h_even (hs : T.isEven s = true) : twoBlock k r i < twoBlock k r j := by
-        grind [deepIndicator, twoBlock]
-      have h_odd (hs : T.isEven s = false) : twoBlock k r j < twoBlock k r i := by
-        grind [deepIndicator, twoBlock]
-      have hp : T.sqrtPrime ^ 2 ∣ T.letterMatrix s u i j := by
-        rw [T.sqrtPrime_sq]
-        exact T.p_dvd_letterMatrix_of_mem_parahoric s hu i j h_even h_odd
-      exact ((pow_dvd_pow T.sqrtPrime (by grind [deepIndicator])).trans hp).mul_left _
+      T.sqrtPrime ^ T.deepIndicator r (i, s) * T.letterMatrix s u i j :=
+    T.sqrtPrime_pow_dvd_mul_letterMatrix hu s i j
   -- The quotients form the integral matrix `A s` of the letter `s`.
   choose A hA using fun s i j ↦ exists_eq_mul_left_of_dvd (h_dvd s i j)
   have h_letter (s : ZMod N) :
