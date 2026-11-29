@@ -178,6 +178,22 @@ private lemma smul_mem_of_div_mem_range {O : Type*} [CommRing O] [Algebra O ℂ]
   refine nsmul_mem (sum_mem fun r _ ↦ ?_) _
   simp [← hb, M.smul_mem, hT r]
 
+/-- If finitely many elements `v j` of the fraction field `K` of a valuation ring `O` are not all
+zero, one of them is not zero and every quotient `v j' / v j` by it is the image of an element of
+`O`: take one of largest valuation. -/
+private lemma exists_ne_zero_forall_div_mem_range (O : Type*) {K : Type*} [CommRing O] [IsDomain O]
+    [ValuationRing O] [Field K] [Algebra O K] [IsFractionRing O K] {ι : Type*} [Finite ι]
+    {v : ι → K} (hv : ∃ j, v j ≠ 0) :
+    ∃ j, v j ≠ 0 ∧ ∀ j', ∃ b : O, algebraMap O K b = v j' / v j := by
+  obtain ⟨j₀, hj₀⟩ := hv
+  have h_nonempty : Nonempty ι := ⟨j₀⟩
+  obtain ⟨j, h_max⟩ := Finite.exists_max fun j ↦ valuation O K (v j)
+  refine ⟨j, fun h_zero ↦ hj₀ ?_, fun j' ↦ ?_⟩
+  · simpa [h_zero] using h_max j₀
+  · refine (mem_integer_iff O K _).mp ?_
+    rw [Valuation.mem_integer_iff, map_div₀]
+    exact div_le_one_of_le₀ (h_max j') zero_le
+
 /-- Let `O` be a valuation ring with fraction field `ℂ`, and `f`, `g` finite families of theta
 functions. Suppose that (a) a natural number that is a unit of `O` kills the dual lattice modulo
 `L`, (b) neither family is zero, and (c) the weights `c` are such that, for `a` in the dual lattice,
@@ -228,20 +244,18 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
       simp only [Pi.smul_apply, Finset.sum_apply, Algebra.smul_def, Finset.mul_sum, A]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
       exact (mul_mul_div_mul_eq_inv_mul_of_mul_mul_eq_one (he_mul s) _ _ _ _).symm
-  -- Among the values `A s (u j) z` of a non-zero family, one of largest valuation divides all the
-  -- others; it is not zero, or else all values vanish and `expand` gives `f i z • u k = 0`.
+  -- Some value `A s (u j) z` of a non-zero family is not zero, or else all values vanish and
+  -- `expand` gives `f i z • u k = 0`. Then one of largest valuation divides all the others.
   have exists_max {ι : Type} [Finite ι] {u : ι → B.thetaSpace χ} {k : ι} (hu : u k ≠ 0) :
       ∃ (j : ι) (s : G), (A s (u j)).val z ≠ 0 ∧
         ∀ (j' : ι) (s' : G), ∃ b : O,
           algebraMap O ℂ b = (A s' (u j')).val z / (A s (u j)).val z := by
-    have h_nonempty : Nonempty ι := ⟨k⟩
-    obtain ⟨⟨j, s⟩, h_max⟩ :=
-      Finite.exists_max fun p : ι × G ↦ valuation O ℂ ((A p.snd (u p.fst)).val z)
-    refine ⟨j, s, fun h_zero ↦ ?_, fun j' s' ↦ ?_⟩
-    · -- all values vanish by `h_max`, so the right side of `h_expand` is `0`; the left is not,
-      -- as `f i z ≠ 0`, `u k ≠ 0` and the order of `G` is a unit
-      have h_all_zero : ∀ (j' : ι) (s' : G), (A s' (u j')).val z = 0 := fun j' s' ↦ by
-        simpa [h_zero] using h_max (j', s')
+    have h_some : ∃ p : ι × G, (A p.snd (u p.fst)).val z ≠ 0 := by
+      by_contra! h_none
+      -- all values vanish, so the right side of `expand` is `0`; the left is not, as
+      -- `f i z ≠ 0`, `u k ≠ 0` and the order of `G` is not zero
+      have h_all_zero : ∀ (j' : ι) (s' : G), (A s' (u j')).val z = 0 := fun j' s' ↦
+        h_none (j', s')
       have h_rhs : (Nat.card G : O) • ((f i).val z / 1) • (u k).val = 0 := by
         rw [expand (f i) (u k) 1]
         simp only [h_all_zero, zero_div, zero_smul, smul_zero, Finset.sum_const_zero]
@@ -256,7 +270,8 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
           exact (smul_eq_zero.mp h_smul).resolve_left h_ne
         exact (smul_eq_zero.mp h1).resolve_left hz
       exact hu (Subtype.ext h_uk)
-    · exact (mem_integer_iff O ℂ _).mp (div_le_one_of_le₀ (h_max (j', s')) zero_le)
+    obtain ⟨⟨j, s⟩, h_ne, h_div⟩ := exists_ne_zero_forall_div_mem_range O h_some
+    exact ⟨j, s, h_ne, fun j' s' ↦ h_div (j', s')⟩
   obtain ⟨i₀, s, f_ne, f_max⟩ := exists_max hf
   obtain ⟨k₀, t, g_ne, g_max⟩ := exists_max hg
   let γ : ℂ := (A t (g k₀)).val z / (A s (f i₀)).val z
