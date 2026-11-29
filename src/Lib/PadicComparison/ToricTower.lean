@@ -9,6 +9,7 @@ import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Order.Star.Rat
 public import Lib.PadicComparison.Descent.AlmostDescent
 import Lib.PadicComparison.Descent.TestCovers
+public import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Wang sequence on C × Bℕ, lines, and root systems of units via periodic sequences
@@ -497,9 +498,6 @@ def periodicSeq.shift : periodicSeq R →ₐ[OFlat] periodicSeq R where
 open periodicSeq Multiplicative NeZero NNRat IsCell Submonoid Equiv MonoidalCategory
 
 variable {R} {M : ModuleCat OFlat} {D E : Type*} [CommRing D] [IsDomain D] [CommRing E] [IsDomain E]
-
-/-- The factorial of a natural number is not zero. -/
-instance {n : ℕ} : NeZero n ! := ⟨factorial_ne_zero n⟩
 
 /-- A sequence `f` with a positive period `n` is periodic in the sense of `New.Variety.periodicSeq`:
 for `m ≥ n` the number `m !` is a multiple of `n`, hence a period. -/
