@@ -48,12 +48,14 @@ lemma stdForm_mul_self : stdForm E s * stdForm E s = 1 := by
   simp [stdForm, funext_iff, ← Int.cast_mul]
 
 omit [Fintype n] in
+/-- The standard form `stdForm E (1 : n → ℤˣ)` is the identity matrix. -/
 @[simp]
 lemma stdForm_one : stdForm E (1 : n → ℤˣ) = 1 := by
   rw [stdForm, ← diagonal_one, diagonal_eq_diagonal_iff]
   intro i
   ext <;> simp
 
+/-- The standard form `stdForm E s` is a unit in the matrix ring. -/
 @[simp]
 lemma isUnit_stdForm : IsUnit (stdForm E s) := .of_mul_eq_one _ stdForm_mul_self
 
@@ -84,15 +86,19 @@ its adeles. Over the adeles `J = (x⁻¹)ᴴ S x⁻¹`. -/
 lemma map_J (V : Space E n s) : V.J.map toAdele = V.x⁻¹.valᴴ * stdForm E s * V.x⁻¹.val :=
   (gram_inv_of_gram_eq V.gram_point).symm
 
+/-- The Gram matrix `V.J` of a space `V` is a unit in the matrix ring. -/
 @[simp]
 lemma isUnit_J (V : Space E n s) : IsUnit V.J := by
   have h_adelic : IsUnit (toAdele.mapMatrix V.J) := by simp [map_J]
   exact isUnit_of_mapMatrix toAdele h_adelic
 
+/-- Over the adeles, `V.J⁻¹` is a left inverse to `V.J`. -/
 lemma map_J_inv_mul_map_J (V : Space E n s) : V.J⁻¹.map toAdele * V.J.map toAdele = 1 := by
   have h_det : IsUnit V.J.det := (isUnit_iff_isUnit_det V.J).mp V.isUnit_J
   simp [← Matrix.map_mul, nonsing_inv_mul V.J h_det]
 
+/-- Over the adeles, `V.J⁻¹` equals `V.x.val * stdForm E s * V.x.valᴴ`, where
+`V.x` is the point of `V`, an invertible adelic matrix. -/
 lemma map_J_inv (V : Space E n s) :
     V.J⁻¹.map toAdele = V.x.val * stdForm E s * V.x.valᴴ := by
   have h_gram_mul_stdForm : V.x.valᴴ * V.J.map toAdele * V.x.val * stdForm E s = 1 := by
@@ -102,11 +108,13 @@ lemma map_J_inv (V : Space E n s) :
     simpa only [mul_assoc] using h_gram_mul_stdForm
   exact left_inv_eq_right_inv V.map_J_inv_mul_map_J h_right_inv
 
+/-- The Gram matrix `V.J` of a space `V` is Hermitian. -/
 lemma isHermitian_J (V : Space E n s) : V.J.IsHermitian := by
   have h_adelic : V.Jᴴ.map toAdele = V.J.map toAdele := by
     simp [← conjTranspose_map_toAdele, map_J, mul_assoc]
   exact map_injective toAdele.injective h_adelic
 
+/-- The conjugate transpose of the Gram matrix `V.J` equals `V.J`. -/
 lemma conjTranspose_J (V : Space E n s) : V.Jᴴ = V.J := V.isHermitian_J.eq
 
 /-- The Gram matrix `J` of a space `V` is hermitian, so for matrices `X`, `Y` over `E` with rows

@@ -133,7 +133,7 @@ lemma log_classNumber_le : log (NumberField.classNumber D.E) ≤ D.x ^ 30 := by
   -- The last step compares sizes: `f ≤ x¹²` and `log rd_E ≤ 12 log x`.
   calc _ ≤ log ((2 ^ (2 * D.f) * (D.rootDisc ^ D.f) ^ 2) ^ (2 * D.f + 1)) :=
         log_le_log (mod_cast NumberField.classNumber_pos D.E) h_bound
-    _ ≤ D.x ^ 30 := D.le_of_hasLogBound
+    _ ≤ D.x ^ 30 := D.le_of_hasLogBound (by scale_grind D)
 
 /-! ### Weights
 
@@ -173,14 +173,12 @@ lemma log_M_div_bigOmega_mem_Icc :
   · simpa using log_le_log (by positivity) h_lower
   · simpa using log_le_log (HasLogBound.pos D) h_upper
 
-/-- For admissible data `D`, `|log (M rd_E / 2π)| ≤ 23 log b`. Here `b = exp D.logB` is the largest
-scale, `M = p₀ p₁` is the product of the two distinct primes `pᵢ = D.levelPrime i`, which lie in
-`[b¹⁰, b¹¹]`, and `rd_E = D.rootDisc` is the root discriminant of the CM field `E` of the data. -/
-lemma abs_log_M_mul_rootDisc_le : |log (D.M * D.rootDisc / (2 * π))| ≤ 23 * D.logB := by
-  -- By sizes: `b²⁰ ≤ M ≤ b²²` and `x¹⁰ ≤ rd_E ≤ x¹²`.
-  have h_lower : 1 ≤ D.M * D.rootDisc / (2 * π) := D.le_of_hasLogBound
-  have h_upper : D.M * D.rootDisc / (2 * π) ≤ D.b ^ 23 := D.le_of_hasLogBound
-  rw [abs_of_nonneg (log_nonneg h_lower)]
-  simpa using log_le_log (one_pos.trans_le h_lower) h_upper
+/-- For admissible data `D`, `log (M rd_E / 2π)` lies between `19 log b` and `23 log b`.
+Here `M = D.M` is the product of the two principal-level primes, `rd_E = D.rootDisc` is the root
+discriminant, and `log b = D.logB`. -/
+lemma log_M_mul_rootDisc_mem_Icc :
+    log (D.M * D.rootDisc / (2 * π)) ∈ Icc (19 * D.logB) (23 * D.logB) :=
+  log_mul_div_two_pi_mem_Icc D.le_of_hasLogBound D.M_mem_Icc
+    ⟨one_le_rootDiscr D.E, D.le_of_hasLogBound⟩
 
 end New.Data

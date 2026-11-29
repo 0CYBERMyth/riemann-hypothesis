@@ -8,7 +8,6 @@ public import Lib.Weil.Periods.DescentVanishing
 public import New.UpperBound.Objects.AuxiliaryPair
 import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
 import Lib.ClassField.HeckeCharacter.TameModulus
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # The bottom of the tower: from the block datum to all data
@@ -75,6 +74,7 @@ lemma submatrix_inclMatrix [DecidableEq r] [Fintype n] : (inclMatrix R ι).subma
   rw [← inclMatrix_transpose_mul, inclMatrix_transpose_mul_self]
 
 omit [Fintype r] in
+/-- Evaluation of `inclMatrix R ι a b` is zero when the row index `a` is outside `range ι`. -/
 lemma inclMatrix_apply_of_notMem_range {a : n} (ha : a ∉ Set.range ι) (b : r) :
     inclMatrix R ι a b = 0 :=
   one_apply_ne fun h : a = ι b ↦ ha ⟨b, h.symm⟩
@@ -84,6 +84,7 @@ lemma inclMatrix_mulVec_apply_embedding [DecidableEq r] (μ : r → R) (b : r) :
     (inclMatrix R ι *ᵥ μ) (ι b) = μ b := by
   simp [inclMatrix, mulVec, dotProduct, Matrix.one_apply]
 
+/-- Matrix-vector product with `inclMatrix` vanishes on indices outside the range of `ι`. -/
 lemma inclMatrix_mulVec_apply_of_notMem_range (μ : r → R) {a : n} (ha : a ∉ Set.range ι) :
     (inclMatrix R ι *ᵥ μ) a = 0 := by
   simp [mulVec, dotProduct, inclMatrix_apply_of_notMem_range ι ha]
@@ -119,6 +120,7 @@ lemma completeColumns_apply_of_notMem [DecidableEq r]
   have h_ne (c : r) : ι c ≠ b := fun h ↦ hb ⟨c, h⟩
   simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, h_ne]
 
+/-- Completing matrix columns commutes with scalar ring homomorphisms `f`. -/
 lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
     (completeColumns ι u).map f = completeColumns ι (u.map f) := by
   ext a b
@@ -127,6 +129,7 @@ lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
 variable [Fintype n]
 
 omit [Fintype r] in
+/-- Row-vector multiplication by `inclMatrix` restricts the vector to the indices `ι`. -/
 lemma vecMul_inclMatrix (l : n → R) : l ᵥ* inclMatrix R ι = l ∘ ι := by
   ext b
   simp [inclMatrix, vecMul, dotProduct, Matrix.one_apply]
@@ -135,6 +138,8 @@ lemma vecMul_inclMatrix (l : n → R) : l ᵥ* inclMatrix R ι = l ∘ ι := by
 the entries of `l` indexed by `ι` and `λ'` has the other entries. -/
 def rowShear (v : r → R) (l : n → R) : Matrix n n R := 1 + vecMulVec (inclMatrix R ι *ᵥ v) l
 
+/-- When `l ᵥ* x = 0`, left-multiplying `x` by `rowShear ι v l` leaves `x`
+unchanged. -/
 lemma rowShear_mul_eq_self_of_vecMul_eq_zero {v : r → R} {l : n → R} {x : Matrix n r R}
     (hlx : l ᵥ* x = 0) :
     rowShear ι v l * x = x := by
@@ -171,10 +176,13 @@ lemma det_rowShear [DecidableEq r] (v : r → R) (l : n → R) :
     vecMul_inclMatrix]
 
 omit [Fintype n] in
+/-- Applying a ring homomorphism `f` entrywise to `rowShear ι v l` gives
+`rowShear ι (f ∘ v) (f ∘ l)`. -/
 lemma map_rowShear (f : R →+* R') (v : r → R) (l : n → R) :
     (rowShear ι v l).map f = rowShear ι (f ∘ v) (f ∘ l) := by
   ext a b
-  simp [rowShear, inclMatrix, mulVec, dotProduct, vecMulVec_apply, Matrix.one_apply, apply_ite f]
+  simp [rowShear, RingHom.map_mulVec, map_inclMatrix,
+      vecMulVec_apply, Matrix.one_apply, apply_ite f]
 
 /-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the first block of `t` is `s`. -/
 lemma submatrix_eq_of_transpose_mul_inclMatrix [DecidableEq r]
@@ -197,6 +205,8 @@ section Hyperplane
 
 variable {k r : Type} [Field k] [Fintype r] [DecidableEq r]
 
+/-- An element `s : GL r k` lies in `hyperplaneGroup l` if and only if
+`(s : Matrix r r k)` has the form `1 + vecMulVec v l` for some `v`. -/
 lemma mem_hyperplaneGroup {l : r → k} {s : GL r k} :
     s ∈ hyperplaneGroup l ↔ ∃ v : r → k, (s : Matrix r r k) = 1 + vecMulVec v l := .rfl
 
@@ -437,6 +447,7 @@ they tend to `0` at every finite place, like the powers of a uniformiser at one 
 def factorialIdele (i : ℕ) : (𝔸f E)ˣ := (isUnit_natCast_finAdele (E := E) i.factorial_ne_zero).unit
 
 variable (E) in
+/-- Coercing `factorialIdele E i` to `𝔸f E` equals `i.factorial`. -/
 lemma val_factorialIdele (i : ℕ) : (factorialIdele E i : 𝔸f E) = i.factorial := rfl
 
 variable (m S) in
@@ -462,6 +473,7 @@ lemma mem_factorialBox_iff_exists {i : ℕ} {x : m → 𝔸f E} :
   rintro ⟨y, hy, h_eq⟩
   rwa [h_eq, smul_smul, t.inv_mul, one_smul]
 
+/-- The set `factorialBox m S i` is open in `m → 𝔸f E`. -/
 lemma isOpen_factorialBox [Fintype m] (i : ℕ) : IsOpen (factorialBox m S i : Set (m → 𝔸f E)) :=
   (isOpen_integralBox (S := S)).preimage (continuous_const_smul (factorialIdele E i)⁻¹.val)
 
@@ -561,6 +573,7 @@ variable {E r n : Type} [Field E] [CMType E]
 def matrixAt (w : FinPlace E) (x : n × r → 𝔸f E) : Matrix n r (LocField w) :=
   (vecToMatrix x).map (evalAt w)
 
+/-- Evaluating `matrixAt w x` at row `a` and column `b` equals `x (a, b) w`. -/
 lemma matrixAt_apply (w : FinPlace E) (x : n × r → 𝔸f E) (a : n) (b : r) :
     matrixAt w x a b = x (a, b) w := rfl
 
@@ -593,6 +606,8 @@ def leftMul : Representation (𝔸f E) (Gf E n) (n × r → 𝔸f E) where
   map_mul' h k := LinearMap.ext fun x ↦ congrArg matrixToVec
     (Matrix.mul_assoc (h : Matrix n n (𝔸f E)) (k : Matrix n n (𝔸f E)) (vecToMatrix x))
 
+/-- `leftMul E r n h x` is `matrixToVec` of the matrix product
+`h * vecToMatrix x`. -/
 lemma leftMul_apply (h : Gf E n) (x : n × r → 𝔸f E) :
     leftMul E r n h x = matrixToVec ((h : Matrix n n (𝔸f E)) * vecToMatrix x) := rfl
 
