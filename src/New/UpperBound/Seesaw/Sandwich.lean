@@ -214,6 +214,31 @@ lemma latticeSplitsAt_of_generates {Y : Grading V N X s} {q : (𝔸f E)ˣ} {k : 
   exact add_mem ((Y.latticeMinus x).smul_mem ⟨_, hn⟩ h_sub_mem)
     ((Y.latticeMinus x).smul_mem ⟨_, mul_mem (idem_mem_Ô _) hc⟩ hy)
 
+/-- A vector of `Λ'⁻` whose `q ^ k` multiple is not in `Λ⁻` forces `s` odd and a
+place `w ∈ P` where the lattice of `x` splits. -/
+private lemma odd_and_exists_mem_latticeSplitsAt_of_notMem {E X ι : Type}
+    [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
+    {ε : ι → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} {Y : Grading V N (X ⊕ Unit) s}
+    {a π q : (𝔸f E)ˣ} {u : unitary (𝔸f E)} {P : Finset (FinPlace E)} {k : ℕ}
+    {x : Gf E ι} (hL : Y.SpansLattice a π u) (hπ : IsSplitSquarefree P N π)
+    (hq : ∀ w : FinPlace E, w ∈ P ∨ star w ∈ P → v (q.val w) = 1)
+    (h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x)
+    (h_dual : q.val ^ k • Y.latticePlus x ≤ Y.latticePlus 1)
+    {y : ι → 𝔸f E} (hy : y ∈ Y.latticeMinus x) (hy_notMem : q.val ^ k • y ∉ Y.latticeMinus 1) :
+    Odd s ∧ ∃ w ∈ P, Y.LatticeSplitsAt w x := by
+  have h_plus : q.val ^ k • y ∈ Y.latticePlus 1 :=
+    smul_le_iff_forall.1 h_dual y (latticeMinus_le_latticePlus hy)
+  obtain ⟨hs, w, hw, h_gen⟩ : Odd s ∧ ∃ w : FinPlace E, (w ∈ P ∨ star w ∈ P) ∧
+      ∀ z ∈ Y.latticePlus 1,
+        ∃ c ∈ Ô E, (idem {w} : 𝔸f E) • (z - c • q.val ^ k • y) ∈ Y.latticeMinus 1 :=
+    hL.odd_and_exists_place_of_notMem_latticeMinus hπ h_plus hy_notMem
+  have hw_star : star w ∈ P ∨ star (star w) ∈ P := by simpa [or_comm] using hw
+  have h_split : Y.LatticeSplitsAt w x :=
+    latticeSplitsAt_of_generates h_lower h_dual hy (hq w hw) (hq (star w) hw_star) h_gen
+  rcases hw with hw | hw
+  · exact ⟨hs, w, hw, h_split⟩
+  · exact ⟨hs, star w, hw, h_split.conj⟩
+
 /-- Let the lattice of `1` have the basis `gradedLatticeBasis` built from the ideles `a`, `π` and
 the unitary adele `u`. Let `N = π π̄` with `π` a uniformiser at the places of `P`, none of which has
 its conjugate in `P`, and a unit elsewhere, and let `q` be a unit at the places of `P` and their
@@ -234,18 +259,8 @@ lemma SpansLattice.hasLatticeBounds_or_latticeSplitsAt {Y : Grading V N (X ⊕ U
     by_contra! h_upper
     exact h_fail ⟨h_lower, smul_le_iff_forall.2 h_upper⟩
   -- The vector `q ^ k y` of `Λ⁺` is not in `Λ⁻`, so it generates `Λ⁺` over `Λ⁻` at some `w ∣ N`.
-  have h_plus : q.val ^ k • y ∈ Y.latticePlus 1 :=
-    smul_le_iff_forall.1 h_dual y (latticeMinus_le_latticePlus hy)
-  obtain ⟨hs, w, hw, h_gen⟩ : Odd s ∧ ∃ w : FinPlace E, (w ∈ P ∨ star w ∈ P) ∧
-      ∀ z ∈ Y.latticePlus 1,
-        ∃ c ∈ Ô E, (idem {w} : 𝔸f E) • (z - c • q.val ^ k • y) ∈ Y.latticeMinus 1 :=
-    hL.odd_and_exists_place_of_notMem_latticeMinus hπ h_plus hy_notMem
-  have hw_star : star w ∈ P ∨ star (star w) ∈ P := by simpa [or_comm] using hw
-  have h_split : Y.LatticeSplitsAt w x :=
-    latticeSplitsAt_of_generates h_lower h_dual hy (hq w hw) (hq (star w) hw_star) h_gen
-  rcases hw with hw | hw
-  · exact ⟨hs, w, hw, h_split⟩
-  · exact ⟨hs, star w, hw, h_split.conj⟩
+  exact odd_and_exists_mem_latticeSplitsAt_of_notMem hL hπ hq h_lower h_dual
+    hy hy_notMem
 
 /-- Suppose that each translate `r x` by the finite Bessel subgroup `Y.besselFin` whose lattice is
 graded (closed under the projections to the grades) has the bounds `Y.HasLatticeBounds q k`. Then
