@@ -543,10 +543,12 @@ lemma isCutoff_sum_classWeight (h : S.Fits V l kw Y η) [S.IsAdmissible] :
       fun r : Y.besselGroup ↦ ∑ c : S.Classes, h.classWeight c r := by
   refine ⟨by fun_prop, fun r ↦ ?_⟩
   rw [lintegral_count]
+  -- Move `r` into a class coset `G(F_∞) × h_d J`.
   obtain ⟨γ, hγ, d, hd⟩ := h.exists_ratBessel_mul_mem_coset r
   let γ' : Y.ratBessel.subgroupOf Y.besselGroup := ⟨⟨γ, (mem_inf.mp hγ).2⟩, hγ⟩
   rw [← (Equiv.mulRight γ').tsum_eq]
-  simpa only [Equiv.coe_mulRight, mul_smul] using h.tsum_classWeight_eq_one_of_mem_coset (γ' • r) d hd
+  simpa only [Equiv.coe_mulRight, mul_smul] using
+    h.tsum_classWeight_eq_one_of_mem_coset (γ' • r) d hd
 
 /-- **The quotient `[R] / J'` is the disjoint union of the `U_c \ R(F_∞)`.** Suppose `V` fits the
 admissible filling data `S`.

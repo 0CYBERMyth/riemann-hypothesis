@@ -142,12 +142,15 @@ lemma IsNearPair.inert_and_odd {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h :
   obtain ⟨-, h_mem⟩ := mem_positivePartnerExponents.1 h.exponent_mem
   exact (mem_partnerExponents.1 h_mem).resolve_left h.ne_d
 
+/-- The prime `p` of a near pair is inert in the quadratic extension. -/
 lemma IsNearPair.inert {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) :
     chiK P.d p = -1 := h.inert_and_odd.1
 
+/-- The exponent `e` of any near pair `(τ, e)` is an odd integer. -/
 lemma IsNearPair.odd {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) : Odd e :=
   h.inert_and_odd.2
 
+/-- The exponent `e` of any near pair `(τ, e)` is strictly positive. -/
 lemma IsNearPair.pos {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) : 0 < e :=
   h.odd.pos
 

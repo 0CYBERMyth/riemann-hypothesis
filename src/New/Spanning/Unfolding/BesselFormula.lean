@@ -384,17 +384,8 @@ theorem exists_besselFn_eq_integral (h : S.Fits V l kw Y η) :
               t (conjWeylRep kw 0 (Y.leviPart ⟨(s.val, 1), s.property⟩).fst ζ)) ∂haar := by
   -- Take the point with components `x v` and pair with the tensor product of the vectors `u v`;
   -- the constants `a v`, the formal degrees and the ratio `c` of the Haar measures go into `t`.
-  have h_avg (v : InfinitePlace E) :
-      ∃ (a : ℝ) (x : 𝔰.G₁) (u : EuclideanSpace ℂ (S.besselSystem v).Index), ∀ y : 𝔰.G₁,
-        Integrable (besselIntegrand (l v) (S.besselSystem v).rep x u y) 𝔰.besselGraphMeasure ∧
-          (S.besselSystem v).besselFn .full y =
-            a • besselAverage (l v) (S.besselSystem v).rep x u y :=
-    (h.isDiscreteSeriesBessel v).exists_eq_besselAverage
-  choose a x u h_int h_eq using h_avg
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ F : (InfinitePlace E → 𝔰.besselGraph) → ℂ,
-      ∫ q, F q ∂(Measure.pi fun _ : InfinitePlace E ↦ 𝔰.besselGraphMeasure) =
-        c * ∫ s : Y.besselReal, F (h.besselRealToPi s) ∂haar :=
-    h.exists_integral_pi_eq
+  choose a x u h_int h_eq using fun v ↦ (h.isDiscreteSeriesBessel v).exists_eq_besselAverage
+  obtain ⟨c, hc⟩ := h.exists_integral_pi_eq
   obtain ⟨g, rfl⟩ : ∃ g : GInf E ε, h.realHomeomorph g = x := h.realHomeomorph.surjective x
   let w : S.BesselCoord → ℂ := fun i ↦ ∏ v, u v (i v)
   let C : ℂ := (∏ v, (a v : ℂ)) * c / ∏ v, ((l v).formalDegree : ℂ)
@@ -403,12 +394,6 @@ theorem exists_besselFn_eq_integral (h : S.Fits V l kw Y η) :
   refine ⟨g, t, fun y ζ ↦ ?_⟩
   let f (v : InfinitePlace E) : 𝔰.besselGraph → EuclideanSpace ℂ (S.besselSystem v).Index :=
     besselIntegrand (l v) (S.besselSystem v).rep (h.realHomeomorph g v) (u v) (h.realHomeomorph y v)
-  have h_prod (s : Y.besselReal) :
-      (fun i : S.BesselCoord ↦ ∏ v, f v (h.besselRealToPi s v) (i v)) =
-        (∏ v, (l v).dsCoeffInFrame ((h.realHomeomorph g v)⁻¹ * h.realHomeomorph (s * y) v)) •
-          (h.besselChar (s.val, 1))⁻¹ • (kroneckerPi fun v ↦ ((S.besselSystem v).rep
-            (unitSignEquiv 𝔰.κ ((Y.leviPart ⟨(s.val, 1), s.property⟩).1 v))⁻¹).val) *ᵥ w :=
-    h.prod_besselIntegrand g y u s
   have h_besselFn : S.besselFn .full (h.realHomeomorph y) = (∏ v, (a v : ℂ)) •
       fun i ↦ ∏ v, (∫ s, f v s ∂𝔰.besselGraphMeasure) (i v) := by
     simp [funext_iff, Filling.besselFn, f, h_eq, besselAverage, Finset.prod_mul_distrib]
@@ -418,11 +403,11 @@ theorem exists_besselFn_eq_integral (h : S.Fits V l kw Y η) :
         rw [h_besselFn, dotProduct_smul, dotProduct_prod_integral _ fun v ↦ h_int v _, hc,
           smul_eq_mul, mul_assoc]
     _ = _ := by
-        -- Compare the integrands at `s` by the factorization `h_prod`.
+        -- Factor the local integrands at `s` and pair the resulting tensor with the Weyl vector.
         rw [← integral_const_mul]
         refine integral_congr_ae (.of_forall fun s ↦ ?_)
-        simp only [h_prod, mul_assoc g⁻¹, h.conj_typeKernel, ht, C, weylBesselEquiv_conjWeylRep,
-          dotProduct_smul, dotProduct_mulVec, smul_eq_mul]
+        simp only [f, h.prod_besselIntegrand g y u s, mul_assoc g⁻¹, h.conj_typeKernel, ht, C, w,
+          weylBesselEquiv_conjWeylRep, dotProduct_smul, dotProduct_mulVec, smul_eq_mul]
         field_simp [h.prod_formalDegree_ne_zero]
 
 end Filling.Fits

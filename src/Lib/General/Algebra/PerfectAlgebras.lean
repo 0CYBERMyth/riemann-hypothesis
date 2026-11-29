@@ -294,11 +294,10 @@ lemma exists_C_of_toLaurent_sub_invert_eq {R : Type} [CommRing R] (f g : R) (P Q
 /-- If p = 0 in S, every S-algebra k that is a field maps injectively to a perfect S-algebra. -/
 lemma exists_injective_algHom_perfect (hp : (p : S) = 0) (k : Type) [Field k] [Algebra S k] :
     ∃ (K : PerfectAlg p S) (η : k →ₐ[S] K.obj), Injective η := by
-  -- The perfection of `k = k/0` will do: an element of its kernel is nilpotent, so zero.
-  obtain ⟨K, η, -, h_ker, -⟩ := exists_perfection_quotient hp k 0
-  refine ⟨K, η, (injective_iff_map_eq_zero η).2 fun u hu ↦ ?_⟩
-  obtain ⟨n, hn⟩ := h_ker u 0 (by rw [hu, map_zero])
-  exact eq_zero_of_pow_eq_zero (n := p ^ n) (by simpa [ne] using hn)
+  have : CharP k p := (charP_iff_prime_eq_zero Fact.out).2 (natCast_eq_zero_of_algebra hp k)
+  algebraize [(PerfectClosure.of k p).comp (algebraMap S k)]
+  exact ⟨⟨.of S (PerfectClosure k p), inferInstance⟩,
+    ⟨PerfectClosure.of k p, fun _ ↦ rfl⟩, (PerfectClosure.of k p).injective⟩
 
 omit [ThePrime p] in
 /-- On a perfect algebra `A`, the map `x ↦ x ^ p ^ n` is bijective for every `n`. -/

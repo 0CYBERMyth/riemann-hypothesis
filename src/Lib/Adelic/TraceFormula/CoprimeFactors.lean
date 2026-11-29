@@ -228,12 +228,13 @@ section Projector
 
 variable {n F : Type} [Fintype n] [DecidableEq n] [Field F]
 
-/-- In characteristic zero an element of the radical of `ε` is conjugate to its square, by the
-matrix `1 + ε`, which is `2` on the image of `ε` and `1` on its kernel. -/
-lemma isConj_mul_self_of_mem_range_radicalHom [CharZero F] {ε : Matrix n n F}
+/-- Over a field where `2 ≠ 0`, an element of the radical of `ε` is conjugate to its square by
+`1 + ε`, which is `2` on the image of `ε` and `1` on its kernel. -/
+lemma isConj_mul_self_of_mem_range_radicalHom [NeZero (2 : F)] {ε : Matrix n n F}
     (hε : IsIdempotentElem ε) {m : GL n F} (hm : m ∈ (radicalHom hε).range) : IsConj m (m * m) := by
   have h_inv : (1 + ε) * (1 - (2⁻¹ : F) • ε) = 1 := by
-    simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul]
+    simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul,
+      inv_mul_cancel₀ (NeZero.ne (2 : F))]
   have h_mem : m.val - 1 ∈ upperBlocks ε := (mem_range_radicalHom hε).1 hm
   obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp h_mem
   have h_sq : (m.1 - 1) * (m.1 - 1) = 0 := mul_eq_zero_of_mem_upperBlocks h_mem h_left

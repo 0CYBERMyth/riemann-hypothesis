@@ -60,6 +60,25 @@ open Matrix Shape Unitary Units
 
 variable {P : Parameters} (D : Data P)
 
+/-- The graded basis for `Y₀` is the filling lattice basis scaled by `D.latticeScale 0` on the
+string. The Bessel factor cancels this scaling on `X₀`. -/
+private lemma gradedLatticeBasis_eq_scaled_filling :
+    gradedLatticeBasis D.shape.besselIndexEquiv D.ideleA D.piNIdele (D.latticeScale 0) =
+      (Unitary.toUnits (D.latticeScale 0) •
+          (toBesselH D.shape (D.N : 𝔸f D.E) (scalarFin D.shape.κ (D.latticeScale 0))⁻¹).val *
+        D.filling.latticeBasis).val := by
+  have h_embed (a : Gf D.E D.shape.κ) : (toBesselH D.shape (D.N : 𝔸f D.E) a).val.val =
+      fromBlocks 1 0 0 (fromBlocks (fromBlocks a.val.val 0 0 1) 0 0 1) := rfl
+  have h_unit (c : 𝔸f D.E) : (D.latticeScale 0).val * (star (D.latticeScale 0).val * c) = c := by
+    simp [← mul_assoc]
+  rw [Units.val_mul, Units.val_smul, smul_mul_assoc, h_embed, ← map_inv]
+  -- Compare the entries: equal indices give the scalars, by `h_unit`. Otherwise both are 0, as
+  -- the string indices `a`, `ϱ`, `2 ϱ - b` for `a, b < ϱ` are different.
+  simp [h_unit, ← ext_iff, filling, besselLatticeBasis, fromBlocks_multiply, scalarFin,
+    ← Unitary.star_eq_inv, besselIndexEquiv, gradedLatticeBasis, diagonal_apply, smul_def,
+    fromBlocks_smul, Matrix.one_apply, Fin.ext_iff, Fin.val_rev]
+  and_intros <;> grind
+
 /-- The filling data of D fit the hermitian space Y₀ = `D.spaceY 0` in the sense of
 `New.Filling.Fits`. -/
 lemma filling_fits :
@@ -71,25 +90,7 @@ lemma filling_fits :
       gradedLatticeBasis D.shape.besselIndexEquiv D.ideleA D.piNIdele (D.latticeScale 0) *
         γ.val.val)⟩ :=
     D.exists_spaceY_xFin_eq 0 D.nat_le_of_hasLogBound
-  -- `gradedLatticeBasis` scales only the string by `u = D.latticeScale 0`. So it is the lattice
-  -- basis of the filling data scaled by `u` on the whole space and then by `u⁻¹` on `X₀`.
-  have h_lat :
-      gradedLatticeBasis D.shape.besselIndexEquiv D.ideleA D.piNIdele (D.latticeScale 0) =
-        (Unitary.toUnits (D.latticeScale 0) •
-            (toBesselH D.shape (D.N : 𝔸f D.E) (scalarFin D.shape.κ (D.latticeScale 0))⁻¹).val *
-          D.filling.latticeBasis).val := by
-    have h_embed (a : Gf D.E D.shape.κ) : (toBesselH D.shape (D.N : 𝔸f D.E) a).val.val =
-        fromBlocks 1 0 0 (fromBlocks (fromBlocks a.val.val 0 0 1) 0 0 1) := rfl
-    have h_unit (c : 𝔸f D.E) : (D.latticeScale 0).val * (star (D.latticeScale 0).val * c) = c := by
-      simp [← mul_assoc]
-    rw [Units.val_mul, Units.val_smul, smul_mul_assoc, h_embed, ← map_inv]
-    -- Compare the entries: equal indices give the scalars, by `h_unit`. Otherwise both are 0, as
-    -- the string indices `a`, `ϱ`, `2 ϱ - b` for `a, b < ϱ` are different.
-    simp [h_unit, ← ext_iff, filling, besselLatticeBasis, fromBlocks_multiply, scalarFin,
-      ← Unitary.star_eq_inv, besselIndexEquiv, gradedLatticeBasis, diagonal_apply, smul_def,
-      fromBlocks_smul, Matrix.one_apply, Fin.ext_iff, Fin.val_rev]
-    and_intros <;> grind
-  rw [h_lat] at hγ
+  rw [D.gradedLatticeBasis_eq_scaled_filling] at hγ
   exact
     { isDiscreteSeriesBessel := D.isDiscreteSeriesBessel_filling_besselSystem
       index_eq := rfl

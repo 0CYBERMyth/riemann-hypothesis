@@ -200,6 +200,7 @@ def entryConj {R : Type*} [CommRing R] [StarRing R] :
       simpa [star_eq_conjTranspose, -coe_units_inv, conjTranspose, transpose_map] using
         congrArg Matrix.transpose (mem_unitaryGroupOf_iff.1 g⁻¹.property))
 
+/-- The conjugated matrix `conjAtSplit w g` is unitary with respect to conjugate transpose. -/
 @[simp]
 lemma conjAtSplit_unitary : (conjAtSplit w g).valᴴ * conjAtSplit w g = 1 := by
   have h := mem_unitaryGroupOf_iff.1 (entryConj (ofSplitPlace w.property g)).property
@@ -210,6 +211,7 @@ lemma conjAtSplit_unitary : (conjAtSplit w g).valᴴ * conjAtSplit w g = 1 := by
 @[simp]
 lemma conjAtSplit_mem_GU : conjAtSplit w g ∈ GU E n := ⟨1, rfl, 1, by simp⟩
 
+/-- Evaluation of `conjAtSplit w g` at place `w` yields the inverse transpose `(g⁻¹)ᵀ`. -/
 @[simp]
 lemma evalAt_conjAtSplit : (conjAtSplit w g).map (evalAt w.val) = invTransposeGL g := by
   change invTransposeGL ((ofSplitPlace w.property g).atPlace w.val) = invTransposeGL g
@@ -220,6 +222,7 @@ lemma evalAt_conjAtSplit_of_ne {u : FinPlace E} (hu : u ≠ w.val) (hu' : star u
     (conjAtSplit w g).map (evalAt u) = 1 :=
   invTransposeGL.map_eq_one_iff.mpr (atPlace_ofSplitPlace_of_ne w.property _ hu hu')
 
+/-- The dual component map extracts the original matrix `g` from `conjAtSplit w g`. -/
 @[simp]
 lemma dualComponent_conjAtSplit : dualComponent w (conjAtSplit w g) = g := by simp [dualComponent]
 
