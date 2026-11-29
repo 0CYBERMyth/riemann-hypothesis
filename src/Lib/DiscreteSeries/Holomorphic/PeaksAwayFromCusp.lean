@@ -552,7 +552,6 @@ lemma New.Rows.norm_le_of_transvection_invariant {E n : Type} [Field E] [CMType 
   have f_zero : IsZeroAtImInfty f := by
     refine squeeze_zero_norm f_le ?_
     simpa using (tendsto_prod_div_sqrt_atImInfty (fun w ↦ (2 * A * η w).exp) η_pos).const_mul C
-
   -- periodicity and holomorphy along the complexified transvection
   obtain ⟨f_per, f_hol⟩ :=
     periodic_and_mdifferentiable_transvection iso t_eq t_fix h b x_eq
