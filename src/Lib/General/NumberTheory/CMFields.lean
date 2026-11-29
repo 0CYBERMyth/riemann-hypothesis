@@ -65,8 +65,8 @@ open NumberField InfinitePlace Module Fintype
 private lemma infinitePlace_eq_of_comap_eq {L : Type*} [Field L] [NumberField L]
     (h_conj : ∀ x : L, ∃ y : L, ∀ φ : L →+* ℂ, φ y = star (φ x))
     {v w : InfinitePlace L}
-    (hvw : InfinitePlace.comap (maximalRealSubfield L).subtype v =
-      InfinitePlace.comap (maximalRealSubfield L).subtype w) :
+    (hvw : v.comap (maximalRealSubfield L).subtype =
+      w.comap (maximalRealSubfield L).subtype) :
     v = w := by
   ext x
   obtain ⟨y, hy⟩ := h_conj x
