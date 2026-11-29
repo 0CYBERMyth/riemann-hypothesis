@@ -210,6 +210,7 @@ component at `w` is integral. -/
 lemma mul_singleAdele_mem_Ô (z : 𝔸f E) (x : LocField w) :
     z * singleAdele w x ∈ Ô E ↔ v (x * z w) ≤ 1 := by
   rw [mem_Ô, ← and_forall_ne w]
+  -- `map_mul` would split `v (x * z w)`, so it is left out.
   simp +contextual [mul_comm x, -map_mul]
 
 /-- Reduction modulo w: the ring homomorphism from the integral finite adeles to the residue
