@@ -210,15 +210,12 @@ uniqueness. -/
 lemma IsValuationPair.exists_mul_clear_cols (hR : IsValuationPair R) (M : Matrix k n A)
     (ι : k ↪ n) :
     ∃ V ∈ intGL n R, ∀ a : k, ∀ j ∉ Set.range ι, (M * V.val) a j = 0 := by
-  -- The Hermite form of `Mᵀ` gives `U` such that `U⁻¹ * Mᵀ` vanishes off the rows `ι`; transpose.
-  obtain ⟨U, hU, D, -, (h_form : Mᵀ = U.val.submatrix id ι * D), -⟩ := hR.hermite ι Mᵀ
-  have h_rows : U⁻¹.val * Mᵀ = (1 : Matrix n n A).submatrix id ι * D := by
-    rw [h_form, ← Matrix.mul_assoc, ← U.inv_mul, submatrix_mul _ _ id id ι Function.bijective_id,
-      submatrix_id_id]
-  refine ⟨transposeGL U⁻¹, by simp_all [mem_intGL, transposeGL], fun a j hj ↦ ?_⟩
-  have h_entry : ((1 : Matrix n n A).submatrix id ι * D) j a = 0 := by
-    simp_all [Matrix.mul_apply, ne_comm]
-  simpa [Matrix.mul_apply, mul_comm] using (congrFun₂ h_rows j a).trans h_entry
+  classical
+  -- Clear the nonpivot rows of the transpose, then transpose back.
+  obtain ⟨U, hU, hzero⟩ := exists_reduced_hermite hR ι Mᵀ (fun _ ↦ (0 : ℕ)) univ
+  refine ⟨transposeGL U, (transposeGL_mem_intGL_iff U).2 hU, fun a j hj ↦ ?_⟩
+  simpa [Matrix.mul_apply, mul_comm] using
+    hzero a (mem_univ a) j (fun b _ he ↦ (hj ⟨b, he.symm⟩).elim)
 
 end New
 
