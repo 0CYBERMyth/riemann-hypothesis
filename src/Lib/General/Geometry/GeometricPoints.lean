@@ -36,9 +36,9 @@ separating over a stalk of the base and on a product of flat schemes.
   open part to the whole scheme, by translation.
 * `New.AddObj.smoothOfRelativeDimension_of_fibres`: the relative dimension of an abelian scheme can
   be read off the fibres through a dense family of points.
-* `New.isSeparatingFamily_stalk`: for `A` and `S` reduced and dense points of `A` with finitely many
-  images in `S`, the lifts of those that factor through a stalk of `S` separate the base change of
-  `A` to that stalk.
+* `New.isSeparatingFamily_stalk`: for reduced `A` and dense points of `A` with finitely many images
+  in `S`, the lifts of those that factor through a stalk of `S` separate the base change of `A` to
+  that stalk.
 * `New.IsSeparatingFamily.prod`: separating points of `B`, paired with dense points of the fibres of
   `A` over their images in `S`, separate `A ×_S B`, for `A`, `B` flat and locally of finite type,
   `A` reduced, and `S` locally noetherian with dense complex points.
@@ -330,7 +330,7 @@ lemma eventually_specializes_of_finite {T : Type*} [TopologicalSpace T] {C : Set
     disjoint_cofinite_right.mpr ⟨C, self_mem_nhdsWithin, hC⟩
   exact eventually_nhdsWithin_iff.mp h_disjoint.eventually_nhdsWithin_specializes
 
-/-- Let `S` and `A` be reduced, `z : A ⟶ S`, `s` a point of `S`, and `x w` complex points of `A`
+/-- Let `A` be reduced, `z : A ⟶ S`, `s` a point of `S`, and `x w` complex points of `A`
 with dense images and with finitely many composites `x w ≫ z`. Consider the pairs of an index `w`
 and a map `ψ` from the stalk `𝒪_{S,s}` to `ℂ` such that `x w ≫ z` factors through `Spec 𝒪_{S,s}`
 via `Spec.map ψ`. The points `(x w, Spec.map ψ)` of `A ×_S Spec 𝒪_{S,s}` form a separating family:
