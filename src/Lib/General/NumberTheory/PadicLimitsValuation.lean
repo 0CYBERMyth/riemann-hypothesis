@@ -302,11 +302,13 @@ private lemma ellVal_mul_of_ne_zero (hx : x ≠ 0) (hy : y ≠ 0) :
 /-- The normalised valuation v = `ellVal` on ℚ̄_ℓ (v(x) is the positive part of −log_ℓ ‖x‖, and v(0)
 = ∞) is subadditive on products: v(xy) ≤ v(x) + v(y). -/
 lemma ellVal_mul_le : ellVal (x * y) ≤ ellVal x + ellVal y := by
+  -- if a factor is `0`, the right side is `∞`
   obtain rfl | hx := eq_or_ne x 0
   · simp [ellVal]
   obtain rfl | hy := eq_or_ne y 0
   · simp [ellVal]
   rw [ellVal_mul_of_ne_zero hx hy]
+  -- for nonzero arguments this is subadditivity of the positive part, applied to logarithms
   simpa [ellVal, hx, hy] using (ofReal_add_le (p := -logb ℓ ‖x‖) (q := -logb ℓ ‖y‖))
 
 /-- The truncated valuation is additive on products when both factors have norm at most one. -/
