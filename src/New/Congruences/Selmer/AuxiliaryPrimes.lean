@@ -135,8 +135,11 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
   set g : (IsLocalRing.ResidueField (LocInt P))ˣ := (LocInt P).unitGroupToResidueFieldUnits ⟨u, hu⟩
   -- Divide by the uniformiser power before taking the residue.
   have hπ : v.ord (uniformizer P).val = 1 := by simp [Valuation.ord_def]
+  -- Use the residue field of LocInt P, in which the generator g was specified.
+  let unitPartResidue : (LocField P)ˣ →* (IsLocalRing.ResidueField (LocInt P))ˣ :=
+    v.unitPartResidue (uniformizer P) hπ
   have h_residue_one (t : (LocField P)ˣ) (ht : v (t.val - 1) < 1) :
-      v.unitPartResidue (uniformizer P) hπ t = 1 := by
+      unitPartResidue t = 1 := by
     have ht_unit : v t.val = 1 := by simpa using v.map_one_add_of_lt ht
     have hu' := (v.mem_unitGroup_iff _ t).2 ht_unit
     exact (v.unitPartResidue_coe _ _ ⟨t, hu'⟩).trans
@@ -146,24 +149,21 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
       ← card_ResField P]
     rfl
   have h_order_dvd : orderOf (ofAdd (1 : ZMod q)) ∣ orderOf g := by simp [h_order]
-  -- Follow the reduced unit part by the residue character sending g to one.
-  let log : (IsLocalRing.ResidueField (LocInt P))ˣ →* Multiplicative (ZMod q) :=
-    monoidHomOfForallMemZpowers h_gen h_order_dvd
-  have h_log : log g = ofAdd 1 := monoidHomOfForallMemZpowers_apply_gen h_gen h_order_dvd
-  let lg := log.comp (v.unitPartResidue (uniformizer P) hπ)
-  have hlg_u : lg u = ofAdd 1 := (congrArg log (v.unitPartResidue_coe _ _ ⟨u, hu⟩)).trans h_log
-  refine ⟨lg, hlg_u, fun t ht ↦ (congrArg log (h_residue_one t ht)).trans (map_one log), fun t ht ↦ ?_⟩
+  -- The local logarithm sends the reduced unit part of the chosen generator to one.
+  let lg : (LocField P)ˣ →* Multiplicative (ZMod q) :=
+    (monoidHomOfForallMemZpowers h_gen h_order_dvd).comp unitPartResidue
+  have hu_res : unitPartResidue u = g := v.unitPartResidue_coe _ _ ⟨u, hu⟩
+  have hlg_u : lg u = ofAdd 1 := by simp [lg, hu_res]
+  refine ⟨lg, hlg_u, fun t ht ↦ by simp [lg, h_residue_one t ht], fun t ht ↦ ?_⟩
   -- The reduced unit part is a power of g whose k-th power is one.
-  obtain ⟨e, he⟩ : ∃ e : ℤ, g ^ e = v.unitPartResidue (uniformizer P) hπ t := h_gen _
-  have vanishes : g ^ (e * (k : ℤ)) = 1 := by
-    rw [zpow_mul, zpow_natCast, he]
-    exact (map_pow (v.unitPartResidue (uniformizer P) hπ) t k).symm.trans (h_residue_one _ ht)
+  obtain ⟨e, he⟩ : ∃ e : ℤ, g ^ e = unitPartResidue t := h_gen (unitPartResidue t)
+  have h_residue_pow : unitPartResidue t ^ k = 1 := by simpa using h_residue_one _ ht
   have h_dvd : (q * k : ℤ) ∣ e * k := by
-    simpa only [h_order, Nat.cast_mul] using orderOf_dvd_iff_zpow_eq_one.mpr vanishes
+    simpa [← he, ← zpow_natCast, ← zpow_mul, ← orderOf_dvd_iff_zpow_eq_one, h_order]
+      using h_residue_pow
   have hk_ne : k ≠ 0 := fun h ↦ P.one_lt_q.ne' (by simpa [h] using hk)
   have hq_dvd : (q : ℤ) ∣ e := Int.dvd_of_mul_dvd_mul_right (Int.natCast_ne_zero.2 hk_ne) h_dvd
-  rw [show lg t = log (g ^ e) from congrArg log he.symm, map_zpow, h_log]
-  simpa only [← orderOf_dvd_iff_zpow_eq_one, orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one] using hq_dvd
+  simpa [lg, ← he, ← orderOf_dvd_iff_zpow_eq_one] using hq_dvd
 
 /-- Let `σ` be a Frobenius at a place above `P`, with `P.q = 1 + n * k`. If `σ` fixes an `n`-th root
 of a `T`-unit `u`, where `P ∉ T`, then `u ^ k ≡ 1` modulo `P`. -/
