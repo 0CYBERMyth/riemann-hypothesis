@@ -128,7 +128,7 @@ noncomputable def daggerForms [PadicPlace p] (u : J → n → E) (j : J) (x : In
 /-- For a resolution datum `(u, m)` and integral `ℂ_p` lifts `ν`, `μ` of the frame and
 dual-form values at `x`, the weighted sum `∑ j, m j * ν j * μ j y` equals `1` if `x = y` and
 `0` otherwise. -/
-private lemma sum_mul_valRingCp_eq_ite [Fintype n]
+private lemma sum_mul_valRingCp_eq_ite [PadicPlace p] [Fintype n]
     {u : J → n → E} {m : J → ℕ} (hu : IsResolution u m) (x : InfinitePlace E × n)
     {ν : J → valRingCp p} {μ : J → InfinitePlace E × n → valRingCp p}
     (hν : ∀ j : J, (ν j : ℂ_[p]) = ιₚ (Φ x.1 (u j x.2)))
