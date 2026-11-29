@@ -205,6 +205,14 @@ def Ô : Subring (𝔸f E) := (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubr
 lemma mem_Ô {x : 𝔸f E} : x ∈ Ô E ↔ ∀ w : HeightOneSpectrum (𝓞 E), v (x w) ≤ 1 :=
   FiniteAdeleRing.mem_integralAdeles.trans (forall_congr' fun _ ↦ mem_adicCompletionIntegers ..)
 
+/-- A finite adele multiplied by an adele supported at `w` is integral exactly when its
+component at `w` is integral. -/
+lemma mul_singleAdele_mem_Ô (z : 𝔸f E) (x : LocField w) :
+    z * singleAdele w x ∈ Ô E ↔ v (x * z w) ≤ 1 := by
+  rw [mem_Ô, ← and_forall_ne w]
+  -- `map_mul` would split `v (x * z w)`, so it is left out.
+  simp +contextual [mul_comm x, -map_mul]
+
 /-- Reduction modulo w: the ring homomorphism from the integral finite adeles to the residue
 field at w. -/
 def reduceAt : Ô E →+* ResField w :=

@@ -162,16 +162,18 @@ lemma New.sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace �
       simpa using addHaar_image_le_lintegral_abs_det_fderiv volume measurableSet_Icc φ_deriv
     _ ≤ _ := setLIntegral_mono' measurableSet_Icc fun t ht ↦ ofReal_mono (φ'_le t ht)
 
-/-- The trace inequality integrated over a parameter `ω` with a measure `σ`: let `g t ω` and the
-`h l t ω`, for `l` in a finite type `L`, take values in `ℂ ^ I` and be measurable in `(t, ω)`, let
+/-- The trace inequality integrated over a parameter `ω` with a measure `σ`. Let `g t ω` and the
+`h l t ω`, for `l` in a finite type `L`, take values in a real inner product space and be measurable
+in `(t, ω)`. Let
 `0 < ε ≤ 1`, and suppose that, for almost all `ω`, the function `t ↦ g t ω` has at every point `t`
 of `[0, ε]` a derivative of norm at most `Λ ∑ l, ‖h l t ω‖`. Then
 `∫ ‖g 0 ω‖² dω ≤ ∫₀^ε (2/ε) (∫ ‖g t ω‖² dω + |L| Λ² ∑ l, ∫ ‖h l t ω‖² dω) dt`. -/
-lemma New.lintegral_sobolev_trace {Ω I L : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
-    [Fintype L] [Fintype I] {g : ℝ → Ω → EuclideanSpace ℂ I}
-    {h : L → ℝ → Ω → EuclideanSpace ℂ I} (hg : Measurable ↿g) (hh : ∀ l : L, Measurable ↿(h l))
+lemma New.lintegral_sobolev_trace {Ω E L : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [Fintype L] {g : ℝ → Ω → E}
+    {h : L → ℝ → Ω → E} (hg : Measurable ↿g) (hh : ∀ l : L, Measurable ↿(h l))
     {ε Λ : ℝ} (hε : 0 < ε) (hε_le : ε ≤ 1)
-    (h_deriv : ∀ᵐ ω : Ω ∂σ, ∀ t ∈ Icc 0 ε, ∃ c : EuclideanSpace ℂ I,
+    (h_deriv : ∀ᵐ ω : Ω ∂σ, ∀ t ∈ Icc 0 ε, ∃ c : E,
       HasDerivAt (fun s : ℝ ↦ g s ω) c t ∧ ‖c‖ ≤ ∑ l : L, Λ * ‖h l t ω‖) :
     ∫⁻ ω : Ω, ‖g 0 ω‖ₑ ^ 2 ∂σ ≤ ∫⁻ t : ℝ in Icc 0 ε, ENNReal.ofReal (2 / ε) *
       (∫⁻ ω : Ω, ‖g t ω‖ₑ ^ 2 ∂σ +
@@ -191,19 +193,21 @@ lemma New.lintegral_sobolev_trace {Ω I L : Type*} [MeasurableSpace Ω] {σ : Me
         ofReal_add, ofReal_sum_of_nonneg, Finset.mul_sum, mul_assoc]
 
 /-- Sobolev trace at the corner of a cube. Let `D` and `L` be finite types and, for every word
-(list) `i` in the alphabet `L`, let `f i x ω` be measurable in `x ∈ ℝ ^ D` and a parameter `ω`.
+(list) `i` in the alphabet `L`, let `f i x ω` take values in a real inner product space and be
+measurable in `x ∈ ℝ ^ D` and a parameter `ω`.
 Let `0 < ε ≤ 1`. Assume that for almost all `ω` every partial derivative of `f i` on the cube
 `[0, ε] ^ D` exists and has norm at most `Λ ∑ l, ‖f (l :: i)‖` (here `update x d t` is the point
 `x` with its coordinate `d` changed to `t`), and that the integral of `‖f i‖²` over the cube and
 `ω` is at most `K` for all words `i` of length at most `|D|`. Then, for the empty word `[]`,
 `∫ ‖f [] 0 ω‖² dω ≤ (2 (1 + (|L| Λ)²) / ε) ^ |D| * K`. -/
-lemma New.sobolev_trace_cube {Ω I L D : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
-    [Fintype L] [Fintype I] [Fintype D] [DecidableEq D]
-    (f : List L → (D → ℝ) → Ω → EuclideanSpace ℂ I) (h_meas : ∀ i : List L, Measurable ↿(f i))
+lemma New.sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [Fintype L] [Fintype D] [DecidableEq D]
+    (f : List L → (D → ℝ) → Ω → E) (h_meas : ∀ i : List L, Measurable ↿(f i))
     {ε Λ : ℝ} {K : ℝ≥0∞} (hε : 0 < ε) (hε_le : ε ≤ 1)
     (h_deriv : ∀ᵐ ω : Ω ∂σ, ∀ (i : List L) (d : D) (x : D → ℝ) (t : ℝ),
       update x d t ∈ Icc 0 (fun _ : D ↦ ε) →
-      ∃ f' : EuclideanSpace ℂ I,
+      ∃ f' : E,
         HasDerivAt (fun s : ℝ ↦ f i (update x d s) ω) f' t ∧
         ‖f'‖ ≤ ∑ l : L, Λ * ‖f (l :: i) (update x d t) ω‖)
     (h_cube : ∀ i : List L, i.length ≤ card D →

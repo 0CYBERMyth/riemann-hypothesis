@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 import TauCeti.LinearAlgebra.Submodule.Prod.Index
 public import TauCeti.LinearAlgebra.Submodule.Zeta
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
@@ -12,7 +13,6 @@ public import New.Spanning.RemainingTerms.SiegelLemma
 import Lib.Adelic.Adeles.LocalFactors
 import Lib.Adelic.Unitary.CongruenceLevels
 import Lib.Adelic.Witt.WittTheorem
-import Lib.General.LinearAlgebra.HermiteForm
 import Lib.General.NumberTheory.LatticeCovolumes
 
 /-!
@@ -98,35 +98,6 @@ lemma exists_range_eq_colLattice (B : Matrix m n A) :
     exact (w i).property
   refine ⟨B.mulVecLin.restrictScalars R ∘ₗ coeVec, ?_⟩
   rw [LinearMap.range_comp, h_range, colLattice]
-
-/-- Let `R` be a subring of a commutative ring `A` and suppose that any `a`, `b` in `A` are
-`R`-multiples of `(1 - e) a + e b` for some idempotent `e` of `R` (`IsValuationPair R`). Then the
-`R`-span `colLattice R Y` of the columns of an `m × n` matrix `Y` over `A` is the span of the
-columns of a square `m × m` matrix `D`. -/
-lemma _root_.New.IsValuationPair.exists_square_colLattice_eq (hR : IsValuationPair R)
-    (Y : Matrix m n A) : ∃ D : Matrix m m A, colLattice R D = colLattice R Y := by
-  classical
-  -- Column operations over `R` on `(0 | Y)` clear the columns of the second block.
-  let X : Matrix m (m ⊕ n) A := fromCols 0 Y
-  obtain ⟨V, hV, h_clear⟩ : ∃ V ∈ intGL (m ⊕ n) R,
-      ∀ a : m, ∀ j ∉ Set.range (Function.Embedding.inl : m ↪ m ⊕ n), (X * V.val) a j = 0 :=
-    hR.exists_mul_clear_cols X .inl
-  let D : Matrix m m A := (X * V.val).toCols₁
-  have hD : Y * V.val.toBlocks₂₁ = D := by
-    ext i j
-    simp [D, X, toBlocks₂₁, Matrix.mul_apply]
-  have hY : D * V⁻¹.val.toBlocks₁₂ = Y := by
-    ext i j
-    have h_cancel : (X * V.val * V⁻¹.val) i (.inr j) = Y i j := by simp [X, Matrix.mul_assoc]
-    have h_zero (b : n) : (X * V.val) i (.inr b) = 0 := h_clear i (.inr b) (by simp)
-    rw [← h_cancel, Matrix.mul_apply, Matrix.mul_apply, Fintype.sum_sum_type]
-    simp [h_zero, D, toCols₁, toBlocks₁₂]
-  obtain ⟨hV_int, hV_inv_int⟩ := mem_intGL.1 hV
-  refine ⟨D, le_antisymm ?_ ?_⟩
-  · rw [← hD]
-    exact colLattice_mul_le Y fun i j ↦ hV_int (.inr i) (.inl j)
-  · rw [← hY]
-    exact colLattice_mul_le D fun i j ↦ hV_inv_int (.inl i) (.inr j)
 
 end Columns
 
@@ -229,69 +200,6 @@ lemma IsLatticeOfRank.discriminant_pos {L : Submodule (Ô E) (κ → 𝔸f E)}
   rw [discriminant_colLattice hx, h_gram, genIndex_det_conj]
   exact Real.sqrt_pos.2 (mul_pos (genIndex_pos h_unit.unit) (pow_pos (genIndex_pos a.det) 2))
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
-/-- Let `E` be a number field, `𝔸f E` its finite adeles and `Ô E` the integral ones. If an
-`Ô E`-submodule `M` of `(𝔸f E) ^ n` contains the `Ô E`-span `colLattice (Ô E) C` of the columns of
-`C` with finite index (`submoduleIndex` is not `0`), then `M` is spanned by the columns of `C` and
-finitely many further vectors, the columns of `reps`. -/
-lemma exists_colLattice_fromCols_eq {n : Type} [Fintype n] {M : Submodule (Ô E) (n → 𝔸f E)}
-    (C : Matrix n n (𝔸f E)) (h_le : colLattice (Ô E) C ≤ M)
-    (h_index : submoduleIndex (colLattice (Ô E) C) M ≠ 0) :
-    ∃ (Q : Type) (_ : Fintype Q) (reps : Matrix n Q (𝔸f E)),
-      colLattice (Ô E) (fromCols C reps) = M := by
-  classical
-  let K : AddSubgroup M.toAddSubgroup := (colLattice (Ô E) C).toAddSubgroup.addSubgroupOf _
-  let : Fintype (M.toAddSubgroup ⧸ K) := AddSubgroup.fintypeOfIndexNeZero h_index
-  let reps : Matrix n (M.toAddSubgroup ⧸ K) (𝔸f E) := of fun i q ↦ q.out.val i
-  refine ⟨_, inferInstance, reps, le_antisymm (colLattice_le ?_) fun v hv ↦ ?_⟩
-  · rintro (j | q)
-    · exact h_le (col_mem_colLattice j)
-    · exact q.out.property
-  · obtain ⟨k, hk⟩ : ∃ k : K, (QuotientAddGroup.mk (s := K) ⟨v, hv⟩).out = ⟨v, hv⟩ + k.val :=
-      QuotientAddGroup.mk_out_eq_add K ⟨v, hv⟩
-    have h_col : (fromCols C reps).col (.inr (QuotientAddGroup.mk ⟨v, hv⟩)) = v + k :=
-      congrArg Subtype.val hk
-    have hC_le : colLattice (Ô E) C ≤ colLattice (Ô E) (fromCols C reps) :=
-      colLattice_le fun j ↦ col_mem_colLattice (M := fromCols C reps) (.inl j)
-    have h_rep : v + k ∈ colLattice (Ô E) (fromCols C reps) := by
-      rw [← h_col]
-      exact col_mem_colLattice _
-    exact (add_mem_cancel_right (hC_le k.property)).1 h_rep
-
-/-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
-the integral ones. If an `Ô E`-submodule `M` of the module `intVectors (Ô E) n` of vectors in
-`(𝔸f E) ^ n` with entries in `Ô E` has finite index, then it has a basis: it is the `Ô E`-span
-`colLattice` of the columns of a matrix that is invertible over `𝔸f E`. -/
-lemma exists_colLattice_eq_of_submoduleIndex_ne_zero {n : Type} [Fintype n] [DecidableEq n]
-    {M : Submodule (Ô E) (n → 𝔸f E)} (h_le : M ≤ intVectors (Ô E) n)
-    (h_index : submoduleIndex M (intVectors (Ô E) n) ≠ 0) :
-    ∃ A : GL n (𝔸f E), colLattice (Ô E) A.val = M := by
-  -- With `N` the index, `M` contains `N Ô ^ n`, spanned by the columns of `C = N • 1`, with finite
-  -- index. So `M` is spanned by the columns of `C` and finitely many coset representatives, hence
-  -- by the columns of a square matrix `D`; and `D` divides `C`.
-  set N : ℕ := submoduleIndex M (intVectors (Ô E) n)
-  obtain ⟨c, hc⟩ : IsUnit (N : 𝔸f E) := by
-    simpa using (Nat.cast_ne_zero.2 h_index).isUnit.map (algebraMap E (𝔸f E))
-  let C : GL n (𝔸f E) := c • 1
-  have hC_le : colLattice (Ô E) C.val ≤ M := colLattice_le fun j ↦ by
-    have h_col : C.val.col j = N • (Pi.single j 1 : n → 𝔸f E) := by
-      ext i
-      simp [C, Units.smul_def, Matrix.one_apply, Pi.single_apply, hc]
-    rw [h_col]
-    exact M.toAddSubgroup.nsmul_relIndex_mem (K := (intVectors (Ô E) n).toAddSubgroup)
-      (single_mem_intVectors j)
-  have hC_index : submoduleIndex (colLattice (Ô E) C.val) (intVectors (Ô E) n) ≠ 0 := by
-    rw [← Nat.cast_ne_zero (R := ℝ),
-      submoduleIndex_colLattice_intVectors (.smul (by simp [hc]) .one)]
-    exact (genIndex_pos C.det).ne'
-  obtain ⟨Q, _, reps, h_reps⟩ := exists_colLattice_fromCols_eq C.val hC_le
-    (mt (AddSubgroup.relIndex_eq_zero_of_le_right h_le) hC_index)
-  obtain ⟨D, hD⟩ : ∃ D : Matrix n n (𝔸f E), colLattice (Ô E) D = M := by
-    simpa [h_reps] using IsAdelic.isValuationPair.exists_square_colLattice_eq (fromCols C.val reps)
-  obtain ⟨U, -, hU : D * U = C.val⟩ := exists_isIntMatrix_mul_eq (hC_le.trans hD.ge)
-  obtain ⟨A, rfl⟩ : IsUnit D := isUnit_of_mul_isUnit_left (y := U) (by simp [hU])
-  exact ⟨A, hD⟩
-
 /-- For an adelic matrix `B` and an invertible adelic matrix `A`, passing from `B` to `B * A`
 multiplies the square root of the generalised index `genIndex` of the Gram determinant by the
 generalised index of `det A`. -/
@@ -303,43 +211,76 @@ lemma sqrt_genIndex_det_gram_mul (B : Matrix κ (Fin r) (𝔸f E)) (A : GL (Fin 
   rw [h_gram, genIndex_det_conj, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq]
   exact (genIndex_pos A.det).le
 
-/-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
-the integral ones. Let `B` be a matrix over `𝔸f E` with a left inverse, and `M` a submodule of
-finite index in the `Ô E`-span `colLattice` of the columns of `B`. Then `M` is spanned by the
-columns of `B * A` for some `A` invertible over `𝔸f E`, and the index of `M` is `genIndex (det A)`,
-the inverse of the factor by which `det A` scales Haar measure. -/
-lemma exists_colLattice_mul_eq_of_le {B : Matrix κ (Fin r) (𝔸f E)} (hB : HasLeftInv B)
+omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+/-- The Haar index of a finite idele is the absolute norm of its fractional ideal. For an integral
+idele `x`, both indices count the elements of `Ô E / x Ô E`. -/
+private lemma genIndex_eq_finiteAdeleGenIndex {a : 𝔸f E} (ha : IsUnit a) :
+    genIndex a = (NumberField.FiniteAdeleRing.genIndex E a : ℝ) := by
+  have integral (x : 𝔸f E) (hx : x ∈ Ô E) (hu : IsUnit x) :
+      genIndex x = (NumberField.FiniteAdeleRing.genIndex E x : ℝ) := by
+    rw [genIndex_eq_card isOpen_Ô isCompact_Ô hx hu]
+    have h := NumberField.FiniteAdeleRing.genIndex_eq_cardQuot (g := ⟨x, hx⟩) hu
+    exact_mod_cast h.symm
+  -- Clear the denominators of `a` and cancel the index of the positive integer `m`.
+  obtain ⟨m, hm, hma⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_mem_integralAdeles a
+  have hmunit : IsUnit (m : 𝔸f E) := by
+    simpa using (Nat.cast_ne_zero.2 hm : (m : E) ≠ 0).isUnit.map (algebraMap E (𝔸f E))
+  have h := integral _ hma (hmunit.mul ha)
+  rw [map_mul, map_mul, Rat.cast_mul, ← integral m (by simp) hmunit] at h
+  exact mul_left_cancel₀ (genIndex_pos hmunit.unit).ne' h
+
+omit [IsCMField E] [HasPrimitiveRoot5040 E] [Fintype κ] in
+/-- If `M` has finite index in the `Ô E`-span of the columns of an adelic matrix `B` over a number
+field `E`, then `M` is spanned by the columns of `B * A` for some invertible `A`, and its index is
+the generalised index of `det A`. -/
+lemma exists_colLattice_mul_eq_of_le {B : Matrix κ (Fin r) (𝔸f E)}
     {M : Submodule (Ô E) (κ → 𝔸f E)} (h_le : M ≤ colLattice (Ô E) B)
     (h_index : submoduleIndex M (colLattice (Ô E) B) ≠ 0) :
     ∃ A : GL (Fin r) (𝔸f E), colLattice (Ô E) (B * A.val) = M ∧
       (submoduleIndex M (colLattice (Ô E) B) : ℝ) = genIndex A.val.det := by
-  -- In the coordinates of `B` the submodule `M` has finite index in `Ô ^ r`, so it has a basis `A`.
-  let M₀ : Submodule (Ô E) (Fin r → 𝔸f E) := M.comap (B.mulVecLin.restrictScalars (Ô E))
-  have h₀_le : M₀ ≤ intVectors (Ô E) (Fin r) := fun v hv ↦ by
-    obtain ⟨w, hw, hwv⟩ : ∃ w ∈ intVectors (Ô E) (Fin r), B *ᵥ w = B *ᵥ v := h_le hv
-    obtain ⟨l, hl⟩ := hB
-    have h_cancel (y : Fin r → 𝔸f E) : l *ᵥ B *ᵥ y = y := by rw [mulVec_mulVec, hl, one_mulVec]
-    rwa [← h_cancel v, ← hwv, h_cancel]
-  have h₀_index : submoduleIndex M₀ (intVectors (Ô E) (Fin r)) =
-      submoduleIndex M (colLattice (Ô E) B) :=
-    M.toAddSubgroup.relIndex_comap B.mulVecLin.toAddMonoidHom _
-  obtain ⟨A, hA : colLattice (Ô E) A.val = M₀⟩ :=
-    exists_colLattice_eq_of_submoduleIndex_ne_zero h₀_le (h₀_index.trans_ne h_index)
-  have hA_int : IsIntMatrix (Ô E) A.val := fun i j ↦ h₀_le (hA.le (col_mem_colLattice j)) i
-  refine ⟨A, ?_, ?_⟩
-  · rw [colLattice_mul, hA, Submodule.map_comap_eq_self (h_le.trans LinearMap.map_le_range)]
-  · rw [← h₀_index, ← hA, submoduleIndex_colLattice_intVectors hA_int]
+  classical
+  rw [colLattice_eq_span] at h_le h_index
+  obtain ⟨C, hC, hM, hdet⟩ := NumberField.FiniteAdeleRing.exists_span_col_mul_eq
+    (B := B) h_le h_index
+  refine ⟨((isUnit_iff_isUnit_det C).2 hC).unit, ?_, ?_⟩
+  · rw [colLattice_eq_span]
+    exact hM
+  · rw [IsUnit.unit_spec, genIndex_eq_finiteAdeleGenIndex hC, colLattice_eq_span]
+    exact_mod_cast hdet.symm
 
-/-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
-the integral ones. A lattice of rank `r` is the `Ô E`-span in `(𝔸f E) ^ κ` of the columns of `x a`,
-with `r` independent columns of `x` over `E` and `a` invertible over `𝔸f E`. An `Ô E`-submodule `M`
-of finite index (`submoduleIndex M L` is not `0`) in such a lattice `L` is again one. -/
+omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+/-- A finite-index submodule of the integral vectors over a number field is the column lattice
+of a matrix invertible over the finite adeles. -/
+lemma exists_colLattice_eq_of_submoduleIndex_ne_zero {n : Type} [Fintype n] [DecidableEq n]
+    {M : Submodule (Ô E) (n → 𝔸f E)} (h_le : M ≤ intVectors (Ô E) n)
+    (h_index : submoduleIndex M (intVectors (Ô E) n) ≠ 0) :
+    ∃ A : GL n (𝔸f E), colLattice (Ô E) A.val = M := by
+  classical
+  -- Number the columns of the identity to apply the finite-index column-span theorem.
+  let e := Fintype.equivFin n
+  let B := (1 : Matrix n n (𝔸f E)).submatrix id e.symm
+  have cols {ι ι' : Type} [Fintype ι] [Fintype ι'] (X : Matrix n ι (𝔸f E)) (σ : ι' ≃ ι) :
+      colLattice (Ô E) (X.submatrix id σ) = colLattice (Ô E) X := by
+    rw [colLattice_eq_span, colLattice_eq_span]
+    exact congrArg (Submodule.span (Ô E)) (σ.surjective.range_comp X.col)
+  have hB : colLattice (Ô E) B = intVectors (Ô E) n :=
+    (cols (1 : Matrix n n (𝔸f E)) e.symm).trans (by simp [colLattice])
+  obtain ⟨A, hA, -⟩ := exists_colLattice_mul_eq_of_le (B := B) (hB.symm ▸ h_le) (hB.symm ▸ h_index)
+  let D := Units.map (reindexAlgEquiv (𝔸f E) (𝔸f E) e.symm).toMonoidHom A
+  refine ⟨D, ?_⟩
+  rw [← hA, ← cols D.val e.symm]
+  congr 1
+  ext i j
+  simp [D, B, Matrix.mul_apply, Matrix.one_apply, e.eq_symm_apply]
+
+omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+/-- A finite-index submodule of a rank-`r` lattice over the integral finite adeles of a number field
+is a lattice of the same rank. -/
 lemma IsLatticeOfRank.of_submoduleIndex_ne_zero {L M : Submodule (Ô E) (κ → 𝔸f E)}
     (hL : IsLatticeOfRank r L) (h_le : M ≤ L) (h_index : submoduleIndex M L ≠ 0) :
     IsLatticeOfRank r M := by
   obtain ⟨x, a, hx, rfl⟩ := hL
-  obtain ⟨A, hM, -⟩ :=
-    exists_colLattice_mul_eq_of_le (hasLeftInv_finAdeleMatrix_mul hx a) h_le h_index
+  obtain ⟨A, hM, -⟩ := exists_colLattice_mul_eq_of_le h_le h_index
   exact ⟨x, a * A, hx, by rw [Units.val_mul, ← Matrix.mul_assoc, hM]⟩
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
@@ -355,7 +296,7 @@ lemma IsLatticeOfRank.discriminant_eq_mul_submoduleIndex {L M : Submodule (Ô E)
   obtain ⟨A, hM, h_det⟩ : ∃ A : GL (Fin r) (𝔸f E),
       colLattice (Ô E) (finAdeleMatrix x * a.val * A.val) = M ∧
       (submoduleIndex M (colLattice (Ô E) (finAdeleMatrix x * a.val)) : ℝ) = genIndex A.val.det :=
-    exists_colLattice_mul_eq_of_le (hasLeftInv_finAdeleMatrix_mul hx a) h_le h_index
+    exists_colLattice_mul_eq_of_le h_le h_index
   have h_basis : finAdeleMatrix x * (a * A).val = finAdeleMatrix x * a.val * A.val :=
     (Matrix.mul_assoc ..).symm
   rw [h_det, ← hM, ← h_basis, discriminant_colLattice hx, discriminant_colLattice hx, h_basis,

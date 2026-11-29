@@ -241,6 +241,28 @@ lemma norm_translatedY_le_one {z : ℂ} (hz : z + C.t ∉ C.Λ) (hx : ‖ιₚ (
     exact add_mem (pow_mem hx_mem 3) hx_mem
   · simpa only [map_add, map_mul, map_pow] using congrArg ιₚ (C.weierstrass_equation hz)
 
+/-- If `c` is integral and the value `Q(c) = c (4 c² + a₁² c + 4)` is at least as large as `4` and
+`a₁²`, then `Q(c)` is a unit, because the lattice discriminant `a₁⁴ − 64` is a unit. -/
+lemma norm_cubic_eq_one {c : ℂ} (hc : ‖ιₚ c‖ ≤ 1)
+    (h_four_le : ‖ιₚ 4‖ ≤ ‖ιₚ (c * (4 * c ^ 2 + C.a₁ ^ 2 * c + 4))‖)
+    (h_a₁_le : ‖ιₚ (C.a₁ ^ 2)‖ ≤ ‖ιₚ (c * (4 * c ^ 2 + C.a₁ ^ 2 * c + 4))‖) :
+    ‖ιₚ (c * (4 * c ^ 2 + C.a₁ ^ 2 * c + 4))‖ = 1 := by
+  -- The value `Q(c)` is a unit: otherwise `4` and `a₁²` are not units, but `a₁ ^ 4 - 64` is one.
+  have hc_mem : ιₚ c ∈ valRingCp p := hc
+  have ha₁ : ιₚ C.a₁ ∈ valRingCp p := C.norm_a₁_le_one
+  have h_four : (4 : ℂ_[p]) ∈ valRingCp p := ofNat_mem _ 4
+  refine le_antisymm ?_ (not_lt.1 fun h_lt ↦ ?_)
+  · simp only [map_mul, map_add, map_pow, map_ofNat]
+    exact mul_mem hc_mem (add_mem (add_mem (mul_mem h_four (pow_mem hc_mem 2))
+      (mul_mem (pow_mem ha₁ 2) hc_mem)) h_four)
+  · have h_coeff₁ : ‖(4 : ℂ_[p])‖ < 1 := by
+      simpa [map_ofNat] using h_four_le.trans_lt h_lt
+    have h_coeff₂ : ‖ιₚ C.a₁ ^ 2‖ < 1 := by
+      simpa using h_a₁_le.trans_lt h_lt
+    have h_disc : ιₚ C.a₁ ^ 4 - 64 = ιₚ C.a₁ ^ 2 * ιₚ C.a₁ ^ 2 + -16 * 4 := by ring
+    exact (norm_lt_one_of_eq_mul_add_mul (pow_mem ha₁ 2) (intCast_mem (valRingCp p) (-16))
+      (by simpa using h_disc) h_coeff₂ h_coeff₁).ne (C.norm_disc_eq_one ιₚ)
+
 /-- Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, with point `t` of order two, and let
 `ιₚ : ℂ → ℂ_p` be a `p`-adic place. Suppose `f z = θ z ^ m (P₀(x z) + y z · P₁(x z))` whenever
 `z + t ∉ Λ`, where `x = translatedX` is `℘(z + t) - ℘(t)` and `y = translatedY` is
@@ -259,23 +281,15 @@ lemma norm_coeff_le_one_of_norm_le_naiveHeight_pow {P₀ P₁ : Polynomial ℂ}
   have hQ_eval : Q.eval c = c * (4 * c ^ 2 + C.a₁ ^ 2 * c + 4) := by
     simp only [Q, Polynomial.eval_add, Polynomial.eval_monomial]
     ring
-  -- The value `Q(c)` is a unit: otherwise `4` and `a₁²` are not units, but `a₁ ^ 4 - 64` is one.
-  have hc_mem : ιₚ c ∈ valRingCp p := hc
-  have ha₁ : ιₚ C.a₁ ∈ valRingCp p := C.norm_a₁_le_one
-  have h_four : (4 : ℂ_[p]) ∈ valRingCp p := ofNat_mem _ 4
+  -- The value `Q(c)` is a unit, since it is at least as large as the coefficients `4` and `a₁²`
+  -- of `Q`.
   have hQ_norm : ‖ιₚ (Q.eval c)‖ = 1 := by
-    refine le_antisymm ?_ (not_lt.1 fun h_lt ↦ ?_)
-    · rw [hQ_eval]
-      simp only [map_mul, map_add, map_pow, map_ofNat]
-      exact mul_mem hc_mem (add_mem (add_mem (mul_mem h_four (pow_mem hc_mem 2))
-        (mul_mem (pow_mem ha₁ 2) hc_mem)) h_four)
-    · have h_coeff₁ : ‖(4 : ℂ_[p])‖ < 1 := by
-        simpa [Q, Polynomial.coeff_monomial, map_ofNat] using (h_general 2 1).trans_lt h_lt
-      have h_coeff₂ : ‖ιₚ C.a₁ ^ 2‖ < 1 := by
-        simpa [Q, Polynomial.coeff_monomial] using (h_general 2 2).trans_lt h_lt
-      have h_disc : ιₚ C.a₁ ^ 4 - 64 = ιₚ C.a₁ ^ 2 * ιₚ C.a₁ ^ 2 + -16 * 4 := by ring
-      exact (norm_lt_one_of_eq_mul_add_mul (pow_mem ha₁ 2) (intCast_mem (valRingCp p) (-16))
-        (by simpa using h_disc) h_coeff₂ h_coeff₁).ne (C.norm_disc_eq_one ιₚ)
+    have h_four_le : ‖ιₚ 4‖ ≤ ‖ιₚ (Q.eval c)‖ := by
+      simpa [Q, Polynomial.coeff_monomial] using h_general 2 1
+    have h_a₁_le : ‖ιₚ (C.a₁ ^ 2)‖ ≤ ‖ιₚ (Q.eval c)‖ := by
+      simpa [Q, Polynomial.coeff_monomial] using h_general 2 2
+    rw [hQ_eval] at h_four_le h_a₁_le ⊢
+    exact C.norm_cubic_eq_one hc h_four_le h_a₁_le
   obtain ⟨z, hz, rfl⟩ := C.exists_translatedX_eq c
   have hz_neg : -z + C.t ∉ C.Λ := by rwa [← theta_eq_zero_iff, theta_neg, theta_eq_zero_iff]
   -- Where `x` is integral and finite, the height is `‖ιₚ θ‖`, so the bracket is integral.

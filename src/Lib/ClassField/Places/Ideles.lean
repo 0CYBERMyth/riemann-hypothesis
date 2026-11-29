@@ -133,6 +133,16 @@ lemma locIdele_apply_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : (locIdele v x
 lemma ideleAt_locIdele_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : ideleAt w (locIdele v x) = 1 :=
   ext (locIdele_apply_of_ne h_ne x)
 
+/-- The library construction of a local idele has the same components as `locIdele`. -/
+private lemma unitsOfAdicCompletion_eq_locIdele (v : FinPlace K) (x : (LocField v)ˣ) :
+    unitsOfAdicCompletion K v x = locIdele v x := by
+  apply Units.ext
+  ext w
+  by_cases hw : w = v
+  · subst w
+    simp
+  · simp [hw]
+
 /-- The product of ideles supported at individual places has the prescribed component on the
 finite set of places, and component one outside it. -/
 lemma ideleAt_prod_locIdele [DecidableEq (FinPlace K)] (T : Finset (FinPlace K))
@@ -224,17 +234,8 @@ trivial on the local units at all but finitely many finite places. -/
 lemma eventually_unramified {C : Type*} [CommGroup C] (ψ : (𝔸f K)ˣ →* C) (h_open : ψ.ker.IsOpen) :
     ∀ᶠ v : FinPlace K in Filter.cofinite,
       ∀ x : (LocField v)ˣ, Valued.v x.val = 1 → ψ (locIdele v x) = 1 := by
-  -- The open kernel contains the local units at almost every place. First identify
-  -- Tau Ceti's single-place embedding with `locIdele`.
-  have h_loc (v : FinPlace K) (x : (LocField v)ˣ) :
-      unitsOfAdicCompletion K v x = locIdele v x := by
-    apply Units.ext
-    ext w
-    by_cases hw : w = v
-    · subst w
-      simp
-    · simp [hw]
-  simpa only [h_loc, MonoidHom.mem_ker] using
+  -- The open kernel contains the local units at almost every place.
+  simpa only [unitsOfAdicCompletion_eq_locIdele, MonoidHom.mem_ker] using
     eventually_unitsOfAdicCompletion_mem_of_isOpen (H := ψ.ker) h_open
 
 /-! ### Totally positive elements -/
@@ -291,14 +292,10 @@ lemma exists_idele_divisor_hom :
   · -- (b) the divisor is trivial iff `a` is a unit at every finite place
     simp [IsDedekindDomain.FiniteAdeleRing.ker_toFractionalIdeal,
       IsDedekindDomain.FiniteAdeleRing.mem_integralUnits_iff, mem_idelesUnitOff]
-  · -- (c) the uniformiser at `w` has order `1` at `w` and `0` elsewhere
-    rw [IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_apply, finprod_eq_single _ w]
-    · simp only [IsDedekindDomain.FiniteAdeleRing.adicOrd_def, locIdele_apply_self, v_uniformizer,
-        WithZero.log_exp, neg_neg, zpow_one]
-      exact Units.ext (IsDedekindDomain.HeightOneSpectrum.coe_unitOfPrime w K)
-    · intro u hu
-      rw [IsDedekindDomain.FiniteAdeleRing.adicOrd_eq_zero_iff.2
-        (by simp [locIdele_apply_of_ne hu]), zpow_zero]
+  · -- (c) The fractional ideal of the idele concentrated at a uniformiser is the prime ideal.
+    rw [← unitsOfAdicCompletion_eq_locIdele,
+      toFractionalIdeal_unitsOfAdicCompletion_of_valued_eq_exp_neg_one w (v_uniformizer w)]
+    exact Units.ext (HeightOneSpectrum.coe_unitOfPrime w K)
 
 /-- The ideal class attached to a finite idele. -/
 @[no_expose]
