@@ -112,10 +112,12 @@ theorem lValueProd_pos (e : ℕ) : 0 < lValueProd 𝔠.ramifiedPlaces 𝔠.chara
 theorem lValueProdInt_pos (e : ℤ) : 0 < lValueProdInt 𝔠 e :=
   div_pos (lValueProd_pos 𝔠 _) (lValueProd_pos 𝔠 _)
 
+/-- On a natural number `z`, `lValueProdInt 𝔠` is the product `L_*(z)` of `L`-values. -/
 theorem lValueProdInt_natCast (z : ℕ) : lValueProdInt 𝔠 z = lValueProd 𝔠.ramifiedPlaces 𝔠.character
   z := by
   simp [lValueProdInt, lValueProd]
 
+/-- At `-z` for a natural number `z`, `lValueProdInt 𝔠` is the inverse of the product `L_*(z)`. -/
 theorem lValueProdInt_neg_natCast (z : ℕ) :
     lValueProdInt 𝔠 (-z) = (lValueProd 𝔠.ramifiedPlaces 𝔠.character z)⁻¹ := by
   simp [lValueProdInt, lValueProd]
@@ -151,6 +153,7 @@ def lineFinFactor (p : LocProd 𝔠.ramifiedPlaces) (a : 𝔸f E) : ℂ :=
       (evalPlaces 𝔠.ramifiedPlaces (star a) * p)
   else 0
 
+/-- The finite factor `lineFinFactor 𝔠 p` vanishes at the finite adele `0`. -/
 lemma lineFinFactor_zero (p : LocProd 𝔠.ramifiedPlaces) : lineFinFactor 𝔠 p 0 = 0 := by
   simp [lineFinFactor, invOnUnits, IsIntegralUnit]
 
@@ -218,6 +221,8 @@ of `𝔠.character` times the `x`-th power of the module. -/
 def finTateIntegrand (x : ℝ) (a : (𝔸f E)ˣ) : ℂ :=
   lineFinFactor 𝔠 1 a * 𝔠.character.baseChange.finPart a * (finIdeleAbs a ^ x : ℝ)
 
+/-- A Haar measure `ρ` of the finite ideles gives positive real measure to the group of ideles
+whose components at all places are units. -/
 lemma measureReal_idelesUnitOff_empty_pos (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] :
     0 < ρ.real (idelesUnitOff (K := E) ∅) :=
   ENNReal.toReal_pos ((isOpen_idelesUnitOff ∅).measure_ne_zero ρ ⟨1, one_mem _⟩)
@@ -269,6 +274,7 @@ lemma baseChange_poissonVariable (ν : AutChar E) (β : Bool) (a : (𝔸 E)ˣ) :
     exact congrArg ν.val h_div
   · rw [poissonVariable_true]
 
+/-- The module of the Poisson variable `ā⁻¹` of `a` is the inverse of the module of `a`. -/
 lemma ideleAbs_poissonVariable_false (a : (𝔸 E)ˣ) :
     ideleAbs (poissonVariable E false a) = (ideleAbs a)⁻¹ := by
   rw [poissonVariable_false, map_inv, ideleAbs_star]
@@ -278,6 +284,8 @@ variable (E) in
 def ideleParts : (𝔸 E)ˣ ≃ₜ* (InfinitePlace E → ℂ)ˣ × (𝔸f E)ˣ :=
   { MulEquiv.prodUnits, Homeomorph.prodUnits with }
 
+/-- An idele is the product of its archimedean part, included by `realIdele`, and its finite
+part, included by `finIdeleIncl`. -/
 lemma realIdele_mul_finIdeleIncl_ideleParts (a : (𝔸 E)ˣ) :
     realIdele (ideleParts E a).1 * finIdeleIncl (ideleParts E a).2 = a :=
   Units.ext (Prod.fst_mul_snd _)
