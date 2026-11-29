@@ -207,9 +207,9 @@ lemma aeval_root_finAdele_map_conj_comp [IsCMField (AdjoinRoot P)] {c : E[X]}
   have h_star : aeval (root P : 𝔸f (AdjoinRoot P)) (c.map (algebraMap E (𝔸f E))) =
       star (root P : 𝔸f (AdjoinRoot P)) := by
     rw [aeval_root_finAdele_map, hc, star_algebraMap_finAdele]
-  rw [aeval_comp, h_star, aeval_def, aeval_def, eval₂_map]
-  simp only [← starRingEnd_apply, hom_eval₂]
-  exact congrArg (fun f ↦ q.eval₂ f _) <| RingHom.ext fun a ↦ adeleMap_star (of P) a
+  rw [aeval_comp, h_star]
+  exact (map_aeval_eq_aeval_map (ψ := starRingEnd _) (φ := conj)
+    (RingHom.ext fun a ↦ adeleMap_star (of P) a) q _).symm
 
 /-- Let `L = E[X]/(P)` be a CM field. An algebra map `ε` from the polynomials over the finite adeles
 `𝔸f E` to `𝔸f L` presents `𝔸f L` as `(𝔸f E)[X]/(P)`, compatibly with `E[X] → L` and with complex

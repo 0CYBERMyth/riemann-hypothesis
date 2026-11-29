@@ -474,7 +474,7 @@ lemma isStep_stepField [HasPrimitiveRoot5040 E] {p : ℕ} (hp : Nat.Prime p) (h�
       intro h_one
       refine hχ_sym_ne (Subtype.ext (funext fun g ↦ ?_))
       have hg_ker : g ∈ (toHom (symmetrize χ)).ker := (index_eq_one.mp h_one).ge (mem_top g)
-      exact ofAdd_eq_one.mp (MonoidHom.mem_ker.mp hg_ker)
+      exact (QZChar.mem_ker_iff_val_eq_zero (symmetrize χ) g).mp hg_ker
     rw [finrank_fixedFieldOf, (hp.dvd_iff_eq h_ne_one).mp h_dvd]
   -- The trace on integers is onto, since the places above `p` are unramified.
   have h_trace : (intTrace (𝓞 E) (𝓞 (stepField χ))).range = ⊤ :=
@@ -850,6 +850,25 @@ private lemma New.GaloisRep.exists_isGrunwaldChar {E : Type} [Field E] [Embedded
     · rw [ideleAt_locIdele_of_ne hwu, map_one]
   exact ⟨ν, hν, hν_w, h_sym_w, hν_unit⟩
 
+/-- Let the Galois character `ν` of `E` have the local behaviour of
+`New.GaloisRep.IsGrunwaldChar`, and let the place `B` of `Ω` lie above a finite place `u` of `E`
+that is fixed by complex conjugation or lies above `p`. Then `symmetrize ν` is unramified at `B`:
+it kills the inertia group. The set of these places `u` is stable under `star`, and `ν` kills the
+local units at `u` and at `star u`. -/
+private lemma New.GaloisRep.IsGrunwaldChar.inertiaGroup_le_ker_symmetrize {E : Type} [Field E]
+    [EmbeddedNumberField E] [CMType E] {w : FinPlace E} {χ : (LocField w)ˣ →* Multiplicative QZ}
+    {p : ℕ} {ν : QZChar Gal(Ω/E)} (hν : IsGrunwaldChar w χ p ν) {B : ClosurePlace}
+    {u : FinPlace E} (hB : IsPlaceOver B u) (hu : star u = u ∨ (p : 𝓞 E) ∈ u.asIdeal) :
+    inertiaGroup Gal(Ω/E) B ≤ ker (symmetrize ν) := by
+  have hu_star : star (star u) = star u ∨ (p : 𝓞 E) ∈ (star u).asIdeal :=
+    hu.imp (fun h_fixed ↦ by rw [h_fixed, h_fixed]) fun h_above ↦ by simpa using h_above
+  refine (hB.artinAt_units_trivial_iff_inertiaGroup_le (symmetrize ν)).mp fun x hx ↦ ?_
+  have hx_star : v (x.map (conjLoc (rfl : star u = star u)).toMonoidHom).val = 1 := by
+    simpa using hx
+  rw [← artinMap_locIdele, abelianLift_symmetrize, star_locIdele,
+    hν.abelianLift_artinMap_locIdele u x hu hx,
+    hν.abelianLift_artinMap_locIdele (star u) _ hu_star hx_star, one_mul]
+
 /-- Grunwald's theorem for CM extensions of prime degree. Let `E` be a CM field with Weil data. Let
 `w` be a split finite place of `E` (one that differs from its conjugate) lying below the place `A`
 of `Ω`. Let `χ ≠ 1` be a character of `E_wˣ` that is killed by the prime `p` and kills the
@@ -872,15 +891,8 @@ lemma New.GaloisRep.exists_isStepOfLocalChar {E : Type} [Field E] [EmbeddedNumbe
   -- hence `symmetrize ν` is unramified at these places, a set that is stable under `star`
   have h_unram {B : ClosurePlace} {u : FinPlace E} (hB : IsPlaceOver B u)
       (hu : star u = u ∨ (p : 𝓞 E) ∈ u.asIdeal) :
-      inertiaGroup Gal(Ω/E) B ≤ ker (symmetrize ν) := by
-    have hu_star : star (star u) = star u ∨ (p : 𝓞 E) ∈ (star u).asIdeal :=
-      hu.imp (fun h_fixed ↦ by rw [h_fixed, h_fixed]) fun h_above ↦ by simpa using h_above
-    refine (hB.artinAt_units_trivial_iff_inertiaGroup_le (symmetrize ν)).mp fun x hx ↦ ?_
-    have hx_star : v (x.map (conjLoc (rfl : star u = star u)).toMonoidHom).val = 1 := by
-      simpa using hx
-    rw [← artinMap_locIdele, abelianLift_symmetrize, star_locIdele,
-      hν.abelianLift_artinMap_locIdele u x hu hx,
-      hν.abelianLift_artinMap_locIdele (star u) _ hu_star hx_star, one_mul]
+      inertiaGroup Gal(Ω/E) B ≤ ker (symmetrize ν) :=
+    hν.inertiaGroup_le_ker_symmetrize hB hu
   -- some `g₀` in the decomposition group of `A` has `symmetrize ν g₀ = χ x₀ ≠ 1`
   obtain ⟨x₀, hx₀⟩ : ∃ x₀ : (LocField w)ˣ, χ x₀ ≠ 1 := DFunLike.ne_iff.mp hχ_ne
   obtain ⟨g₀, hg₀, hg₀_eq⟩ : ∃ g₀ ∈ decompGroup Gal(Ω/E) A, toHom (symmetrize ν) g₀ = χ x₀ :=

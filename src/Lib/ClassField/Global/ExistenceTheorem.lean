@@ -465,12 +465,6 @@ lemma kummerChar_apply_eq_zero_iff (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g
   rw [← (rootPowHom_injective (n := n)).eq_iff, rootPowHom_kummerChar h_fix x a ha, map_zero,
     sub_eq_zero]
 
-/-- A point lies in the kernel of a continuous character `χ` with values in `ℚ/ℤ` exactly when `χ`
-vanishes there. -/
-private lemma QZChar.mem_ker_iff_val_eq_zero {G : Type*} [Group G] [TopologicalSpace G]
-    (χ : QZChar G) (g : G) : g ∈ ker χ ↔ χ.val g = 0 :=
-  ofAdd_eq_one
-
 omit [NumberField K] [NeZero n] in
 /-- Let `x ∈ Kˣ` and let `r` be an `n`-th root of `x` in `Ωˣ` (both written additively). Then
 `r ^ n = x` in `Ω`. -/

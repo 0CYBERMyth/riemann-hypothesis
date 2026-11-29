@@ -109,6 +109,50 @@ theorem card_le_b_of_subset_chosenPlacesAndConj {S : Filling E 𝔰} {T : Finset
   have h_real : (#T : ℝ) ≤ 2 * numInfPlaces E * 2 := mod_cast h_pairs
   linarith [S.numInfPlaces_le_div, S.one_le_b]
 
+open scoped Classical in
+/-- Let `P.integers` be the ring of integers of the product `LocProd T` of the completions at `T`,
+with units `P.intUnits`. Almost every integer that is not a unit is divisible by the uniformiser at
+some place `w` of `T`. -/
+private lemma integers_diff_intUnits_ae_le_iUnion {T : Finset (FinPlace E)} [fT : T.StarStable]
+    [P : IntegralPlace (LocProd T)] :
+    (P.integers \ P.intUnits : Set (LocProd T)) ≤ᵐ[volume]
+      ⋃ w : T, {x : LocProd T | (MulEquiv.piUnits.symm
+        (mulSingle w (uniformizer (w : FinPlace E))) : (LocProd T)ˣ)⁻¹.val * x ∈ integers} := by
+  filter_upwards [P.ae_isUnit]
+  rintro _ ⟨y, rfl⟩ ⟨hy_int, hy_nonunit⟩
+  -- Some component of `y` lies in the maximal ideal, or `y⁻¹` would be integral.
+  obtain ⟨j, hj⟩ : ∃ j : T, v (y.val j) < 1 := by
+    by_contra! h_one_le
+    refine hy_nonunit ⟨hy_int, y, mem_O_locProd.2 fun j ↦ ?_, rfl⟩
+    have h_inv : y⁻¹.val j = (y.val j)⁻¹ := by simp
+    rw [h_inv, map_inv₀]
+    exact inv_le_one_of_one_le₀ (h_one_le j)
+  refine Set.mem_iUnion.2 ⟨j, mem_O_locProd.2 fun i ↦ ?_⟩
+  obtain rfl | hij : i = j ∨ i ≠ j := eq_or_ne i j
+  · have h_comp : ((MulEquiv.piUnits.symm (mulSingle i (uniformizer (i : FinPlace E))) :
+        (LocProd T)ˣ)⁻¹.val * y.val) i = (uniformizer (i : FinPlace E)).val⁻¹ * y.val i := by
+      simp
+    rw [h_comp]
+    exact v_uniformizer_inv_mul_le_one_iff.2 hj
+  · have h_comp : ((MulEquiv.piUnits.symm (mulSingle j (uniformizer (j : FinPlace E))) :
+        (LocProd T)ˣ)⁻¹.val * y.val) i = y.val i := by simp [hij]
+    rw [h_comp]
+    exact mem_O_locProd.1 hy_int i
+
+open scoped Classical in
+/-- The elements of `LocProd T` that the uniformiser at the place `w` of `T` divides in the
+integers have volume `1 / q`, with `q` the norm of `w`. -/
+private lemma volume_setOf_uniformizer_inv_mul_mem_integers {T : Finset (FinPlace E)}
+    [fT : T.StarStable] [P : IntegralPlace (LocProd T)] (w : T) :
+    volume {x : LocProd T | (MulEquiv.piUnits.symm
+        (mulSingle w (uniformizer (w : FinPlace E))) : (LocProd T)ˣ)⁻¹.val * x ∈ integers} =
+      ENNReal.ofReal ((w : FinPlace E).q : ℝ)⁻¹ := by
+  rw [volume_setOf_mul_mem, modulus_eq_inv_genIndex, genIndex_eq_inv_prod_norm,
+    Fintype.prod_eq_single w]
+  · simp [norm_locField_eq_q_zpow]
+  · intro i hi
+    simp [hi]
+
 /-- Let `S` be an admissible filling with base `b = S.b`, let every place of `T` be a chosen place
 of `S` or the conjugate of one, and let `P.integers` be the ring of integers of the product
 `LocProd T` of the completions at `T`, with units `P.intUnits`. Then (a) `2 ≤ b ^ 9`, and (b) the
@@ -130,35 +174,14 @@ theorem volume_integers_diff_intUnits_le {S : Filling E 𝔰}
   · grw [← hb]
     bound
   have h_sub : (P.integers \ P.intUnits : Set (LocProd T)) ≤ᵐ[volume]
-      ⋃ w : T, {x : LocProd T | (c w)⁻¹.val * x ∈ integers} := by
-    filter_upwards [P.ae_isUnit]
-    rintro _ ⟨y, rfl⟩ ⟨hy_int, hy_nonunit⟩
-    -- Some component of `y` lies in the maximal ideal, or `y⁻¹` would be integral.
-    obtain ⟨j, hj⟩ : ∃ j : T, v (y.val j) < 1 := by
-      by_contra! h_one_le
-      refine hy_nonunit ⟨hy_int, y, mem_O_locProd.2 fun j ↦ ?_, rfl⟩
-      have h_inv : y⁻¹.val j = (y.val j)⁻¹ := by simp
-      rw [h_inv, map_inv₀]
-      exact inv_le_one_of_one_le₀ (h_one_le j)
-    refine Set.mem_iUnion.2 ⟨j, mem_O_locProd.2 fun i ↦ ?_⟩
-    obtain rfl | hij : i = j ∨ i ≠ j := eq_or_ne i j
-    · have h_comp : ((c i)⁻¹.val * y.val) i = (uniformizer (i : FinPlace E)).val⁻¹ * y.val i := by
-        simp [c]
-      rw [h_comp]
-      exact v_uniformizer_inv_mul_le_one_iff.2 hj
-    · have h_comp : ((c j)⁻¹.val * y.val) i = y.val i := by simp [c, hij]
-      rw [h_comp]
-      exact mem_O_locProd.1 hy_int i
+      ⋃ w : T, {x : LocProd T | (c w)⁻¹.val * x ∈ integers} :=
+    integers_diff_intUnits_ae_le_iUnion
   have h_vol (w : T) :
       volume {x : LocProd T | (c w)⁻¹.val * x ∈ integers} ≤ ENNReal.ofReal (S.b ^ 10)⁻¹ := by
     have h_q : S.b ^ 10 ≤ (w : FinPlace E).q := b_pow_ten_le_q hT w.prop
     have h_eq : volume {x : LocProd T | (c w)⁻¹.val * x ∈ integers} =
-        ENNReal.ofReal ((w : FinPlace E).q : ℝ)⁻¹ := by
-      rw [volume_setOf_mul_mem, modulus_eq_inv_genIndex, genIndex_eq_inv_prod_norm,
-        Fintype.prod_eq_single w]
-      · simp [c, norm_locField_eq_q_zpow]
-      · intro i hi
-        simp [c, hi]
+        ENNReal.ofReal ((w : FinPlace E).q : ℝ)⁻¹ :=
+      volume_setOf_uniformizer_inv_mul_mem_integers w
     rw [h_eq]
     gcongr
   have h_card : (#T : ℝ) ≤ S.b := card_le_b_of_subset_chosenPlacesAndConj hT

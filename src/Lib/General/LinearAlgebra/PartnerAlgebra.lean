@@ -26,8 +26,8 @@ computations with partner functions. The index set `n` is split by `e : b ⊕ a 
   matrices are the `firstCols e k` with `k` in `GL n O`.
 * `New.AreMatched.lift_of_reduction`: partners over `R` lift along a surjective local homomorphism
   `O → R`; here `O` is a subring of another ring `F`.
-* `New.AreMatched.left_mul`, `New.AreMatched.right_mul`: the transformation laws of two partner
-  functions.
+* `New.AreMatched.left_mul`, `New.AreMatched.right_mul`: the transformation laws of the two
+  partners, exchanged by `New.AreMatched.transpose`.
 
 Notions from other files:
 * `New.intGL n O`: the group `GL n O` as a subgroup of `GL n R`.
@@ -326,6 +326,24 @@ namespace AreMatched
 
 variable {R a b n : Type} [CommRing R] [Fintype a] [Fintype b] [Fintype n] [DecidableEq n]
 
+omit [Fintype a] [Fintype b] in
+/-- Transposing both matrix arguments exchanges the two partners and preserves the
+matching character. -/
+lemma transpose {O : Subring R} {e : b ⊕ a ≃ n} {χ : MulChar R ℂ}
+    {Φ : Matrix a n R → ℂ} {Ψ : Matrix n b R → ℂ} (h : AreMatched O e χ Φ Ψ) :
+    AreMatched O ((Equiv.sumComm a b).trans e) χ (fun x ↦ Ψ xᵀ) (fun y ↦ Φ yᵀ) := by
+  refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_, fun k hk ↦ ?_⟩
+  · exact (exists_invLastRows_iff_transpose _).2 (h.supp_right xᵀ hx)
+  · exact (exists_invLastRows_iff_transpose e).1 (h.supp_left yᵀ hy)
+  · change Ψ (firstCols e (invTransposeGL k)) = χ k.val.det * Φ (invLastRows e (invTransposeGL k))
+    -- Inverse transpose interchanges the blocks and inverts the determinant.
+    have h_det : k.val.det * (invTransposeGL k).val.det = 1 := by
+      change k.val.det * k⁻¹.valᵀ.det = 1
+      rw [det_transpose, ← det_mul]
+      simp
+    rw [h.apply_eq _ ((invTransposeGL_mem_intGL _).2 hk), ← mul_assoc, ← map_mul, h_det,
+      map_one, one_mul]
+
 /-- Let `π : O → R` be a surjective local homomorphism from a subring `O` of `F`, and let `χ'` agree
 with `χ ∘ π` on the units of `O`. If `Φ`, `Ψ` are partners for `χ` over all of `R` (supported on the
 rows `a` of `k⁻¹` and the columns `b` of `k` for `k ∈ GL n R`, with values differing by the
@@ -393,23 +411,8 @@ omit [Fintype a] [DecidableEq a] in
 lemma right_mul [Finite a] (h : AreMatched O e χ Φ Ψ) (g : GL b R) (hg : g ∈ intGL b O)
     (y : Matrix n b R) :
     Ψ (y * g.val) * χ g.val.det = Ψ y := by
-  classical
-  let := Fintype.ofFinite a
-  by_cases hy : ∃ k ∈ intGL n O, y = firstCols e k
-  · -- `y * g = firstCols e j` for some `j` with the rows `invLastRows e k` and determinant
-    -- `det k * det g`; compare `h.apply_eq` at `j` and at `k`, and cancel `χ (det k) ≠ 0`
-    obtain ⟨k, hk, rfl⟩ := hy
-    obtain ⟨j, hj, hj_cols, hj_rows, hj_det⟩ := exists_firstCols_eq_mul e k O g hg 1 (one_mem _) hk
-    simp only [Units.val_one, Matrix.one_mul, det_one, mul_one] at hj_rows hj_det
-    refine mul_left_cancel₀ (χ.apply_ne_zero_iff.2 (isUnits_det_units k)) ?_
-    calc χ k.val.det * (Ψ (firstCols e k * g.val) * χ g.val.det)
-        = χ j.val.det * Ψ (firstCols e j) := by rw [hj_det, hj_cols, map_mul]; ring
-      _ = Φ (invLastRows e k) := by rw [← h.apply_eq j hj, hj_rows]
-      _ = χ k.val.det * Ψ (firstCols e k) := h.apply_eq k hk
-  · -- Otherwise `y * g` is not of the form `firstCols e j` either, and both sides vanish.
-    have h_left : Ψ (y * g.val) = 0 := by_contra fun h_ne ↦
-      hy ((exists_mul_eq_firstCols_iff e hg).1 (h.supp_right (y * g.val) h_ne))
-    rw [h_left, by_contra fun h_ne ↦ hy (h.supp_right y h_ne), zero_mul]
+  simpa [Matrix.transpose_mul, mul_comm] using
+    h.transpose.left_mul (g := transposeGL g) (x := yᵀ) ((transposeGL_mem_intGL_iff g).2 hg)
 
 end AreMatched
 

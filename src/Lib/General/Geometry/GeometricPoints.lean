@@ -362,9 +362,8 @@ lemma isSeparatingFamily_stalk {S : Scheme} {W : Type} {A : Scheme} {z : A ⟶ S
   have hw_spec : (x w ≫ z) c ⤳ s := hw ⟨w, rfl⟩
   let ψ : S.presheaf.stalk s ⟶ .of ℂ :=
     S.presheaf.stalkSpecializes hw_spec ≫ stalkClosedPointTo (x w ≫ z)
-  have hψ : Spec.map ψ ≫ S.fromSpecStalk s = x w ≫ z := by
-    rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk]
-    exact Spec_stalkClosedPointTo_fromSpecStalk _
+  have hψ : Spec.map ψ ≫ S.fromSpecStalk s = x w ≫ z :=
+    comp_fromSpecStalk_of_specializes (x w ≫ z) hw_spec
   exact ⟨pullback.lift (x w) (Spec.map ψ) hψ.symm c, ⟨⟨w, ψ, hψ⟩, rfl⟩,
     by rw [← Hom.comp_apply, pullback.lift_fst]⟩
 
