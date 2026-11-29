@@ -206,28 +206,6 @@ lemma latticeSplitsAt_of_generates {Y : Grading V N X s} {q : (𝔸f E)ˣ} {k : 
   exact add_mem ((Y.latticeMinus x).smul_mem ⟨_, hn⟩ h_sub_mem)
     ((Y.latticeMinus x).smul_mem ⟨_, mul_mem (idem_mem_Ô _) hc⟩ hy)
 
-/-- Let the lattice of `1` have the basis `gradedLatticeBasis` built from the ideles `a`, `π` and
-the unitary adele `u`. Let `N = π π̄` with `π` a uniformiser at the places of `P`, none of which has
-its conjugate in `P`, and a unit elsewhere, and let `q` be a unit at the places of `P` and their
-conjugates. Write `Λ⁻` and `Λ'⁻` for the intersections of the lattices of `1` and `x` with
-`(X ⊕ Unit)^⊥`, and assume the lower bound `q̄ ^ k Λ⁻ ⊆ Λ'⁻`. Then the upper bound `q ^ k Λ'⁻ ⊆ Λ⁻`
-holds too, or `s` is odd and the lattice of `x` splits at some `w ∈ P`: there its projection to
-`(X ⊕ Unit)^⊥` lies in `Λ'⁻`. -/
-lemma SpansLattice.hasLatticeBounds_or_latticeSplitsAt {Y : Grading V N (X ⊕ Unit) s}
-    {a π q : (𝔸f E)ˣ} {u : unitary (𝔸f E)} {P : Finset (FinPlace E)} {k : ℕ} {x : Gf E ι}
-    (hL : Y.SpansLattice a π u) (hπ : IsSplitSquarefree P N π)
-    (hq : ∀ w : FinPlace E, w ∈ P ∨ star w ∈ P → v (q.val w) = 1)
-    (h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x) :
-    Y.HasLatticeBounds q.val k x ∨ Odd s ∧ ∃ w ∈ P, Y.LatticeSplitsAt w x := by
-  have h_dual : q.val ^ k • Y.latticePlus x ≤ Y.latticePlus 1 := by
-    simpa only [star_pow, star_star] using smul_latticeMinus_le_iff.1 h_lower
-  refine or_iff_not_imp_left.2 fun h_fail ↦ ?_
-  obtain ⟨y, hy, hy_notMem⟩ : ∃ y ∈ Y.latticeMinus x, q.val ^ k • y ∉ Y.latticeMinus 1 := by
-    by_contra! h_upper
-    exact h_fail ⟨h_lower, smul_le_iff_forall.2 h_upper⟩
-  -- The vector `q ^ k y` of `Λ⁺` is not in `Λ⁻`, so it generates `Λ⁺` over `Λ⁻` at some `w ∣ N`.
-  exact odd_and_exists_mem_latticeSplitsAt_of_notMem hL hπ hq h_lower hy hy_notMem
-
 /-- For `hL : Y.SpansLattice a π u`, `hπ : IsSplitSquarefree P N π`, and
 `h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x`, any `y ∈
 Y.latticeMinus x` with `q.val ^ k • y ∉ Y.latticeMinus 1` yields `Odd s` and a place
@@ -255,6 +233,28 @@ private lemma odd_and_exists_mem_latticeSplitsAt_of_notMem {E X ι : Type}
   rcases hw with hw | hw
   · exact ⟨hs, w, hw, h_split⟩
   · exact ⟨hs, star w, hw, h_split.conj⟩
+
+/-- Let the lattice of `1` have the basis `gradedLatticeBasis` built from the ideles `a`, `π` and
+the unitary adele `u`. Let `N = π π̄` with `π` a uniformiser at the places of `P`, none of which has
+its conjugate in `P`, and a unit elsewhere, and let `q` be a unit at the places of `P` and their
+conjugates. Write `Λ⁻` and `Λ'⁻` for the intersections of the lattices of `1` and `x` with
+`(X ⊕ Unit)^⊥`, and assume the lower bound `q̄ ^ k Λ⁻ ⊆ Λ'⁻`. Then the upper bound `q ^ k Λ'⁻ ⊆ Λ⁻`
+holds too, or `s` is odd and the lattice of `x` splits at some `w ∈ P`: there its projection to
+`(X ⊕ Unit)^⊥` lies in `Λ'⁻`. -/
+lemma SpansLattice.hasLatticeBounds_or_latticeSplitsAt {Y : Grading V N (X ⊕ Unit) s}
+    {a π q : (𝔸f E)ˣ} {u : unitary (𝔸f E)} {P : Finset (FinPlace E)} {k : ℕ} {x : Gf E ι}
+    (hL : Y.SpansLattice a π u) (hπ : IsSplitSquarefree P N π)
+    (hq : ∀ w : FinPlace E, w ∈ P ∨ star w ∈ P → v (q.val w) = 1)
+    (h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x) :
+    Y.HasLatticeBounds q.val k x ∨ Odd s ∧ ∃ w ∈ P, Y.LatticeSplitsAt w x := by
+  have h_dual : q.val ^ k • Y.latticePlus x ≤ Y.latticePlus 1 := by
+    simpa only [star_pow, star_star] using smul_latticeMinus_le_iff.1 h_lower
+  refine or_iff_not_imp_left.2 fun h_fail ↦ ?_
+  obtain ⟨y, hy, hy_notMem⟩ : ∃ y ∈ Y.latticeMinus x, q.val ^ k • y ∉ Y.latticeMinus 1 := by
+    by_contra! h_upper
+    exact h_fail ⟨h_lower, smul_le_iff_forall.2 h_upper⟩
+  -- The vector `q ^ k y` of `Λ⁺` is not in `Λ⁻`, so it generates `Λ⁺` over `Λ⁻` at some `w ∣ N`.
+  exact odd_and_exists_mem_latticeSplitsAt_of_notMem hL hπ hq h_lower hy hy_notMem
 
 /-- Suppose that each translate `r x` by the finite Bessel subgroup `Y.besselFin` whose lattice is
 graded (closed under the projections to the grades) has the bounds `Y.HasLatticeBounds q k`. Then
