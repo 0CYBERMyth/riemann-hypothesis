@@ -586,8 +586,7 @@ variable {E r n : Type} [Field E] [CMType E]
 def matrixAt (w : FinPlace E) (x : n × r → 𝔸f E) : Matrix n r (LocField w) :=
   (vecToMatrix x).map (evalAt w)
 
-/-- Evaluating `matrixAt w x` at row `a` and column `b` equals
-`x (a, b) w`. -/
+/-- Evaluating `matrixAt w x` at row `a` and column `b` equals `x (a, b) w`. -/
 lemma matrixAt_apply (w : FinPlace E) (x : n × r → 𝔸f E) (a : n) (b : r) :
     matrixAt w x a b = x (a, b) w := rfl
 
@@ -620,8 +619,8 @@ def leftMul : Representation (𝔸f E) (Gf E n) (n × r → 𝔸f E) where
   map_mul' h k := LinearMap.ext fun x ↦ congrArg matrixToVec
     (Matrix.mul_assoc (h : Matrix n n (𝔸f E)) (k : Matrix n n (𝔸f E)) (vecToMatrix x))
 
-/-- Express `leftMul E r n h x` via `matrixToVec` on the product of `h`
-and `vecToMatrix x`. -/
+/-- `leftMul E r n h x` is `matrixToVec` of the matrix product
+`h * vecToMatrix x`. -/
 lemma leftMul_apply (h : Gf E n) (x : n × r → 𝔸f E) :
     leftMul E r n h x = matrixToVec ((h : Matrix n n (𝔸f E)) * vecToMatrix x) := rfl
 
