@@ -87,6 +87,7 @@ variable [IsCMField E] (S : Set (FinPlace E)) {g k : Gf E n} {u : FinPlace E} (w
 /-- The set S ∪ S̄ of the finite places in S and their complex conjugates. -/
 abbrev _root_.Set.conjClosure : Set (FinPlace E) := S ∪ star ⁻¹' S
 
+/-- If `S` is finite, then `S ∪ S̄` is finite. -/
 lemma _root_.Set.Finite.conjClosure (hS : S.Finite) : S.conjClosure.Finite := hS.union hS.star
 
 /-- The set S of finite places is disjoint from its complex conjugate: its places are not
@@ -99,6 +100,7 @@ lemma _root_.Disjoint.conjClosure_right {S T : Set (FinPlace E)}
   rw [Set.disjoint_left] at h ⊢
   grind [star_star]
 
+/-- The component map `g ↦ g.atPlace w` of the finite adelic unitary group is continuous. -/
 @[fun_prop]
 lemma Gf.continuous_atPlace : Continuous (Gf.atPlace (n := n) w) := by
   simp only [atPlace, MonoidHom.coe_comp]
@@ -106,6 +108,8 @@ lemma Gf.continuous_atPlace : Continuous (Gf.atPlace (n := n) w) := by
 
 variable {S w}
 
+/-- Two elements of the finite adelic unitary group with the same component at every finite place
+are equal. -/
 @[ext]
 lemma Gf.ext (h_eq : ∀ w : FinPlace E, g.atPlace w = k.atPlace w) : g = k :=
   Subtype.ext (GL_ext_evalAt h_eq)
@@ -151,6 +155,7 @@ lemma Gf.mem_supportedOn :
     g ∈ supportedOn n S ↔ ∀ w : FinPlace E, w ∉ S → star w ∉ S → g.atPlace w = 1 := by
   simp [supportedOn]
 
+/-- `g` is trivial on `S` if and only if its component is `1` at every place of `S`. -/
 @[simp low]
 lemma Gf.mem_trivialOn : g ∈ trivialOn n S ↔ ∀ w ∈ S, g.atPlace w = 1 := by simp [trivialOn]
 
@@ -160,6 +165,7 @@ lemma Gf.atPlace_star_eq_one_iff : g.atPlace (star w) = 1 ↔ g.atPlace w = 1 :=
     Units.ext (by simp [atPlace_star huv, hu])
   exact ⟨h_imp (star w) w (star_star w), h_imp w (star w) rfl⟩
 
+/-- If `S ⊆ T`, then every element supported on `S ∪ S̄` is supported on `T ∪ T̄`. -/
 lemma Gf.supportedOn_mono {T : Set (FinPlace E)} (hST : S ⊆ T) :
     supportedOn n S ≤ supportedOn n T := by
   grind [mem_supportedOn, IsConcreteLE.le_iff]
@@ -290,6 +296,7 @@ lemma atPlace_ofSplitPlace_of_ne {u : FinPlace E} (hu : u ≠ w) (hu_star : star
     (ofSplitPlace hw g).atPlace u = 1 := by
   simp_all [ofSplitPlace, atPlace, evalAt_star_singleGL]
 
+/-- The element `ofSplitPlace hw g` is supported on `{w} ∪ {w̄}`. -/
 @[simp]
 lemma ofSplitPlace_mem_supportedOn :
     ofSplitPlace hw g ∈ supportedOn n ({w} : Set (FinPlace E)) := by aesop
@@ -554,6 +561,7 @@ def Weil.normNegOne {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrim
 
 open Weil
 
+/-- The element `normNegOne` satisfies `ε̄ε = -1`. -/
 @[simp]
 lemma star_normNegOne_mul_self {E : Type*} [Field E] [NumberField E] [IsCMField E]
     [HasPrimitiveRoot5040 E] : star normNegOne.val.val * normNegOne.val.val = (-1 : 𝔸f E) := by
