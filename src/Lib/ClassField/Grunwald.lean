@@ -474,7 +474,7 @@ lemma isStep_stepField [HasPrimitiveRoot5040 E] {p : ℕ} (hp : Nat.Prime p) (h�
       intro h_one
       refine hχ_sym_ne (Subtype.ext (funext fun g ↦ ?_))
       have hg_ker : g ∈ (toHom (symmetrize χ)).ker := (index_eq_one.mp h_one).ge (mem_top g)
-      exact ofAdd_eq_one.mp (MonoidHom.mem_ker.mp hg_ker)
+      exact (QZChar.mem_ker_iff_val_eq_zero (symmetrize χ) g).mp hg_ker
     rw [finrank_fixedFieldOf, (hp.dvd_iff_eq h_ne_one).mp h_dvd]
   -- The trace on integers is onto, since the places above `p` are unramified.
   have h_trace : (intTrace (𝓞 E) (𝓞 (stepField χ))).range = ⊤ :=

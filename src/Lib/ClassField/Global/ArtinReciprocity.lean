@@ -333,7 +333,7 @@ lemma exists_reciprocity_character {A : ClosurePlace} {v : FinPlace K} (hA : IsP
     ((isUnit_iff_coprime _ p).mp (by simpa [hm] using h_isUnit)).valuation_eq_one
       hA.valuation_q_lt_one
   have h_mem : (σ ^ (2 * m)) ^ a ∈ ker χ := by
-    rw [MonoidHom.mem_ker, QZChar.toHom_apply, ofAdd_eq_one]
+    rw [QZChar.mem_ker_iff_val_eq_zero]
     simpa [QZChar.apply_pow, mul_nsmul', two_nsmul] using h0
   have h_pow : ((v.q ^ (2 * m) : ℕ) : ZMod p) ^ a = 1 := by
     simpa [Units.ext_iff, hσ.cyclotomicCharMod_eq h_unit] using h_ker.le h_mem
