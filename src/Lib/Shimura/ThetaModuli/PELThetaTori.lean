@@ -372,6 +372,7 @@ def ratLift (g : GL n (𝔸f E)) (s : AdelicTorsion E n) : n → E :=
   surjInv (frameTorsionClass_surjective (g := g)) s -
     surjInv (frameTorsionClass_surjective (g := g)) 0
 
+/-- The frame torsion class of the rational lift `ratLift` returns the original torsion `s`. -/
 @[simp]
 lemma frameTorsionClass_ratLift (s : AdelicTorsion E D.Index) :
     frameTorsionClass g (ratLift g s) = s := by
@@ -428,6 +429,7 @@ def torsionLift (s : AdelicTorsion E D.Index) : V := x.periodPoint (ratLift g s)
 
 attribute [instance] isPosRiemann
 
+/-- The torsion lift `x.torsionLift 0` of the zero torsion class vanishes. -/
 @[simp]
 lemma torsionLift_zero : x.torsionLift 0 = 0 := by simp [ratLift, torsionLift]
 
@@ -631,6 +633,7 @@ lemma sub_mem_periodLattice_iff :
       frameTorsionClass g y = frameTorsionClass g z := by
   simp [← map_sub, ← sub_eq_zero]
 
+/-- The torsion lift `x.torsionLift s` belongs to the lattice `latticeOver D.dualTorsion`. -/
 lemma torsionLift_mem_latticeOver : x.torsionLift s ∈ x.latticeOver D.dualTorsion := by
   simp [torsionLift]
 
