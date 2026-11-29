@@ -64,6 +64,8 @@ noncomputable def fockForm : RealComplexForm (X → ℂ) :=
 
 variable {X}
 
+/-- Evaluates the standard Fock form on two complex vectors as the dot product of the
+star of the first with the second. -/
 lemma fockForm_apply (u z : X → ℂ) : fockForm X u z = star u ⬝ᵥ z := rfl
 
 /-- The real part of the standard Hermitian form is symmetric in its two arguments. -/
@@ -220,10 +222,12 @@ lemma ratPhase_eq (γ γ' : n → E) :
   rw [ratPhase, mul_assoc 2, mul_assoc 2, two_mul, exp_add, exp_ratRiemannForm,
     ← AddChar.map_add_eq_mul, ← two_mul, ← mul_assoc, two_mul_half, one_mul]
 
+/-- `ratPhase γ` is multiplicative in its second argument across addition of rational vectors. -/
 lemma ratPhase_add_right (γ y y' : n → E) :
     ratPhase γ (y + y') = ratPhase γ y * ratPhase γ y' := by
   simp only [ratPhase_eq, map_add, star_add, add_dotProduct, AddChar.map_add_eq_mul]
 
+/-- `ratPhase` is multiplicative in its first argument across addition of rational vectors. -/
 lemma ratPhase_add_left (γ γ' y : n → E) :
     ratPhase (γ + γ') y = ratPhase γ y * ratPhase γ' y := by
   simp only [ratPhase_eq, map_add, dotProduct_add, AddChar.map_add_eq_mul]
@@ -265,6 +269,8 @@ noncomputable def signedShift (γ : n → E) : Module.End ℂ ((InfinitePlace E 
   semichar (finiteImage γ) • ratShift γ
 
 omit [DecidableEq n] in
+/-- Evaluates `signedShift γ` on a function `F` as the rational shift scaled by the
+semicharacter of `finiteImage γ`. -/
 lemma signedShift_apply (γ : n → E) :
     signedShift γ F = semichar (finiteImage γ) • ratShift γ F := rfl
 
@@ -311,6 +317,7 @@ structure IsThetaFunction (Y : AddSubgroup (n → E)) (F : (InfinitePlace E × n
   signedShift_eq : ∀ γ ∈ Y, signedShift γ F = F
 
 omit [DecidableEq n] in
+/-- The semicharacter is invariant under negating its finite adelic argument. -/
 lemma semichar_neg (x : n → 𝔸f E) : semichar (-x) = semichar x := by
   simp [semichar]
 
@@ -378,6 +385,7 @@ noncomputable def Space.entireThetaHom : 𝒮 V →ₗ[ℂ] (InfinitePlace E × 
   map_add' φ φ' := funext fun z ↦ by simp [entireTheta, add_div]
   map_smul' c φ := funext fun z ↦ by simp [entireTheta, mul_div_assoc]
 
+/-- Evaluates `V.entireThetaHom` on a vector `φ` as its theta function `entireTheta φ`. -/
 lemma Space.entireThetaHom_apply (φ : 𝒮 V) : V.entireThetaHom φ = entireTheta φ := rfl
 
 /-- A vector `φ` in the space `𝒮 V` of the Weil representation of `V` is determined by its theta
