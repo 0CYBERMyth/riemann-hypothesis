@@ -97,8 +97,8 @@ lemma map_J_inv_mul_map_J (V : Space E n s) : V.J⁻¹.map toAdele * V.J.map toA
   have h_det : IsUnit V.J.det := (isUnit_iff_isUnit_det V.J).mp V.isUnit_J
   simp [← Matrix.map_mul, nonsing_inv_mul V.J h_det]
 
-/-- Over the adeles, `V.J⁻¹` equals `x * stdForm E s * xᴴ`, where `V.x` is the
-point of `V`, an invertible adelic matrix. -/
+/-- Over the adeles, `V.J⁻¹` equals `V.x.val * stdForm E s * V.x.valᴴ`, where
+`V.x` is the point of `V`, an invertible adelic matrix. -/
 lemma map_J_inv (V : Space E n s) :
     V.J⁻¹.map toAdele = V.x.val * stdForm E s * V.x.valᴴ := by
   have h_gram_mul_stdForm : V.x.valᴴ * V.J.map toAdele * V.x.val * stdForm E s = 1 := by
