@@ -464,17 +464,7 @@ lemma thetaKernelY_omega_pointDatumY_eq_smul {k : stdLevel D.E (D.Y j)}
     (modDatum_vacVector (D.spaceY j) (D.spaceY (j + 1)) _).symm
   -- On integral points the character of the determinant is the product of the tame parts at the
   -- level places (`pairChar_stdLevel_eq_prod_chainTamePart`).
-  have h_char :
-      pairChar (rankTwist (D.chainChar ϑ (j + 1)) (D.Y j))
-          (rankTwist (D.chainChar ϑ (j + 1)) (D.Y (j + 1)))
-          (((1, k.val), 1, k'.val) : New.G D.E (D.signsY j) × New.G D.E (D.signsY (j + 1))) =
-        ∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
-          chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x)
-              (reduceFamily (D.levelPlaces ϑ).placeAt k' x).val.det /
-            chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x)
-              (reduceFamily (D.levelPlaces ϑ).placeAt k x).val.det :=
-    pairChar_stdLevel_eq_prod_chainTamePart ϑ j k k'
-  rw [← h_char, h_datum]
+  rw [← pairChar_stdLevel_eq_prod_chainTamePart ϑ j k k', h_datum]
   exact Exchange.pairWeil_modDatum_single k k' h_fixes
 
 end ChainData
