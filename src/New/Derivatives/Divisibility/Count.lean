@@ -165,6 +165,7 @@ noncomputable def columnDetProd (i' : WeylIndex n' κ) :
   ∏ τ : Φ, ∏ h : Fin (card n'), ∏ j : Fin (κ τ h),
     (of fun b k : Fin h ↦ X (⟨h, k⟩, τ, (i' τ).val h j b)).det
 
+omit [DecidableEq n'] in
 /-- The polynomial `columnDetProd R i'` is compatible with change of the coefficient ring. -/
 lemma map_columnDetProd {R' : Type} [CommRing R'] (φ : R →+* R') (i' : WeylIndex n' κ) :
     (columnDetProd R i').map φ = columnDetProd R' i' := by
@@ -185,6 +186,7 @@ lemma isHomogeneous_det_directionVar {N : ℕ} (τ : Φ) (h : Fin N) (I : Fin h 
   refine IsHomogeneous.sum univ _ h fun σ _ ↦ ?_
   simpa only [map_intCast, of_apply] using (h_term σ).C_mul ((Equiv.Perm.sign σ : ℤ) : R)
 
+omit [DecidableEq n'] in
 /-- The product `columnDetProd R i'` of the determinants of the columns of `κ` is homogeneous. Its
 degree `boxes κ (card n')` is the number of boxes in the columns of height below `card n'`. -/
 lemma isHomogeneous_columnDetProd (i' : WeylIndex n' κ) :

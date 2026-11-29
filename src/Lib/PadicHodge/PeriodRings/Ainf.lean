@@ -783,7 +783,7 @@ lemma OFlat.isHausdorff_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
 surjective. -/
 lemma OFlat.shiftDiff_surjective_of_not_isUnit (h : ¬IsUnit t) :
     Surjective (shiftDiff OFlat t) := by
-  haveI : IsAdicComplete (span {t}) OFlat := isAdicComplete_span_singleton_of_not_isUnit h
+  have : IsAdicComplete (span {t}) OFlat := isAdicComplete_span_singleton_of_not_isUnit h
   -- AdicCompletion gives the shift-difference map on a t-adically complete module as surjective.
   exact (inferInstance : Fact (shiftDiff OFlat t).Surjective).out
 
