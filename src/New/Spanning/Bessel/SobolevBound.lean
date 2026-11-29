@@ -474,11 +474,11 @@ lemma New.RealPlace.exists_real_coordinates_mapsTo_ball {𝔰 : Shape} {P : ℝ}
 
 namespace New.RealPlace
 
-/-- Bound the iterated integral of
-`‖v (gramSection (Z + e x) * (ω.2 * embedH ω.1)⁻¹)‖ₑ ^ 2` over the cube of
-side `(P ^ 8)⁻¹` and the fixer ball of radius `P ^ 20` by
-`(2 * P ^ 2) ^ (2 * 𝔰.n ^ 2) * K` whenever `K` bounds the squared norm of `v`
-on `besselQuotMeasure`. -/
+/-- For a measurable `v : 𝔰.G₁ → EuclideanSpace ℂ I` with norm left-invariant
+under `besselS`, bound the iterated integral of
+`‖v (gramSection (Z + e x) * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2` over the
+cube of side `(P ^ 8)⁻¹` and the fixer ball of radius `P ^ 20` by
+`(2 * P ^ 2) ^ (2 * 𝔰.n ^ 2) * K` whenever `∫⁻ g, ‖v g‖ₑ ^ 2 ∂besselQuotMeasure ≤ K`. -/
 private lemma lintegral_cube_fixerBall_sq_le {𝔰 : Shape} {I : Type}
     [Fintype I] {P c : ℝ} {Z : 𝔰.FrameMatrix} (h_one : 1 ≤ P) (hc : 0 < c)
     (h_disc : ∀ Y ∈ ball Z (P ^ 6)⁻¹, c ≤ gramDiscReal Y)
