@@ -340,7 +340,7 @@ lemma injective_bigCellTerm {σ : S.G E} (hσ : σ ∈ floorGroup 𝔰.ϱ) (t : 
 by any last entry `t`. -/
 lemma weylElem_padTuple (p : ℕ → Eˣ) (t : Eˣ) :
     (weylElem 𝔰.ϱ p : S.G E) = weylElem 𝔰.ϱ (padTuple (fun a : Fin 𝔰.ϱ ↦ p a) t) :=
-  weylElem_congr fun a ha ↦ by simp [padTuple, ha]
+  weylElem_eq_of_agree fun a ha ↦ by simp [padTuple, ha]
 
 end
 
