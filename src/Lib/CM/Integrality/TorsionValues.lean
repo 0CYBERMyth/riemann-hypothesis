@@ -372,31 +372,38 @@ lemma translateHeight_pow_four_mul (y w : ℂ) :
     mul_add 2 w y, two_mul y, ← add_assoc]
   ring
 
+omit [PrimeSevenModEight d] in
+/-- If `n y` lies in the lattice and `f ^ (2 n)` is a section of degree `2 n`, so is the `2 n`-th
+power of the twisted translate of `f` by `y`. -/
+lemma twistedTranslate_pow_mem_sections {y : ℂ} {n : ℕ} (hny : (n : ℂ) * y ∈ C.Λ) {f : ℂ → ℂ}
+    (hf : f ^ (n * 2) ∈ C.sections (n * 2)) :
+    C.twistedTranslate 1 y f ^ (n * 2) ∈ C.sections (n * 2 * 1) := by
+  have h_lattice : (n * 2) • y ∈ C.Λ := by
+    have h_two : (n * 2) • y = 2 • ((n : ℂ) * y) := by
+      simp only [nsmul_eq_mul]
+      push_cast
+      ring
+    exact h_two ▸ nsmul_mem hny 2
+  have h_dual : y ∈ ((n * 2) • C.hermitianForm).dualLattice :=
+    ThetaTori.mem_dualLattice_nsmul.2 (C.isAppellHumbert_multiplier.le_dualLattice h_lattice)
+  rw [mul_one, twistedTranslate, one_smul, ← thetaShift_pow]
+  exact (C.isAppellHumbert_multiplier.nsmul (n * 2)).thetaShift_mem_of_mem_dualLattice h_dual hf
+
 /-- For a torsion point `y`, the height of the translate by `y` is at most the naive height. -/
 lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
     C.translateHeight (p := p) y w ≤ C.naiveHeight w := by
   obtain ⟨n, hn, hny⟩ := hy
-  -- If `f ^ (2 n)` is a section of degree `2 n`, so is the `2 n`-th power of the twisted translate
-  -- of `f` by `y`, because `2 n y` lies in the lattice. This holds for `f = σ` and `f = θ`.
-  have h_mem {f : ℂ → ℂ} (hf : f ^ (n * 2) ∈ C.sections (n * 2)) :
-      C.twistedTranslate 1 y f ^ (n * 2) ∈ C.sections (n * 2 * 1) := by
-    have h_lattice : (n * 2) • y ∈ C.Λ := by
-      have h_two : (n * 2) • y = 2 • ((n : ℂ) * y) := by
-        simp only [nsmul_eq_mul]
-        push_cast
-        ring
-      exact h_two ▸ nsmul_mem hny 2
-    have h_dual : y ∈ ((n * 2) • C.hermitianForm).dualLattice :=
-      ThetaTori.mem_dualLattice_nsmul.2 (C.isAppellHumbert_multiplier.le_dualLattice h_lattice)
-    rw [mul_one, twistedTranslate, one_smul, ← thetaShift_pow]
-    exact (C.isAppellHumbert_multiplier.nsmul (n * 2)).thetaShift_mem_of_mem_dualLattice h_dual hf
+  -- `σ ^ (2 n)` and `θ ^ (2 n)` are sections of degree `2 n`, so the `2 n`-th powers of their
+  -- twisted translates by `y` are too, by `twistedTranslate_pow_mem_sections`.
   have hσ_mem : C.σ ^ (n * 2) ∈ C.sections (n * 2) := by
     simpa [monomialSection, ← pow_mul, mul_comm 2 n] using C.monomialSection_mem (0, n, 0)
   have hθ_mem : C.θ ^ (n * 2) ∈ C.sections (n * 2) := by
     simpa [monomialSection] using C.monomialSection_mem (n * 2, 0, 0)
   have h_ne : n * 2 ≠ 0 := mul_ne_zero hn two_ne_zero
-  obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) h_ne (h_mem hσ_mem)
-  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) h_ne (h_mem hθ_mem)
+  obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) h_ne
+    (C.twistedTranslate_pow_mem_sections hny hσ_mem)
+  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) h_ne
+    (C.twistedTranslate_pow_mem_sections hny hθ_mem)
   -- So the ratio `r(z) = k(z) / h(z)` is bounded, where `k` is the height of the translate.
   let r : ℂ → ℝ := fun z : ℂ ↦ C.translateHeight y z / C.naiveHeight z
   have h_pos (z : ℂ) : 0 < C.naiveHeight z := C.naiveHeight_pos z
