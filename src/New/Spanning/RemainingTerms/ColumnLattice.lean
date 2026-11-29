@@ -176,18 +176,10 @@ spaces of `ι`-tuples of vectors of `ℂ ^ 𝔰.κ`. It spans this product over 
 lemma span_columnLattice {E : Type} [Field E] [CMType E] {𝔰 : Shape} {ι : Type} [Fintype ι]
     {S : Filling E 𝔰} {c : S.Classes} :
     Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) = ⊤ := by
-  -- Every tuple of vectors of `X₀` has a nonzero integer multiple in `Λ ∩ X₀`, so the span
-  -- contains the image of all such tuples, which is dense.
-  have h_range : Set.range (conjColumnsAtInfinity E 𝔰 ι) ⊆
-      Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) :=
-    range_conjColumnsAtInfinity_subset_span
-  -- The span is closed and contains a dense set.
-  have h_dense :
-      Dense (Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) :
-        Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) :=
-    denseRange_conjColumnsAtInfinity.mono h_range
-  rw [← Submodule.dense_iff_topologicalClosure_eq_top.1 h_dense,
-    (Submodule.isClosed_of_finiteDimensional _).submodule_topologicalClosure_eq]
+  -- The span is closed and contains the dense image of the rational columns.
+  refine Submodule.eq_top_iff'.2 fun x ↦ denseRange_conjColumnsAtInfinity.induction_on x
+    (Submodule.isClosed_of_finiteDimensional _) ?_
+  exact fun q ↦ range_conjColumnsAtInfinity_subset_span ⟨q, rfl⟩
 
 /-- For an algebraic integer `y` of the CM field `E`, the sum over the infinite places `v` of twice
 the real parts of the images `Φ v y` under the chosen embeddings is the trace of `y`, so it is an
