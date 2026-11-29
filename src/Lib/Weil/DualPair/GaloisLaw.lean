@@ -174,6 +174,8 @@ lemma exists_unitary_mul_unit {b : 𝔸f E} {R : Set (FinPlace E)} (hR : R.IsCon
 /-! ### Maps that scale finite translations -/
 
 omit [WeilData E] in
+/-- Matrix-vector multiplication by `(scalarFin n u).val.val` on `x : n → 𝔸f E`
+equals scaling `x` by `u.val`. -/
 lemma scalarFin_mulVec (u : unitary (𝔸f E)) (x : n → 𝔸f E) :
     (scalarFin n u).val.val *ᵥ x = u.val • x := by
   simp [scalarFin]
