@@ -329,9 +329,7 @@ lemma floorQuadricMeasure_castSucc_eq_map (a : Fin 𝔰.ϱ) :
   -- at `h(e_a, e_a) = 0` of such a disintegration.
   let E : Matrix 𝔰.BesselIndex (Fin 2 ⊕ {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i}) A :=
     inclMatrix A (floorIndexEnum a)
-  have h_left : Eᴴ * E = 1 := by
-    simpa [submatrix_one _ (floorIndexEnum_injective a)] using
-      conjTranspose_inclMatrix_mul_mul_inclMatrix (R := A) 1 (floorIndexEnum a) (floorIndexEnum a)
+  have h_left : Eᴴ * E = 1 := inclMatrix_gram_eq_one (floorIndexEnum_injective a)
   have h_vol : volume.map (E *ᵥ ·) = floorVolume a.castSucc :=
     map_inclMatrix_eq_floorVolume _ (floorIndexEnum_injective a) (mem_range_floorIndexEnum a)
   have h_herm : (upperGram (T := T) (a + 1)).IsHermitian :=
