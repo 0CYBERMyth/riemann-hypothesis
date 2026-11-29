@@ -963,7 +963,7 @@ lemma valuation_multiplier_mul_bicharacter_eq_one (v : Valuation ℂ NNReal)
 
 /-- At the trivial valuation `1` on ℂ, a nonzero entire function `f` has theta norm `1` for every
 form `B` on the lattice `x.periodLattice` (a norm other than `1` means every size is `0`, so `f`
-vanishes on the torsion points). -/
+vanishes on the torsion points, hence everywhere). -/
 private lemma thetaNorm_one_eq_one (B : LatticeForm x.periodLattice) {f : V → ℂ}
     (hf : Differentiable ℂ f) (hf_ne : f ≠ 0) : B.thetaNorm 1 f = 1 := by
   by_contra h_nm
