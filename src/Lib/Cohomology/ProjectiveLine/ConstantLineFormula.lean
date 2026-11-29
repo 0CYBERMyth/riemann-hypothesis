@@ -345,9 +345,7 @@ lemma lerayHirsch_lineBasis_single_false_eq_zero_of_etaOneClass_eq_zero {C : Typ
         (Theory.locallyConstant.toTorsionCoeff.onElements
           (X := projLineAlong (𝟭 (TestOver A)))).functor)
       M.onElements.functor :=
-    -- `(… :)` elaborates the map on its own first: compared with the stated type while a functor
-    -- of `T` is still unknown, it fails and is retried at each unfolding step of `Abelian.Ext`.
-    (TotalH.map (restrictAlong (elementsProj (projLineAlong g))) T :)
+    TotalH.map (restrictAlong (elementsProj (projLineAlong g))) T
   rw [h_one]
   change pullbackAlong
     (oneLocConst (g := elementsProj (g ⋙ ringOf (𝟭 (TestOver A)) ⋙ projLine) ⋙ g))

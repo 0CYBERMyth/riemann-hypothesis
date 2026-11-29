@@ -191,8 +191,14 @@ abbrev _root_.CategoryTheory.Abelian.Ext.toTotalH (x : H N F n) : TotalH N F :=
 namespace TotalH
 
 /-- For an exact functor `Φ`, the additive map from total `Ext(N, F)` to total `Ext(Φ N, Φ F)`
-obtained by applying `Φ` in each degree. See `TotalH.map_def` and `TotalH.map_of`. -/
-@[irreducible]
+obtained by applying `Φ` in each degree. See `TotalH.map_def` and `TotalH.map_of`.
+
+`map Φ x` is elaborated before it is compared with the type expected of it
+(`elab_without_expected_type`): only `x` determines `N` and `F`. With these unknown,
+`TotalH (Φ.obj N) (Φ.obj F)` does not match an expected type that is written differently, such as
+`TotalH (φ ⋙ P) (tateModule φ)` for `Φ = restrictAlong φ`, and the failed comparison unfolds the
+`Ext` groups. -/
+@[irreducible, elab_without_expected_type]
 def map : TotalH N F →+ TotalH (Φ.obj N) (Φ.obj F) :=
   (@exists_eq (TotalH N F →+ TotalH (Φ N) (Φ F)) (DirectSum.map (Φ.mapExtAddHom N F))).choose
 
