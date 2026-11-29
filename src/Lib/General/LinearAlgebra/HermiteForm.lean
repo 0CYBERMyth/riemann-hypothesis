@@ -124,6 +124,32 @@ lemma IsValuationPair.exists_clear_col (hR : IsValuationPair R) (y : Matrix n k 
 
 variable [Fintype k] {α : Type*} [LinearOrder α]
 
+omit [Fintype k] in
+/-- Treating the columns in order of increasing weight, there is `U ∈ intGL n R` such
+that for `j ∈ s` the entries `(U.val * y) i j` vanish outside the rows `ι b` with `b ∈ s` and
+`wt b ≤ wt j`. -/
+private lemma exists_reduced_hermite (hR : IsValuationPair R) (ι : k ↪ n)
+    (y : Matrix n k A) (wt : k → α) (s : Finset k) :
+    ∃ U ∈ intGL n R,
+      ∀ j ∈ s, ∀ i : n, (∀ b ∈ s, i = ι b → wt j < wt b) → (U.val * y) i j = 0 := by
+  classical
+  induction s using Finset.induction_on_max_value wt with
+  | empty => exact ⟨1, one_mem _, by simp⟩
+  | insert a s ha hmax ih =>
+    obtain ⟨U, hU, hs⟩ := ih
+    -- in the new column `a`, clear the rows outside `ι (insert a s)`
+    obtain ⟨W, hW, hcol, hkeep⟩ := hR.exists_clear_col (U.val * y) a (i₀ := ι a)
+      (t := ((insert a s).map ι)ᶜ) (by simp)
+    -- these rows and `ι a` vanish in the columns of `s`, so these columns do not change
+    have s_cols : ∀ j ∈ s, ∀ r : n, (W.1 * (U.1 * y)) r j = (U.1 * y) r j := by
+      grind [mem_compl]
+    refine ⟨W * U, mul_mem hW hU, fun j hj r hr ↦ ?_⟩
+    rw [Units.val_mul, Matrix.mul_assoc]
+    obtain rfl | hjs := mem_insert.1 hj
+    · -- as `wt j` is maximal, `r` is not in `ι (insert j s)`
+      exact hcol r (by grind [mem_compl])
+    · exact (s_cols j hjs r).trans (hs j hjs r (by grind))
+
 /-- Hermite form: let `(A, R)` be a valuation pair (any `u, v` in `A` are `R`-multiples of
 `u - e * (u - v)` for some idempotent `e` of `R`), and let `ι` embed `k` in `n`.
 Then an `n × k` matrix `y` over `A` is `U_ι * D` with `U ∈ GL_n(R)` and `U_ι` its columns at `ι`.
@@ -138,28 +164,7 @@ lemma IsValuationPair.hermite (hR : IsValuationPair R) (ι : k ↪ n) (y : Matri
       y = U.val.submatrix id ι * D ∧
       -- (c) `D` consists of the rows `ι` of `U⁻¹ * y`
       U⁻¹.val.submatrix ι id * y = D := by
-  classical
-  -- Treat the columns in order of increasing weight. In each column `j ∈ s` of a reduced `U * y`,
-  -- only the rows `ι b` with `b ∈ s` and `wt b ≤ wt j` may be non-zero.
-  let IsReduced (s : Finset k) (U : GL n A) : Prop :=
-    ∀ j ∈ s, ∀ i : n, (∀ b ∈ s, i = ι b → wt j < wt b) → (U.val * y) i j = 0
-  have exists_reduced (s : Finset k) : ∃ U ∈ intGL n R, IsReduced s U := by
-    induction s using Finset.induction_on_max_value wt with
-    | empty => exact ⟨1, one_mem _, by simp [IsReduced]⟩
-    | insert a s ha hmax ih =>
-      obtain ⟨U, hU, hs⟩ := ih
-      -- in the new column `a`, clear the rows outside `ι (insert a s)`
-      obtain ⟨W, hW, hcol, hkeep⟩ := hR.exists_clear_col (U.val * y) a (i₀ := ι a)
-        (t := ((insert a s).map ι)ᶜ) (by simp)
-      -- these rows and `ι a` vanish in the columns of `s`, so these columns do not change
-      have s_cols : ∀ j ∈ s, ∀ r : n, (W.1 * (U.1 * y)) r j = (U.1 * y) r j := by grind [mem_compl]
-      refine ⟨W * U, mul_mem hW hU, fun j hj r hr ↦ ?_⟩
-      rw [Units.val_mul, Matrix.mul_assoc]
-      obtain rfl | hjs := mem_insert.1 hj
-      · -- as `wt j` is maximal, `r` is not in `ι (insert j s)`
-        exact hcol r (by grind [mem_compl])
-      · exact (s_cols j hjs r).trans (hs j hjs r (by grind))
-  obtain ⟨U, hU, hzero⟩ := exists_reduced univ
+  obtain ⟨U, hU, hzero⟩ := exists_reduced_hermite hR ι y wt univ
   refine ⟨U⁻¹, inv_mem hU, (U.val * y).submatrix ι id,
     fun i j hij ↦ hzero j (mem_univ j) (ι i) (by simpa), ?_, rfl⟩
   -- only the rows at `ι` of `U * y` contribute to the product `y = U⁻¹ * (U * y)`
