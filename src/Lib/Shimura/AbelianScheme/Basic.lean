@@ -211,8 +211,9 @@ lemma translation_add (w : 𝟙_ (Over S) ⟶ A) :
 
 /-- Translation by `z` is an isomorphism, with inverse the translation by `-z`. -/
 instance : IsIso (translation z) where
-  out := ⟨translation (-z), by rw [translation_add, add_neg_cancel]; simp,
-    by rw [translation_add, neg_add_cancel]; simp⟩
+  out := ⟨translation (-z),
+    by rw [translation_add, add_neg_cancel, translation, comp_zero, _root_.add_zero],
+    by rw [translation_add, neg_add_cancel, translation, comp_zero, _root_.add_zero]⟩
 
 namespace Pic
 
