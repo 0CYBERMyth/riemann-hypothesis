@@ -131,6 +131,7 @@ def gradeOf (i : ι) : ℤ :=
   (Y.indexEquiv.symm i).elim (0 : X → ℤ) fun a : Fin s ↦ s - 1 - 2 * (a : ℕ)
 
 omit [Fintype X] in
+/-- The grade of an index coming from `X` is `0`. -/
 @[simp]
 lemma gradeOf_inl (a : X) : Y.gradeOf (Y.indexEquiv (Sum.inl a)) = 0 := by simp
 
@@ -243,6 +244,8 @@ lemma HasDegreeGe.mul {R ι κ : Type*} [NonUnitalNonAssocSemiring R]
   · simp [hx c b hcb]
   · simp [hy b a (by lia)]
 
+/-- The map `V.ratCoordMatrix`, sending `g` to its matrix in rational coordinates, is a topological
+embedding. -/
 @[fun_prop]
 lemma Space.isEmbedding_ratCoordMatrix : Topology.IsEmbedding V.ratCoordMatrix := by
   -- The map is `G.adeleMatrix` followed by conjugation with the point `V.x`.
@@ -255,6 +258,7 @@ lemma Space.mem_Gamma_iff_ratCoordMatrix {g : G E ε} :
     g ∈ V.Γ ↔ ∀ i k : ι, V.ratCoordMatrix g i k ∈ toAdele.range :=
   mem_Gamma_iff_range _
 
+/-- For the standard space on `X`, the matrix of `g` in rational coordinates is `g.adeleMatrix`. -/
 @[simp]
 lemma ratCoordMatrix_stdSpace (g : G E (1 : X → ℤˣ)) :
     (stdSpace E X).ratCoordMatrix g = g.adeleMatrix := by
@@ -317,6 +321,7 @@ instance isClosed_besselGroup : IsClosed (Y.besselGroup : Set (G E ε)) := by
   refine isClosed_of_closure_subset fun g hg i k hik ↦ closure_singleton.le ?_
   exact map_mem_closure (f := (V.ratCoordMatrix · i k)) (by fun_prop) hg fun γ hγ ↦ hγ i k hik
 
+/-- The homomorphism `Y.inclX` is continuous. -/
 @[fun_prop]
 lemma continuous_inclX : Continuous Y.inclX := by
   refine V.isEmbedding_ratCoordMatrix.continuous_iff.2 ?_
@@ -422,6 +427,8 @@ Gram matrix J'. -/
 noncomputable def Space.formAdjoint (y : Matrix ι' ι (𝔸 E)) : Matrix ι ι' (𝔸 E) :=
   V.J⁻¹.map toAdele * yᴴ * V'.J.map toAdele
 
+/-- Taking the adjoint `formAdjoint` from `V'` to `V` of the adjoint from `V` to `V'` returns
+`x`. -/
 lemma Space.formAdjoint_formAdjoint (x : Matrix ι' ι (𝔸 E)) :
     V'.formAdjoint V (V.formAdjoint V' x) = x := by
   simp [conjTranspose_nonsing_inv, conjTranspose_J, ← Matrix.mul_assoc, x.mul_assoc, formAdjoint,
@@ -437,6 +444,7 @@ variable {V : Space E ι ε} {V' : Space E ι' ε'} (Y : Grading V N X s) (Y' : 
 namespace Grading
 
 omit [Fintype X] in
+/-- The grade of the dual index `Y.stringReversal i` is the negative of the grade of `i`. -/
 @[simp]
 lemma gradeOf_stringReversal : ∀ i : ι, Y.gradeOf (Y.stringReversal i) = -Y.gradeOf i := by
   simp +arith [reindex_equiv Y.indexEquiv, stringReversal]
@@ -459,6 +467,7 @@ lemma vecMul_J_apply (y : ι → 𝔸 E) :
   simp [Y.gram_eq, gradedGram, vecMul_apply_eq_sum, reindex_equiv Y.indexEquiv, apply_ite toAdele,
     stringReversal, Matrix.one_apply]
 
+/-- The inverse of the Gram matrix `V.J` is the graded Gram matrix with `N⁻¹` in place of `N`. -/
 lemma J_inv_eq_gradedGram : V.J⁻¹ = gradedGram Y.indexEquiv N⁻¹ := by
   rw [Y.gram_eq]
   refine inv_eq_left_inv ?_
@@ -619,6 +628,8 @@ lemma mul_inv_inclX_besselProj_mem_unipotent (r : Y.besselGroup) :
   let a : Y.besselGroup := ⟨Y.inclX (Y.besselProj r), Y.inclX_mem_besselGroup _⟩
   exact (Y.mem_unipotent_iff_besselProj_eq_one (r * a⁻¹)).2 <| by simp [a, besselProj_inclX]
 
+/-- If an element of the Bessel group lies in `V.Γ`, its projection lies in `Γ` of the standard
+space. -/
 lemma besselProj_mem_Gamma {r : Y.besselGroup} (hr : (r : G E ε) ∈ V.Γ) :
     Y.besselProj r ∈ (stdSpace E X).Γ := by
   rw [mem_Gamma_iff_ratCoordMatrix] at hr ⊢
@@ -676,6 +687,7 @@ namespace New.Space
 /-- For g in G_f, the matrix x_f g x_f⁻¹ of g in rational coordinates. -/
 def ratCoordMatrixFin (g : Gf E ι) : Matrix ι ι (𝔸f E) := V.xFin.val * g * V.xFin⁻¹
 
+/-- The matrix of `g` in rational coordinates is `V.x * g.adeleMatrix * V.x⁻¹`. -/
 lemma ratCoordMatrix_eq (g : G E ε) : V.ratCoordMatrix g = V.x * g.adeleMatrix * V.x⁻¹ := rfl
 
 /-- The finite part of the matrix of g in rational coordinates is the matrix of the finite component
@@ -723,6 +735,7 @@ lemma ratCoordMatrixFin_inclXFin (h : Gf E X) :
   ext (by simp [reindex_equiv Y.indexEquiv, apply_ite, inclXFin, ratCoordMatrixFin_snd,
     ratCoordMatrix_inclX, Matrix.one_apply])
 
+/-- The homomorphism `Y.inclX` sends `(1, h)` to `(1, Y.inclXFin h)`. -/
 lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) := by
   -- Compare the matrices in rational coordinates, block by block along `Y.indexEquiv`.
   refine V.isEmbedding_ratCoordMatrix.injective (ext ?_)
@@ -731,6 +744,7 @@ lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) := by
   aesop
 
 omit [Fintype X] in
+/-- The finite component of an element of the Bessel group lies in `Y.besselFin`. -/
 lemma snd_mem_besselFin {g : G E ε} (hg : g ∈ Y.besselGroup) : g.2 ∈ Y.besselFin := by
   -- The matrix of `(1, g.2)` is the identity at infinity and the finite part of that of `g`.
   refine Y.mem_besselGroup.2 fun i k h_string h_nonneg hik ↦ ?_
