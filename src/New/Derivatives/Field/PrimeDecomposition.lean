@@ -426,8 +426,8 @@ attached to the infinite place `v`. -/
 def galOfPlaceInt (v : P.Φ s) : 𝓞 (P.E s) →+* 𝓞 (P.E s) :=
   MulSemiringAction.toRingHom Gal(P.E s/P.K) (𝓞 (P.E s)) (P.galOfPlace s v)
 
-/-- The ring of integers acted on by `galOfPlaceInt v` agrees, inside `E`, with the action of the
-element `galOfPlace s v` of `Gal(E/K)`. -/
+/-- For `x` in `𝓞 E`, the image `galOfPlaceInt v x`, viewed in `E`, is `galOfPlace s v x`:
+`galOfPlaceInt v` is the action of `galOfPlace s v` on `𝓞 E`. -/
 @[simp]
 theorem coe_galOfPlaceInt {v : P.Φ s} (x : 𝓞 (P.E s)) :
     (galOfPlaceInt v x : P.E s) = P.galOfPlace s v x := rfl
