@@ -7,7 +7,7 @@ Everyone with a merged pull request in this repository, by number of merged pull
 - [dga471](https://github.com/dga471): [586 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Adga471)
 - [weiwensangsang](https://github.com/weiwensangsang): [364 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aweiwensangsang)
 - [alkor2000](https://github.com/alkor2000): [307 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aalkor2000)
-- [CollinYuanjieRen](https://github.com/CollinYuanjieRen): [224 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ACollinYuanjieRen)
+- [CollinYuanjieRen](https://github.com/CollinYuanjieRen): [225 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ACollinYuanjieRen)
 - [gathre](https://github.com/gathre): [172 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Agathre)
 - [ashleyholman](https://github.com/ashleyholman): [160 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aashleyholman)
 - [roy7](https://github.com/roy7): [157 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aroy7)
