@@ -173,20 +173,11 @@ lemma abelianLift_artinAt_of_inertiaGroup_le_ker (h_unr : inertiaGroup Γ A ≤ 
     (hφ : IsFrob A v.q φ) (x : Kˣ) :
     abelianLift χ (New.artinAt Γ v (ideleAt v (principalIdele x))) =
       Multiplicative.ofAdd ((v.valuation K x).log • χ.val φ) := by
-  -- A uniformiser `π` of the completion whose local symbol is the class of `φ⁻¹`.
-  obtain ⟨π, hπ_val, hπ_art⟩ := h.exists_localArtin_eq_of_isFrob (by rwa [inv_inv] :
-    IsFrob A v.q φ⁻¹⁻¹)
-  have h_art_π : New.artinAt Γ v π = ((φ⁻¹ : Γ) : TopologicalAbelianization Γ) :=
-    h.artinAt_eq_of_localArtin_eq hπ_art
-  -- Multiplying `x` by the power of `π` that cancels its valuation gives a unit, and an
-  -- unramified `χ` kills the symbol of a unit.
-  let u : (LocField v)ˣ := ideleAt v (principalIdele x) * π ^ (v.valuation K x).log
-  have hu : Valued.v u.val = 1 := by
-    simpa [u, ideleAt] using
-      v_mul_uniformizer_zpow_log_eq_one (ideleAt v (principalIdele x)) hπ_val
-  have h_unit_symbol : abelianLift χ (New.artinAt Γ v u) = 1 :=
-    (h.artinAt_units_trivial_iff_inertiaGroup_le χ).mpr h_unr u hu
-  simpa [u, h_art_π, mul_inv_eq_one] using h_unit_symbol
+  let ψ := comap (subgroupIncl (decompGroup Γ A)) χ
+  rw [h.abelianLift_artinAt]
+  simpa [ideleAt, ψ, QZChar.comap, subgroupIncl] using
+    h.abelianLift_localArtin_of_unramified ψ (fun g hg ↦ h_unr hg)
+      (φ := ⟨φ, hφ.left⟩) hφ (ideleAt v (principalIdele x))
 
 end IsPlaceOver
 

@@ -323,33 +323,41 @@ lemma exists_hom_of_cover {V : κ → Y.Opens} (hV : IsOpenCover V)
       F j B (Spec.map φ ≫ t) hj = Spec.map φ ≫ F i A t hi) :
     ∃ f : Y ⟶ X, ∀ (i : κ) (A : CommRingCat) (t : Spec A ⟶ Y) (hi : LandsIn t (V i)),
       t ≫ f = F i A t hi := by
+  -- On each member of the cover the rule on affine points induces a morphism.
+  let F₀ (i : κ) {A : CommRingCat} (t : Spec A ⟶ (V i).toScheme) : Spec A ⟶ X :=
+    F i A (t ≫ (V i).ι) landsIn_comp_incl
   -- Every morphism of affine schemes comes from a ring map, so `h` applies to it.
-  have h_hom (i j : κ) {A B : CommRingCat} (x : Spec B ⟶ Spec A) {t : Spec A ⟶ Y}
-      (hi : LandsIn t (V i)) (hj : LandsIn (x ≫ t) (V j)) :
-      x ≫ F i A t hi = F j B (x ≫ t) hj := by
-    obtain ⟨φ, rfl⟩ := Spec.map_surjective x
-    exact (h i j A B φ t hi hj).symm
-  -- Two points `t`, `s` give morphisms that agree on the fibre product of `t` and `s`: test on
-  -- ring-valued points `r` of it, where both are `F j` of the common point.
-  have agree {i j : κ} {A B : CommRingCat} {t : Spec A ⟶ Y} {s : Spec B ⟶ Y}
-      (hi : LandsIn t (V i)) (hj : LandsIn s (V j)) :
-      fst t s ≫ F i A t hi = snd t s ≫ F j B s hj := by
-    refine Scheme.hom_ext_of_forall_spec fun C r ↦ ?_
-    have hj_fst : LandsIn ((r ≫ fst t s) ≫ t) (V j) := by
-      simpa [condition] using hj.comp (r ≫ snd t s)
-    rw [← assoc, ← assoc, h_hom i j _ hi hj_fst, h_hom j j _ hj (hj.comp _)]
-    simp only [assoc, condition]
-  -- Glue along an affine refinement of the cover.
-  let 𝒰 : Y.OpenCover := (Y.openCoverOfIsOpenCover V hV).affineRefinement.openCover
-  let G (k : 𝒰.I₀) : 𝒰.X k ⟶ X := F k.1 _ (𝒰.f k) landsIn_comp_incl
-  have hG (k l : 𝒰.I₀) : fst (𝒰.f k) (𝒰.f l) ≫ G k = snd (𝒰.f k) (𝒰.f l) ≫ G l :=
-    agree landsIn_comp_incl landsIn_comp_incl
+  have h_nat (i : κ) {A B : CommRingCat} (φ : Spec B ⟶ Spec A) (t : Spec A ⟶ (V i).toScheme) :
+      F₀ i (φ ≫ t) = φ ≫ F₀ i t := by
+    obtain ⟨ψ, rfl⟩ := Spec.map_surjective φ
+    simpa only [F₀, assoc] using
+      h i i A B ψ (t ≫ (V i).ι) landsIn_comp_incl (landsIn_comp_incl.comp _)
+  let G (i : κ) : (V i).toScheme ⟶ X := Scheme.homOfAffinePoints (F₀ i) (h_nat i)
+  have h_eval (i : κ) {A : CommRingCat} (t : Spec A ⟶ (V i).toScheme) :
+      t ≫ G i = F₀ i t := Scheme.comp_homOfAffinePoints (F₀ i) (h_nat i) t
+  have h_same (i j : κ) {A : CommRingCat} (x : Spec A ⟶ (V i).toScheme)
+      (y : Spec A ⟶ (V j).toScheme) (h_point : x ≫ (V i).ι = y ≫ (V j).ι) : F₀ i x = F₀ j y := by
+    have hj : LandsIn (Spec.map (𝟙 A) ≫ (x ≫ (V i).ι)) (V j) := by
+      simpa [h_point] using (landsIn_comp_incl (t := y))
+    simpa [F₀, h_point] using (h i j A A (𝟙 A) (x ≫ (V i).ι) landsIn_comp_incl hj).symm
+  -- The two local maps agree on the overlap because its points have the same image in `Y`.
+  have hG (i j : κ) : fst (V i).ι (V j).ι ≫ G i = snd (V i).ι (V j).ι ≫ G j := by
+    refine Scheme.hom_ext_of_forall_spec fun A t ↦ ?_
+    rw [← assoc, ← assoc, h_eval, h_eval]
+    exact h_same i j _ _ (by simp only [assoc, condition])
+  let 𝒰 : Y.OpenCover := Y.openCoverOfIsOpenCover V hV
+  have h_glue (i : κ) : (V i).ι ≫ 𝒰.glueMorphisms G hG = G i :=
+    𝒰.ι_glueMorphisms G hG i
   refine ⟨𝒰.glueMorphisms G hG, fun i A t hi ↦ ?_⟩
-  -- Compare the glued morphism with `F i A t hi` on the pull-back of the cover along `t`.
-  refine Cover.hom_ext (𝒰.pullback₁ t) _ _ fun k : 𝒰.I₀ ↦ ?_
-  change fst t (𝒰.f k) ≫ t ≫ 𝒰.glueMorphisms G hG = fst t (𝒰.f k) ≫ F i A t hi
-  rw [condition_assoc, 𝒰.ι_glueMorphisms]
-  exact (agree hi landsIn_comp_incl).symm
+  -- A point landing in `V i` factors through this member of the cover.
+  have ht : Set.range t ⊆ Set.range (V i).ι :=
+    Set.range_subset_iff.2 fun x ↦ ⟨⟨t x, hi (mem_top x)⟩, rfl⟩
+  let t' := IsOpenImmersion.lift (V i).ι t ht
+  have h_fac : t' ≫ (V i).ι = t := IsOpenImmersion.lift_fac _ _ _
+  calc
+    t ≫ 𝒰.glueMorphisms G hG = t' ≫ G i := by rw [← h_fac, assoc, h_glue]
+    _ = F₀ i t' := h_eval i t'
+    _ = F i A t hi := by simp [F₀, h_fac]
 
 /-- `U ≤ W` holds if every ring-valued point that lands in `U` and in a member of an open cover
 `V` of `Y` lands in `W`. -/

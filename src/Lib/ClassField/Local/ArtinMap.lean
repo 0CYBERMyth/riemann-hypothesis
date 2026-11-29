@@ -690,6 +690,59 @@ lemma exists_localArtin_eq {q : ℕ} {g : Γ} (hg : IsFrob A q g⁻¹) (n : ℕ)
       localArtin Γ A w x = (⟨g, inv_mem_iff.mp hg.left⟩ : decompGroup Γ A) :=
   h.exists_localArtin_eq_of_isFrob_pow (by rwa [← hq])
 
+/-- An unramified character on the local decomposition group reads the logarithmic
+valuation times its value on arithmetic Frobenius.
+In particular a uniformiser, whose valuation has logarithm `-1`, maps to `-χ φ`. -/
+lemma abelianLift_localArtin_of_unramified (χ : QZChar (decompGroup Γ A))
+    (hχ : ∀ g : decompGroup Γ A, g.val ∈ inertiaGroup Γ A → χ.val g = 0)
+    {φ : decompGroup Γ A} (hφ : IsFrob A w.q φ.val) (x : (LocField w)ˣ) :
+    abelianLift χ (localArtin Γ A w x) = Multiplicative.ofAdd ((v x.val).log • χ.val φ) := by
+  -- Choose a uniformiser whose local symbol is the class of inverse Frobenius.
+  obtain ⟨π, hπ, symbol⟩ := h.exists_localArtin_eq_of_isFrob (g := φ.val⁻¹) (by simpa using hφ)
+  have symb : localArtin Γ A w π = (φ⁻¹ : TopologicalAbelianization (decompGroup Γ A)) := symbol
+  -- The power of π cancels the valuation of x. The resulting unit has inertial
+  -- symbol, which an unramified character kills.
+  obtain ⟨t, ht, unit⟩ := h.exists_mem_inertiaGroup_localArtin_eq (Γ := Γ)
+    (v_mul_uniformizer_zpow_log_eq_one x hπ)
+  have killed : abelianLift χ (localArtin Γ A w (x * π ^ (v x.val).log)) = 1 := by
+    rw [unit, abelianLift_mk, hχ t ht]
+    -- The additive zero in ℚ/ℤ is one in its multiplicative notation.
+    rfl
+  change _ = (Multiplicative.ofAdd (χ.val φ)) ^ (v x.val).log
+  simpa [symb, _root_.mul_inv_eq_one] using killed
+
+/-- The full local symbol determines the signed valuation: unramified characters
+can take every finite-order value at Frobenius and distinguish every pair of integers. -/
+lemma valuation_eq_of_localArtin_eq {x y : (LocField w)ˣ}
+    (eq : localArtin Γ A w x = localArtin Γ A w y) : v x.val = v y.val := by
+  obtain ⟨localGalois, q_eq, -⟩ := h.isLocalGalois_and_residueCard_eq_and_isUniformizer Γ
+  obtain ⟨φ, hφ⟩ := localGalois.exists_isFrob
+  have same : (v x.val).log - (v y.val).log = 0 := by
+    apply QZ.eq_zero_of_forall_hom_eq_zero
+    intro f
+    let χ := unramifiedCharOfFrobValue hφ (f 1)
+    obtain ⟨unramified, frob⟩ := unramifiedCharOfFrobValue_spec hφ (f 1)
+    have read := h.abelianLift_localArtin_of_unramified χ unramified (q_eq ▸ hφ)
+    have equal := (read x).symm.trans ((congrArg (abelianLift χ) eq).trans (read y))
+    have e := Multiplicative.ofAdd.injective equal
+    rw [show χ.val φ = f 1 from frob, ← map_zsmul, ← map_zsmul] at e
+    simpa [zsmul_eq_mul] using sub_eq_zero.mpr e
+  rw [← exp_log (v.ne_zero_iff.2 (Units.ne_zero x)), ← exp_log (v.ne_zero_iff.2 (Units.ne_zero y)),
+    sub_eq_zero.mp same]
+
+/-- If the local symbol of `x` is the class of `g` and `g⁻¹` acts by the `q ^ m` power map on
+residues, then `x` has order `m`. -/
+lemma valuation_eq_of_localArtin_frob_pow {x : (LocField w)ˣ} {g : decompGroup Γ A} {m : ℕ}
+    (hg : IsFrob A (w.q ^ m) g.val⁻¹) (hx : localArtin Γ A w x = g) :
+    v x.val = exp (-(m : ℤ)) := by
+  obtain ⟨y, hy, art_y⟩ := h.exists_localArtin_eq_of_isFrob_pow hg
+  exact (h.valuation_eq_of_localArtin_eq (hx.trans art_y.symm)).trans hy
+
+/-- An element whose local Artin symbol is the class of an inertial element is a unit. -/
+lemma valuation_eq_one_of_localArtin_inertia {x : (LocField w)ˣ} {g : decompGroup Γ A}
+    (hg : g.val ∈ inertiaGroup Γ A) (hx : localArtin Γ A w x = g) : v x.val = 1 := by
+  simpa using h.valuation_eq_of_localArtin_frob_pow (m := 0) (inv_mem hg) hx
+
 /-! ### The map to the abelianised global group -/
 
 /-- Let `A` lie over `w` and let the local Artin symbol of `x` be the class of `g` in the
