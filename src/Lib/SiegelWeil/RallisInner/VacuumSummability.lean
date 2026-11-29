@@ -130,16 +130,7 @@ lemma summable_norm_vacuumCoeff_univ (h_rank : 2 * card n < card m) :
     rw [← integral_const_mul]
     refine setIntegral_congr_fun hL_open.measurableSet fun g (hg : g.2 ∈ localLevel n Set.univ) ↦ ?_
     simp only [r, weilMatrixCoeff_mul 1 hf_vac (by simp [Gf.mem_supportedOn]) hg, norm_mul]
-  -- `I > 0`: the coefficient is continuous and equal to `1` at the identity.
-  have h_cont : Continuous fun g : G E (1 : n → ℤˣ) ↦ weilMatrixCoeff 1 f f g := by
-    unfold weilMatrixCoeff
-    fun_prop
-  have h_pos : 0 < I := by
-    rw [setIntegral_pos_iff_support_of_nonneg_ae (.of_forall fun _ ↦ norm_nonneg _)
-      h_coeff.norm.integrableOn]
-    exact (h_cont.norm.isOpen_support.inter hL_open).measure_pos volume
-      ⟨1, by simp [Function.mem_support, weilMatrixCoeff, f, Prod.mk_one_one,
-        dataInner_vacElem_vacElem], L.one_mem⟩
+  have h_pos : 0 < I := integral_norm_weilMatrixCoeff_localLevel_pos h_coeff
   exact (summable_mul_right_iff h_pos.ne').1 (h_sum.congr_fun fun q ↦ (h_terms q).symm).summable
 
 /-- For `2 * card n < card m`, consider the numbers `vacuumCoeff (card m) b g = (b(det g) *
