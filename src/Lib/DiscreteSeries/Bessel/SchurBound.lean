@@ -133,15 +133,6 @@ lemma lintegral_enorm_sq (hF_int : Integrable F ν) (h_top : MemLp F ∞ ν) :
   have h_sq_int := hF_int.norm.mul_of_top_left h_top.norm
   simpa [sq] using (ofReal_integral_norm_eq_lintegral_eNorm h_sq_int).symm
 
-/-- Schur's orthogonality relation for an idempotent kernel `ψ`:
-`∫ ψ a⁻¹ * ψ (g * (a * y)) da = ψ g / ψ 1 * ψ y`, where `ψ a⁻¹ = conj (ψ a)`. -/
-theorem IsIdempotentKernel.integral_inv_mul_translate [(volume : Measure G).IsMulRightInvariant]
-    [LocallyCompactSpace G] [PolishSpace G] (hψ : IsIdempotentKernel ψ) (g y : G) :
-    ∫ a : G, ψ a⁻¹ * ψ (g * (a * y)) = ψ g / ψ 1 * ψ y := by
-  -- The convolution identity of the kernel, after the substitution `a ↦ a⁻¹`.
-  rw [← integral_inv_eq_self]
-  simpa [mul_assoc] using hψ.convolution_eq g⁻¹ y
-
 /-- For an idempotent kernel `ψ` and a function `x` with `ψ * x = x`, the function
 `x⋆ y = conj (x y⁻¹)`, written `⟪x y⁻¹, 1⟫` here, satisfies `x⋆ * ψ = x⋆`. -/
 theorem convolve_star (hψ : IsIdempotentKernel ψ) (hx_conv : convolve ψ x = x) :
