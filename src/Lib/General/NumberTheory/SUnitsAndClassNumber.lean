@@ -65,9 +65,8 @@ mixed-embedding norm at most `1`. -/
 private lemma norm_scaled_inv_generator_le_one {K : Type*} [Field K] [NumberField K]
     {a : 𝓞 K} {C r : ℝ}
     (h_big : ⌈|C / r| ^ Module.finrank ℚ K⌉₊ < absNorm (span {a}))
-    {u : (𝓞 K)ˣ} (hu : u • mixedEmbedding K (a : K)⁻¹ ∈ fundamentalCone K) :
+    {u : (𝓞 K)ˣ} :
     mixedEmbedding.norm ((C / r) • u • mixedEmbedding K (a : K)⁻¹) ≤ 1 := by
-  have _ := hu
   calc _ = |C / r| ^ Module.finrank ℚ K / absNorm (span {a}) := by
         simp [div_eq_mul_inv, ← coe_norm_int a, Algebra.norm_inv, mixedEmbedding.norm_smul]
     _ ≤ 1 := div_le_one_of_le₀ (Nat.ceil_le.1 h_big.le) (by positivity)
@@ -94,7 +93,7 @@ lemma New.ThetaTori.exists_pow_eq_span_inv_lt {K : Type*} [Field K] [NumberField
   have ha_ne : a ≠ 0 := fun ha_zero ↦ by simp [ha_zero] at h_big
   obtain ⟨u, hu⟩ := exists_unit_smul_mem (x := mixedEmbedding K (a : K)⁻¹) (by simpa)
   have h_norm : mixedEmbedding.norm ((C / r) • u • mixedEmbedding K (a : K)⁻¹) ≤ 1 :=
-    norm_scaled_inv_generator_le_one h_big hu
+    norm_scaled_inv_generator_le_one (u := u) h_big
   refine ⟨↑u⁻¹ * a, ⟨m * k, ?_⟩, fun h_unit ↦ h_big.not_ge ?_, fun σ ↦ ?_⟩
   · rw [pow_mul, ha, span_singleton_mul_left_unit u⁻¹.isUnit]
   · -- a unit has norm `1`, while the ceiling is positive
