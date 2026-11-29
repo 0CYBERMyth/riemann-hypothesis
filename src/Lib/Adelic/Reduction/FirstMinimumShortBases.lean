@@ -430,10 +430,12 @@ lemma le_firstMinimum_iff {l : ℝ} :
   rw [firstMinimum, le_csInf_iff h_bdd (Set.insert_nonempty _ _)]
   simp only [Set.forall_mem_insert, Set.forall_mem_image, Set.mem_ofPred_eq, and_imp]
 
+/-- For nonzero `y` in `V.baseLattice`, `V.firstMinimum ≤ ‖V.archCoords y‖`. -/
 lemma firstMinimum_le {y : n → E} (hy : y ∈ V.baseLattice) (hy_ne : y ≠ 0) :
     V.firstMinimum ≤ ‖V.archCoords y‖ :=
   (le_firstMinimum_iff.mp le_rfl).2 y hy hy_ne
 
+/-- `V.firstMinimum` is at most `1`. -/
 @[simp]
 lemma firstMinimum_le_one : V.firstMinimum ≤ 1 := (le_firstMinimum_iff.mp le_rfl).1
 
