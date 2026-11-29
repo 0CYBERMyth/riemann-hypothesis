@@ -475,7 +475,8 @@ private lemma New.Rows.periodic_and_mdifferentiable_transvection {E n : Type} [F
     simp only [t_eq, x, transvection_mul _ _ (iso w)]
     ring_nf
   refine ⟨UpperHalfPlane.periodic_comp_ofComplex (h := 1) ?_, fun z ↦ ?_⟩
-  · intro z
+  · -- periodicity: `x (z + 1) = t * x z`, and `t` leaves `F` unchanged
+    intro z
     have x_shift : x ((z : ℂ) + 1) = fun w ↦ ((t * h z) w : USign s) * b z w := funext fun w ↦ by
       rw [← x_add, show x z w = (h z w : Matrix n n ℂ) * b z w from x_eq z w]
       simp [mul_assoc]
