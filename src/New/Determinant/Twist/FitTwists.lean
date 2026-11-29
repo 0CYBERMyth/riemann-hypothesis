@@ -11,7 +11,7 @@ Consider a pair `(ν, z)`, a tame character `ϑ` with set of places `Q` and a si
 default `1`). For these, `New.Data.CriticalPair.ratio` is the quotient
 `|L(z, (ν ϑ^s)⁻¹)| / |L(z, ν⁻¹)|`, as a complex number. The remaining definitions record what the
 congruence arguments need to know about a family of twists `θ ι`. The family has one twist for each
-prime `ℓ` and isomorphism `ι : ℂ ≃ ℚ̄_ℓ` (`New.PrimePadicIso`).
+prime `ℓ` and isomorphism `ι : ℂ ≃ ℚ̄_ℓ` (`TauCeti.PrimePadicIso`).
 
 For a fixed lift index, the denominator budget is a sum over primes, not embeddings. The
 bound at a prime must work for every embedding above it, even though the chosen twists and
@@ -39,7 +39,7 @@ Notions from other files:
   z ≤ c(v) ≤ 4 `D.b` at every infinite place v and tame part ψ supported on the chosen places.
 * `New.Data.Twist`, `New.Data.MFoldTwist`: A tame character whose tame part ψ_w (for an m-fold
   twist: each ψ_wⁿ, 1 ≤ n ≤ m) is non-trivial at every place w of its finite set Q.
-* `New.HeightLe`: A bound for the height of a family of complex numbers indexed by the ι.
+* `TauCeti.PrimePadicIso.HeightLe`: A bound for the height of a family of complex numbers over ι.
 
 ## Relation to the literature
 
@@ -65,6 +65,10 @@ variable {P : Parameters} {D : Data P}
 lemma Twist.toAutChar_one : (1 : D.Twist).toAutChar = 1 :=
   rfl
 
+/-- The modulus `Q` of the trivial twist, its finite set of finite places, is empty. -/
+lemma Twist.Q_one : (1 : D.Twist).Q = ∅ :=
+  rfl
+
 /-- The twist underlying the trivial `m`-fold twist is the trivial twist. -/
 lemma MFoldTwist.toTwist_one : (1 : D.MFoldTwist).toTwist = 1 :=
   rfl
@@ -74,7 +78,7 @@ twist has the trivial character, underlies the trivial `m`-fold twist, and has e
 lemma toAutChar_one_and_toTwist_one_and_Q_one :
     ((1 : D.Twist).toAutChar = 1 ∧ (1 : D.MFoldTwist).toTwist = 1) ∧
       (1 : D.Twist).Q = ∅ :=
-  ⟨⟨Twist.toAutChar_one, MFoldTwist.toTwist_one⟩, rfl⟩
+  ⟨⟨Twist.toAutChar_one, MFoldTwist.toTwist_one⟩, Twist.Q_one⟩
 
 /-- For a pair `p = (ν, z)`, a tame character `ϑ` and a sign `s` (by default `1`), the ratio
 `|L(z, (ν ϑ^s)⁻¹)| / |L(z, ν⁻¹)|`, as a complex number. Both L-functions omit the Euler factors at
@@ -225,7 +229,7 @@ structure HasSmallRatios (θ : PrimePadicIso → D.MFoldTwist) : Prop where
   /-- For a ramified pair, the inverse ratios of L-values at the `j`-th powers of the twists
   (`s = 1`) or at their inverses (`s = -1`) form a family of height at most `D.x₁`. -/
   height_le (j : D.LiftIndex) (p : D.CriticalPair) (s : ℤˣ) (hp : p.IsRamified) :
-    HeightLe (D.x₁) fun ι : PrimePadicIso ↦ (p.ratio ((θ ι).powTwist j) s)⁻¹
+    HeightLe (fun ι : PrimePadicIso ↦ (p.ratio ((θ ι).powTwist j) s)⁻¹) D.x₁
 
 /-- A family of `m`-fold twists `θ ι`, one for each prime `ℓ` and `ι : ℂ ≃ ℚ̄_ℓ`, is regular if it
 has small ratios (`HasSmallRatios`) and, for `1 ≤ j ≤ m`, the `j`-th powers `(θ ι).powTwist j`

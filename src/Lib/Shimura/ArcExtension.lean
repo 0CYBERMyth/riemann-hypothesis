@@ -76,9 +76,6 @@ open CategoryTheory AlgebraicGeometry
 variable {X : Scheme.{0}} {ι : Type} {L : LineBundle X ι} {R : Type} [CommRing R]
   [X.Over (Spec ⟨R⟩)]
 
-private lemma _root_.New.LineBundle.H0.isSection_val (r : L.H0 R) : L.IsSection r.val :=
-  r.prop.left
-
 /-- A component `r.val i` of a global section vanishes at the points outside the chart `i`. -/
 private lemma _root_.New.LineBundle.H0.val_eq_zero_of_not_landsIn (r : L.H0 R) (i : ι)
     (A : CommRingCat) (t : Spec A ⟶ X) (h_out : ¬LandsIn t (L.opens i)) : r.val i A t = 0 :=
@@ -116,7 +113,7 @@ lemma isSeparatingFamily_atGeneric_of_surjective [Smooth A.hom] [IsProper A.hom]
     -- `convert`: the two sides differ only in the point of the one-point space `Spec ℂ`
     convert (ValuativeArc.genericPt (O := O)).denseRange
     exact congrArg _ (by subsingleton)
-  refine h_dense.of_fibres A.hom fun _ y hy ↦ ?_
+  refine h_dense.of_fibres A.hom A.hom.isOpenMap fun _ y hy ↦ ?_
   -- by the valuative criterion every complex point over `genericPt` comes from a section
   obtain ⟨z, hz⟩ := bijective_restrict_genericPt.surjective.comp hs_surj (homMk y hy)
   exact ⟨z, congrArg (fun g ↦ g.left) hz⟩

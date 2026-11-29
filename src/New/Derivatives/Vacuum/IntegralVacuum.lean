@@ -6,7 +6,6 @@ public import New.Derivatives.Vacuum.TightFrames
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.CM.ChowlaSelberg
 import Lib.CM.FiniteLattices
-import Lib.Cohomology.Etale.Basic
 import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.Construction.FourierInversion
 
@@ -113,6 +112,11 @@ lemma exists_smul_vac_eq_sum {E n : Type} [Field E] [CMType E] [WeilData E] [Fin
 `ζ`, that is minus the trace from `E` to `K` of `y * star ζᵏ`, divided by `q₁`. -/
 noncomputable def zetaCoord (P : Parameters) (s : ℕ) (k : Fin (P.q₁ s)) (y : P.E s) : K P :=
   -Algebra.trace P.K (P.E s) (y * star (P.ζ s ^ k.val)) / P.q₁ s
+
+/-- The coordinate along a vector of the frame commutes with multiplication by elements of `K`. -/
+lemma zetaCoord_smul {P : Parameters} {s : ℕ} (k : Fin (P.q₁ s)) (a : K P) (y : P.E s) :
+    P.zetaCoord s k (a • y) = a * P.zetaCoord s k y := by
+  simp [zetaCoord, mul_div_assoc']
 
 section ThetaProduct
 
@@ -299,12 +303,6 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) : ∃ C : ℕ, ∀ s 
   -- The vector `F` is the theta product for the lattice of `cmCurve` with the period `cmPeriod`.
   obtain ⟨F, hF : IsThetaProduct V P.cmCurve P.cmPeriod 1 F⟩ := exists_isThetaProduct_cmCurve V
   obtain ⟨c, hc_ne, Γ, _, a, b, h_card, hc⟩ := hF.exists_smul_vacElem_eq_sum
-  -- A value of `c • vacElem` is a sum of `card Γ` values of `F` times roots of unity.
-  have h_sum (x : Unit → 𝔸f (P.E s)) :
-      ∃ (w : Γ → 𝔸f (P.E s)) (y : Γ → Unit → 𝔸f (P.E s)), c * V.vacElem (finVec x) =
-        ∑ k, stdLattice.selfDualAddChar (P.E s) (w k) * F (finVec (y k)) := by
-    simpa only [← hc, V.smul_apply] using V.exists_sum_finHeisenbergOp_apply_eq a b x F
-  choose w y h_sum using h_sum
   -- A value of `F` is a product of `N²` torsion values of `θ`.
   have h_value (σ : Gal(ℂ/K P)) (z : Unit → 𝔸f (P.E s)) :
       ‖σ (F (finVec z))‖ ≤ rexp M ^ (N * N) := by
@@ -326,10 +324,11 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) : ∃ C : ℕ, ∀ s 
   refine ⟨c, hc_ne, fun p _ _ x ↦ ?_, fun σ x ↦ ?_⟩
   · exact V.norm_mul_vacElem_le_one_of_eq_sum (hF.norm_le_one p) hc x
   · calc ‖σ (c * V.vacElem (finVec x))‖
-      _ ≤ ∑ k : Γ, ‖σ (F (finVec (y x k)))‖ := by
-        grw [h_sum, map_sum, norm_sum_le]
-        refine Finset.sum_le_sum fun k _ ↦ ?_
-        rw [map_mul, norm_mul, norm_map_selfDualAddChar, one_mul]
+      _ ≤ ∑ k : Γ, ‖σ (F (finVec (x + (a k + b))))‖ := by
+        rw [← V.smul_apply, hc, ← theta_rho]
+        simp only [map_sum, theta_rho]
+        exact (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦
+          V.norm_map_finHeisenbergOp_rho_finVec_apply σ (a k) b x F)
       _ ≤ card Γ * rexp M ^ (N * N) :=
         (sum_le_sum fun k _ ↦ h_value σ _).trans_eq (by
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul])
@@ -611,8 +610,7 @@ lemma finitePart_le_span_translates {V : Space (P.E s) n ε} {F : 𝒮 V} {c : �
   intro z
   rw [(eq_inv_smul_iff₀ hc_ne).2 hc, map_smul, map_sum]
   refine Submodule.smul_mem _ _ (Submodule.sum_mem _ fun j _ ↦ ?_)
-  simp only [finHeisenbergOp, _root_.smul_apply, map_smul, rho_finVec_rho_finVec,
-    smul_smul]
+  simp only [finHeisenbergOp_rho_finVec, map_smul, smul_smul]
   exact Submodule.smul_mem _ _ (subset_span (mem_range_self _))
 
 /-- The series `zetaLinearSeries Ω c k j` is the linear form `Ω / q₁ / areaScale * c * ∑ w, conj (Φ
@@ -630,18 +628,11 @@ lemma map_zetaLinearSeries (σ : Gal(ℂ/K P)) (Ω : ℂˣ) (k : Fin (P.q₁ s))
         (Prod.map (placePerm s σ).symm id) := by
   -- The constant factors are `periodFactor / q₁` and its image under `σ`, and `σ` permutes the
   -- embeddings `Φ`.
-  have h_left :
-      P.cmPeriod.val / P.q₁ s / P.areaScale * P.jetScale s = P.periodFactor s / P.q₁ s := by
-    rw [jetScale]
-    have h1 : (P.cmPeriod : ℂ) ≠ 0 := P.cmPeriod.ne_zero
-    have h2 : (P.areaScale : ℂ) ≠ 0 := P.areaScale.ne_zero
-    field_simp
-  have h_right : Ω.val / P.q₁ s / P.areaScale * (σ (P.periodFactor s) / Ω * P.areaScale) =
-      σ (P.periodFactor s) / P.q₁ s := by
-    have h1 : (Ω : ℂ) ≠ 0 := Ω.ne_zero
-    have h2 : (P.areaScale : ℂ) ≠ 0 := P.areaScale.ne_zero
-    field_simp
-  simp only [zetaLinearSeries, h_left, h_right, linearSeries, map_sum, smul_eq_C_mul, map_mul,
+  have h_scale (ω : ℂˣ) (c : ℂ) :
+      ω.val / P.q₁ s / P.areaScale * (c * P.areaScale / ω) = c / P.q₁ s := by
+    field_simp [ω.ne_zero, P.areaScale.ne_zero]
+  rw [div_mul_eq_mul_div (σ (P.periodFactor s))]
+  simp only [zetaLinearSeries, jetScale, h_scale, linearSeries, map_sum, smul_eq_C_mul, map_mul,
     map_C, map_X, rename_C, rename_X]
   exact Fintype.sum_equiv ((placePerm s σ).prodCongr 1) _ _ fun ⟨w, i⟩ ↦ by
     rw [Equiv.prodCongr_apply, Prod.map_apply, Prod.map_apply, Equiv.Perm.one_apply, id_eq,
@@ -732,15 +723,8 @@ lemma exists_isJetConjugate_translates (P : Parameters) (s : ℕ) :
   -- maps the Taylor series of `θ` translated by `x cmPeriod` to that of its conjugate translated by
   -- `x' * Ω σ`. The vectors `F`, `F'` are the theta products for the two lattices.
   let C (σ : Gal(ℂ/K P)) : CMLattice P.d := P.cmCurve.galConjugate σ
-  have h_cm (σ : Gal(ℂ/K P)) : ∃ (Ω : ℂˣ) (β : 𝔸f P.K),
-      (C σ).area = ‖Ω.val‖ ^ 2 * √P.d / 2 ∧ (∃ e : ℕ+, Ω.val * e ∈ (C σ).latticeModule) ∧
-      ∀ x : P.K, ∃ U ∈ nhds (β * x), ∀ x' : P.K, ↑x' ∈ U →
-        taylorVia σ (P.cmCurve.twistedTranslate 1 (x * P.cmPeriod) P.cmCurve.θ) =
-          taylorAtZero ((C σ).twistedTranslate 1 (x' * Ω) (C σ).θ) := by
-    obtain ⟨Ω, β, h_area, h_multiple, h_translate⟩ :=
-      complex_multiplication_theta P.cmCurve σ latticeModule_cmCurve
-    exact ⟨Ω, β, h_area, h_multiple, h_translate⟩
-  choose Ω β h_area h_multiple U hU h_translate using h_cm
+  choose Ω β h_cm using fun σ ↦ complex_multiplication_theta P.cmCurve σ latticeModule_cmCurve
+  choose U hU h_translate using fun σ ↦ (h_cm σ).taylorVia_twistedTranslate_theta
   refine ⟨fun σ ↦ finAdeleIncl P.K (P.E s) (β σ), fun {n _ _ ε} V _ ↦ ?_⟩
   obtain ⟨F, hF⟩ : ∃ F : 𝒮 V, IsThetaProduct V P.cmCurve P.cmPeriod 1 F :=
     exists_isThetaProduct_cmCurve V
@@ -748,13 +732,13 @@ lemma exists_isJetConjugate_translates (P : Parameters) (s : ℕ) :
   · -- The vacuum is a combination of translates of `F`, and so are its translates.
     obtain ⟨c, hc_ne, Γ, _, a, b, -, hc⟩ := hF.exists_smul_vacElem_eq_sum
     exact finitePart_le_span_translates hc_ne hc
-  obtain ⟨e, he⟩ := h_multiple σ
+  obtain ⟨e, he⟩ := (h_cm σ).exists_mul_mem_latticeModule
   obtain ⟨F', hF'⟩ : ∃ F' : 𝒮 V, IsThetaProduct V (C σ) (Ω σ) e F' :=
-    exists_isThetaProduct V he (h_area σ)
+    exists_isThetaProduct V he (h_cm σ).area_eq
   let B : 𝔸f (P.E s) := finAdeleIncl P.K (P.E s) (β σ)
   let t : ℂ := σ (P.periodFactor s) / Ω σ * P.areaScale
-  refine ⟨t, F', hF'.mem_finitePart, P.norm_gal_periodFactor_div_mul_areaScale_sq s (h_area σ),
-    fun y ↦ ?_⟩
+  refine ⟨t, F', hF'.mem_finitePart,
+    P.norm_gal_periodFactor_div_mul_areaScale_sq s (h_cm σ).area_eq, fun y ↦ ?_⟩
   -- Both sides are locally constant in `y` and the rational points are dense, so let `y` be a
   -- rational point `γ`.
   have h_lc : IsLocallyConstant
@@ -773,9 +757,7 @@ lemma exists_isJetConjugate_translates (P : Parameters) (s : ℕ) :
   suffices IsJetConjugate σ (placePerm s σ) (P.jetScale s) t (V.ϱ (finVec (finiteImage γ)) F)
     (V.ϱ (finVec (finiteImage (x₀ • γ))) F') by rwa [h_rational]
   refine hF.isJetConjugate_of_map_taylorAtZero_eq hF' fun k j ↦ ?_
-  rw [zetaCoordThetaTranslate, zetaCoordThetaTranslate, Pi.smul_apply,
-    show ∀ (a : K P) (y : P.E s), P.zetaCoord s k (a • y) = a * P.zetaCoord s k y from
-      fun _ _ ↦ by simp [zetaCoord, mul_div_assoc']]
+  rw [zetaCoordThetaTranslate, zetaCoordThetaTranslate, Pi.smul_apply, zetaCoord_smul]
   exact h_translate σ _ _ (h_coord k j)
 
 end ConjugateTranslates

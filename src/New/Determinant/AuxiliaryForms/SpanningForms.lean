@@ -208,8 +208,6 @@ lemma norm_mul_det_flipScalar_zpow_le_one {ϑ : D.MFoldTwist} {p : ℕ} [Fact p.
 
 end Denominators
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.univ in
 /-- The pairing `lastPathPairing v' v = v' ⬝ᵥ lastPathBranching *ᵥ v` of the two halves at the
 middle of the last path, given by an integer branching matrix, is cleared by one natural number
 `N ≠ 0` with `log N ≤ x ^ 98 * b ^ 2`. For every twist `ϑ` and every prime `p` prime to the norm
@@ -240,7 +238,7 @@ lemma exists_norm_mul_lastPathPairing_le_one : ∃ N ≠ (0 : ℕ),
       _ ≤ _ := by
           grw [hL_le]
           rw [sum_const, card_univ, nsmul_eq_mul]
-          exact D.le_of_hasLogBound
+          exact D.le_of_hasLogBound (by scale_grind D)
   refine ⟨∏ τ, N τ, by simp [N, NeZero.ne, prod_eq_zero_iff], h_log,
     fun {ϑ p _ _} hp g v' v hv' hv ↦ ?_⟩
   let f (τ : D.Φ) : 𝔸f D.E →+* ℂ_[p] := adeleExtension (weightEmbedding ιₚ τ)
@@ -302,7 +300,7 @@ lemma exists_mul_lastPathPeriod_mem_embValRing : ∃ N ≠ (0 : ℕ),
     calc _ = log M + (D.m * log d + D.m * log d) := by simp [log_mul, hM_ne, hd_ne]
       _ ≤ _ := by
         grw [hM_le, h_log_d]
-        exact D.le_of_hasLogBound
+        exact D.le_of_hasLogBound (by scale_grind D)
   refine ⟨M * (d ^ D.m * d ^ D.m), by simp [hM_ne, hd_ne], le_exp_of_log_le h_log,
     fun {ϑ n Ψ y p _ _} hΨ hy hp h_int ↦ ?_⟩
   -- After `j` lifts, `d ^ j • v` has gauge at most `1`.
@@ -374,7 +372,73 @@ lemma sqrt_weylNormSq_lastPathKernel_le (σ : ℂ ≃+* ℂ) (S : EdgeTuple (1 :
   -- 'le_of_hasLogBound' uses these two bounds for the ranks as local instances.
   have := D.hasLogUpper_of_le (card_lastPathIndex_le z hj)
   have := D.hasLogUpper_of_le (card_lastPathIndex_le z hj.le)
-  simpa using D.le_of_hasLogBound
+  simpa using D.le_of_hasLogBound (by scale_grind D)
+
+/-- Conjugates of the branching pairing `D.lastPathPairing v' v` are bounded by the branching
+constant `((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3` times the norms of `σ ∘ v'` and
+`σ ∘ v`. -/
+private lemma norm_map_lastPathPairing_le (σ : ℂ ≃+* ℂ)
+    (v' : D.LastPathVector false D.m) (v : D.LastPathVector true D.m) :
+    ‖σ (D.lastPathPairing v' v)‖ ≤
+      (((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3 : ℕ) *
+        √(weylNormSq (σ ∘ v')) * √(weylNormSq (σ ∘ v)) :=
+  calc _ = ‖(σ ∘ v') ⬝ᵥ D.lastPathBranching.map (↑) *ᵥ (σ ∘ v)‖ := by
+        simp only [LinearMap.compl₂_apply, Matrix.mulVecLin_apply, dotProductBilin_apply_apply,
+          dotProduct, mulVec, map_sum, map_mul, map_intCast, Matrix.map_apply,
+          Function.comp_apply]
+    _ ≤ _ := D.norm_dotProduct_lastPathBranching_mulVec_le
+      (boxes_lastPathColumns_le_natB_mul true le_rfl) _ _
+
+/-- For the trivial twist, the number of terms in `exists_lastPathPeriod_mem_smul_norm_le` times
+the branching and lift growth factors is at most `exp (D.x ^ 200 * D.b ^ 2)`. -/
+private lemma lastPathPeriod_const_le {L : ℕ}
+    (hL : L ≤ lastPathBound (1 : D.MFoldTwist) *
+      edgeMatrixCountBound (1 : D.MFoldTwist) ^ (2 * D.m)) :
+    ((L * ∏ z : Bool, ∏ j ∈ range (D.m + (!z).toNat),
+        Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) : ℕ) : ℝ) *
+      ((((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3 : ℕ) *
+        exp (D.x ^ 99 * D.b ^ 2) ^ D.m * exp (D.x ^ 99 * D.b ^ 2) ^ D.m) ≤
+      exp (D.x ^ 200 * D.b ^ 2) := by
+  let G : ℝ := exp (D.x ^ 99 * D.b ^ 2)
+  let C : ℕ := ((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3
+  have h_prod (z : Bool) (k : ℕ) (hk : k ≤ D.m + 1) :
+      ∏ j ∈ range k, (Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) : ℝ) ≤
+        G ^ k :=
+    calc _ ≤ ∏ _j ∈ range k, G := by
+          gcongr with j hj
+          exact D.card_stdClasses_lastPathLevel_le z
+            (Nat.le_of_lt_succ ((mem_range.1 hj).trans_le hk))
+      _ = G ^ k := by rw [prod_const, card_range]
+  have hn_le :
+      ((L * ∏ z : Bool, ∏ j ∈ range (D.m + (!z).toNat),
+          Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) : ℕ) : ℝ) ≤
+        L * (G ^ D.m * G ^ (D.m + 1)) := by
+    grw [← h_prod true D.m (by simp), ← h_prod false (D.m + 1) le_rfl]
+    simp [-Nat.card_eq_fintype_card]
+  have hLC : (L : ℝ) * C ≤ exp (D.x ^ 199 * D.b ^ 2) := by
+    have h_normQ : (1 : D.MFoldTwist).normQ = 1 := by
+      simp [toAutChar_one_and_toTwist_one_and_Q_one]
+    grw [hL]
+    refine le_exp_of_log_le ?_
+    rw [log_mul (by simp [lastPathBound, NeZero.ne]) (by simp [C, NeZero.ne]), lastPathBound,
+      Nat.cast_mul, Nat.cast_mul,
+      log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne]),
+      log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne])]
+    simp only [C, vectorCountBound, edgeMatrixCountBound, card_residueRing_twistModulus,
+      prod_q_chosenPlace, h_normQ, mul_one, Nat.cast_pow, log_pow, Nat.cast_mul,
+      Nat.cast_ofNat]
+    exact D.le_of_hasLogBound (by scale_grind D)
+  have hG : G ^ (D.m + (D.m + 1) + D.m + D.m) =
+      exp ((D.m + (D.m + 1) + D.m + D.m : ℕ) * (D.x ^ 99 * D.b ^ 2)) :=
+    (exp_natCast_mul _ _).symm
+  calc _ ≤ L * (G ^ D.m * G ^ (D.m + 1)) * (C * G ^ D.m * G ^ D.m) := by gcongr
+    _ = (L * C) * G ^ (D.m + (D.m + 1) + D.m + D.m) := by ring
+    _ ≤ exp (D.x ^ 199 * D.b ^ 2) *
+          exp ((D.m + (D.m + 1) + D.m + D.m : ℕ) * (D.x ^ 99 * D.b ^ 2)) := by
+        rw [hG]; gcongr
+    _ = exp (D.x ^ 199 * D.b ^ 2 +
+          (D.m + (D.m + 1) + D.m + D.m : ℕ) * (D.x ^ 99 * D.b ^ 2)) := (exp_add _ _).symm
+    _ ≤ exp (D.x ^ 200 * D.b ^ 2) := exp_le_exp.2 <| D.le_of_hasLogBound (by scale_grind D)
 
 /-- Conjugates of `Ξ = lastPathPeriod Ψ y` for the trivial twist. Let `Ψ` be a path datum on the
 last path and `y` a pair of forms fixed by the levels at the outer ends of the two halves, whose
@@ -407,63 +471,20 @@ lemma norm_lastPathPeriod_le {Ψ : EdgeTuple (1 : D.MFoldTwist) → ℂ}
       _ = G ^ (j + 1) * √(B z) := by ring
   let C : ℕ := ((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3
   let R : ℝ := C * (G ^ D.m * √(B false)) * (G ^ D.m * √(B true))
-  -- 'C' bounds the branching pairing, so 'R' bounds each term of the sum.
+  -- `C` bounds the branching pairing, so `R` bounds each term of the sum.
   have h_end {v' : D.LastPathVector false D.m} {v : D.LastPathVector true D.m}
       (hv' : IsSmall false D.m v') (hv : IsSmall true D.m v) :
-      ‖σ (1 * D.lastPathPairing v' v)‖ ≤ R :=
-    calc _ = ‖(σ ∘ v') ⬝ᵥ D.lastPathBranching.map (↑) *ᵥ (σ ∘ v)‖ := by
-          simp only [one_mul, LinearMap.compl₂_apply, Matrix.mulVecLin_apply,
-            dotProductBilin_apply_apply, dotProduct, mulVec, map_sum, map_mul, map_intCast,
-            Matrix.map_apply, Function.comp_apply]
-      _ ≤ _ := D.norm_dotProduct_lastPathBranching_mulVec_le
-        (boxes_lastPathColumns_le_natB_mul true le_rfl) _ _
-      _ ≤ R := mul_le_mul (mul_le_mul_of_nonneg_left hv' (Nat.cast_nonneg _)) hv (sqrt_nonneg _)
+      ‖σ (1 * D.lastPathPairing v' v)‖ ≤ R := by
+    rw [one_mul]
+    exact (D.norm_map_lastPathPairing_le σ v' v).trans <|
+      mul_le_mul (mul_le_mul_of_nonneg_left hv' (Nat.cast_nonneg _)) hv (sqrt_nonneg _)
         (mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (pow_nonneg (exp_pos _).le _) (sqrt_nonneg _)))
   obtain ⟨L, hL, h_sum⟩ := exists_lastPathPeriod_mem_smul_norm_le hΨ hy (fun z j _ ↦ IsSmall z j)
-    σ.toRingHom h_lift
-    (fun z g ↦ by simp [IsSmall, sqrt_le_sqrt, hB]) h_end
+    σ.toRingHom h_lift (fun z g ↦ by simp [IsSmall, sqrt_le_sqrt, hB]) h_end
   -- The number of terms is `L` times the `2 * m + 1` class numbers of the nodes `j < m` of the
   -- half `true` and `j ≤ m` of the half `false`; `(!z).toNat` counts the extra node.
-  set n : ℕ := L * ∏ z : Bool, ∏ j ∈ range (D.m + (!z).toNat),
-    Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) with hn
-  have h_prod (z : Bool) (k : ℕ) (hk : k ≤ D.m + 1) :
-      ∏ j ∈ range k, (Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) : ℝ) ≤ G ^
-        k :=
-    calc ∏ j ∈ range k, (Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) : ℝ)
-      _ ≤ ∏ _j ∈ range k, G := by
-          gcongr with j hj
-          exact D.card_stdClasses_lastPathLevel_le z
-            (Nat.le_of_lt_succ ((mem_range.1 hj).trans_le hk))
-      _ = G ^ k := by rw [prod_const, card_range]
-  have hn_le : n ≤ L * (G ^ D.m * G ^ (D.m + 1)) := by
-    grw [← h_prod true D.m (by simp), ← h_prod false (D.m + 1) le_rfl]
-    simp [hn, -Nat.card_eq_fintype_card]
-  have h_const : L * (G ^ D.m * G ^ (D.m + 1)) * (C * G ^ D.m * G ^ D.m) ≤
-      exp (D.x ^ 200 * D.b ^ 2) := by
-    have hLC : (L : ℝ) * C ≤ exp (D.x ^ 199 * D.b ^ 2) := by
-      have h_normQ : (1 : D.MFoldTwist).normQ = 1 := by
-        simp [toAutChar_one_and_toTwist_one_and_Q_one]
-      grw [hL]
-      refine le_exp_of_log_le ?_
-      rw [log_mul (by simp [lastPathBound, NeZero.ne]) (by simp [C, NeZero.ne]), lastPathBound,
-        Nat.cast_mul, Nat.cast_mul,
-        log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne]),
-        log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne])]
-      simp only [C, vectorCountBound, edgeMatrixCountBound, card_residueRing_twistModulus,
-        prod_q_chosenPlace, h_normQ, mul_one, Nat.cast_pow, log_pow, Nat.cast_mul,
-        Nat.cast_ofNat]
-      exact D.le_of_hasLogBound
-    have hG : G ^ (D.m + (D.m + 1) + D.m + D.m) =
-        exp ((D.m + (D.m + 1) + D.m + D.m : ℕ) * (D.x ^ 99 * D.b ^ 2)) :=
-      (exp_natCast_mul _ _).symm
-    calc (L : ℝ) * (G ^ D.m * G ^ (D.m + 1)) * (C * G ^ D.m * G ^ D.m)
-      _ = (L * C) * G ^ (D.m + (D.m + 1) + D.m + D.m) := by ring
-      _ ≤ exp (D.x ^ 199 * D.b ^ 2) *
-            exp ((D.m + (D.m + 1) + D.m + D.m : ℕ) * (D.x ^ 99 * D.b ^ 2)) := by
-          rw [hG]; gcongr
-      _ = exp (D.x ^ 199 * D.b ^ 2 +
-            (D.m + (D.m + 1) + D.m + D.m : ℕ) * (D.x ^ 99 * D.b ^ 2)) := (exp_add _ _).symm
-      _ ≤ exp (D.x ^ 200 * D.b ^ 2) := exp_le_exp.2 D.le_of_hasLogBound
+  let n : ℕ := L * ∏ z : Bool, ∏ j ∈ range (D.m + (!z).toNat),
+    Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j))
   obtain ⟨a, ha, ha_sum⟩ := Set.mem_nsmul_iff_sum.1 h_sum
   calc _ = ‖∑ i, σ (a i)‖ := by rw [← ha_sum, map_sum]
     _ ≤ n * R :=
@@ -473,7 +494,7 @@ lemma norm_lastPathPeriod_le {Ψ : EdgeTuple (1 : D.MFoldTwist) → ℂ}
         exact h : ‖σ (a i)‖ ≤ R)).trans_eq
         (by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul])
     _ = n * (C * G ^ D.m * G ^ D.m) * √(B false) * √(B true) := by ring
-    _ ≤ exp (D.x ^ 200 * D.b ^ 2) * √(B false) * √(B true) := by grw [hn_le, h_const]
+    _ ≤ exp (D.x ^ 200 * D.b ^ 2) * √(B false) * √(B true) := by grw [D.lastPathPeriod_const_le hL]
 
 /-! ### Going back through the turns -/
 
@@ -592,10 +613,9 @@ lemma weylNormSq_le_of_dualPairing (σ : ℂ ≃+* ℂ) {ζ : WeylIndex (D.Y D.m
             Function.comp_apply, RingEquiv.apply_symm_apply]
   have h_le : weylNormSq w ≤ K * √(weylNormSq w) :=
     calc weylNormSq w = ‖(weylNormSq w : ℂ)‖ := by simp [abs_of_nonneg]
-      _ ≤ K * √(weylNormSq (σ ∘ σ.symm ∘ w)) := by
+      _ ≤ K * √(weylNormSq w) := by
         rw [h_eq]
-        exact hζ _
-      _ = _ := by simp [Function.comp_def]
+        simpa [Function.comp_def] using hζ (σ.symm ∘ w)
   have h_root : √(weylNormSq w) ≤ K :=
     div_sqrt.ge.trans (div_le_of_le_mul₀ (sqrt_nonneg _) hK h_le)
   rw [← hw_norm]

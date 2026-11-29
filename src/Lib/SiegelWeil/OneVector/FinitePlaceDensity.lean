@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.DiscreteSeries.Bruhat.FloorMeasures
 public import Lib.SiegelWeil.Mass
@@ -323,12 +324,13 @@ lemma gram_topEichlerMatrix {u : 𝔰.BesselIndex → A}
     (hu_dual : star u ᵥ* T.splitGram = Pi.single (𝔰.besselFrame 𝔰.top) 1)
     (hu_last : u (𝔰.besselFrame 𝔰.top) = 0) (e : 𝔰.BesselIndex → A) :
     (topEichlerMatrix T u e)ᴴ * T.splitGram * topEichlerMatrix T u e = T.splitGram := by
+  have hJ : T.splitGram.IsHermitian := IsHermitianUnit.conjTranspose_eq
   have pair_left (y : 𝔰.BesselIndex → A) :
       star u ⬝ᵥ T.splitGram *ᵥ y = y (𝔰.besselFrame 𝔰.top) := by
     simp [dotProduct_mulVec, hu_dual]
   have pair_right (y : 𝔰.BesselIndex → A) :
       star y ⬝ᵥ T.splitGram *ᵥ u = star (y (𝔰.besselFrame 𝔰.top)) := by
-    rw [← star_dotProduct_mulVec_comm IsHermitianUnit.conjTranspose_eq, pair_left]
+    rw [← hJ.star_dotProduct_mulVec_comm, pair_left]
   -- It is enough that `h(Mx, My) = h(x, y)` for the matrix `M` of the map, a scalar identity. If
   -- `e l` is not a unit, its inverse is `0` and `M = 1`.
   have h_isometry (x y : 𝔰.BesselIndex → A) :
@@ -338,8 +340,8 @@ lemma gram_topEichlerMatrix {u : 𝔰.BesselIndex → A}
     simp [topEichlerMatrix, vecMulVec_mulVec, ← dotProduct_mulVec, ↓op_smul_eq_smul, pair_left,
       pair_right, -mulVec_single, -Pi.star_single, add_mulVec, smul_mulVec, sub_mulVec, mulVec_add,
       mulVec_sub, mulVec_smul]
-    grind [star_dotProduct_mulVec_comm, IsHermitianUnit.conjTranspose_eq, inverse_non_unit,
-      besselFrame_top]
+    grind [IsHermitian.star_dotProduct_mulVec_comm, IsHermitian, IsHermitianUnit.conjTranspose_eq,
+      inverse_non_unit, besselFrame_top]
   ext i j
   have h_row : (topEichlerMatrix T u e)ᴴ i = star ((topEichlerMatrix T u e).col i) := rfl
   rw [mul_mul_apply, h_row]
@@ -536,7 +538,7 @@ lemma IntegralPlace.setIntegral_eq_slab (hJ : Jᴴ = J) (hψ : ∀ x : A, P.ψ (
       ∫ b in M, f x * P.ψ (P.element * b.val * (star x ⬝ᵥ J *ᵥ x - α)) ∂P.skewMeasure =
       (P.skewMeasure.real M * slab.indicator (fun x ↦ (f x : ℝ)) x : ℝ) := by
     have hy : star (star x ⬝ᵥ J *ᵥ x - α) = star x ⬝ᵥ J *ᵥ x - α := by
-      simp [star_dotProduct_mulVec_comm hJ, hα]
+      simp [IsHermitian.star_dotProduct_mulVec_comm hJ, hα]
     have h_char (b b' : skewAdjoint A) :
         P.ψ (P.element * ↑(b + b') * (star x ⬝ᵥ J *ᵥ x - α)) =
           P.ψ (P.element * b.val * (star x ⬝ᵥ J *ᵥ x - α)) *
@@ -587,6 +589,28 @@ lemma Place.IsDisintegration.setLIntegral_slab (h : P.IsDisintegration volume J 
     _ = _ := lintegral_congr fun b ↦ by
       by_cases hb : c * b.val ∈ O <;> simp [indicator, mem_W, hb]
 
+/-- Let `g` be continuous on the skew elements and `V` a neighbourhood of `g t`. For every unit `y`
+close to zero, `g (b + t)` lies in `V` for all skew `b` in `y ȳ O`, that is, with
+`(y ȳ)⁻¹ b ∈ O`. -/
+private lemma eventually_forall_apply_add_mem {g : skewAdjoint A → ℝ≥0∞} (hg : Continuous g)
+    (t : skewAdjoint A) {V : Set ℝ≥0∞} (hV : V ∈ 𝓝 (g t)) :
+    ∀ᶠ y : Aˣ in comap Units.val (𝓝 0),
+      ∀ b : skewAdjoint A, (y * star y)⁻¹.val * b.val ∈ O → g (b + t) ∈ V := by
+  have h_cont : Continuous fun z : A × A ↦
+      g (skewPart (P.element * (z.1 * star z.1) * z.2) + t) := by fun_prop
+  have small : ∀ᶠ y in 𝓝 (0 : A), ∀ r ∈ (P.integers : Set A),
+      g (skewPart (P.element * (y * star y) * r) + t) ∈ V := by
+    refine isCompact_O.eventually_forall_of_forall_eventually fun r _ ↦ ?_
+    -- At `y = 0` the argument of `g` is `t`.
+    exact h_cont.tendsto' (0, r) (g t) (congrArg g (by ext; simp)) hV
+  filter_upwards [tendsto_comap small] with y hy b hb
+  have b_eq : skewPart (P.element * (y * star y).val * ((y * star y)⁻¹.val * b.val)) = b := by
+    ext
+    rw [mul_assoc, Units.mul_inv_cancel_left]
+    simp [skewAdjoint.star_val_eq, ← add_mul]
+  rw [← b_eq]
+  exact hy _ hb
+
 /-- The mean of a continuous function over the skew elements `t + b` with `b ∈ y ȳ O` tends to its
 value at `t` as the unit `y` tends to zero. The factor, the measure of the `b` with `y ȳ b ∈ O`, is
 the inverse of the measure of the skew elements of `y ȳ O`. -/
@@ -608,21 +632,8 @@ lemma IntegralPlace.tendsto_average_skew {g : skewAdjoint A → ℝ≥0∞} (hg 
     rw [mul_left_comm, ENNReal.inv_mul_cancel (by simp) (by simp [mul_eq_top]), mul_one]
   -- The values of `g` on these elements lie in any given neighbourhood of `g t` if `y` is small.
   have near {V : Set ℝ≥0∞} (hV : V ∈ 𝓝 (g t)) : ∀ᶠ y : Aˣ in comap Units.val (𝓝 0),
-      ∀ b : skewAdjoint A, (y * star y)⁻¹.val * b.val ∈ O → g (b + t) ∈ V := by
-    have h_cont : Continuous fun z : A × A ↦
-        g (skewPart (P.element * (z.1 * star z.1) * z.2) + t) := by fun_prop
-    have small : ∀ᶠ y in 𝓝 (0 : A), ∀ r ∈ (P.integers : Set A),
-        g (skewPart (P.element * (y * star y) * r) + t) ∈ V := by
-      refine isCompact_O.eventually_forall_of_forall_eventually fun r _ ↦ ?_
-      -- At `y = 0` the argument of `g` is `t`.
-      exact h_cont.tendsto' (0, r) (g t) (congrArg g (by ext; simp)) hV
-    filter_upwards [tendsto_comap small] with y hy b hb
-    have b_eq : skewPart (P.element * (y * star y).val * ((y * star y)⁻¹.val * b.val)) = b := by
-      ext
-      rw [mul_assoc, Units.mul_inv_cancel_left]
-      simp [skewAdjoint.star_val_eq, ← add_mul]
-    rw [← b_eq]
-    exact hy _ hb
+      ∀ b : skewAdjoint A, (y * star y)⁻¹.val * b.val ∈ O → g (b + t) ∈ V :=
+    eventually_forall_apply_add_mem hg t hV
   have ball_meas (y : Aˣ) : MeasurableSet {b : skewAdjoint A | (y * star y)⁻¹.val * b.val ∈ O} :=
     isOpen_O.measurableSet.preimage (by fun_prop)
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
@@ -726,12 +737,10 @@ lemma integral_eq_mul_of_section {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
       right_inv _ := by simp [h_sub]
       measurable_toFun := by dsimp; fun_prop
       measurable_invFun := by dsimp; fun_prop }
-  have shear₁ : MeasurePreserving (fun q : X × Y ↦ (q.1, q.2 - p q.1)) (μ.prod ν) (μ.prod ν) :=
-    (MeasurePreserving.id μ).skew_product (g := fun x y ↦ y - p x) (by fun_prop)
-      (.of_forall fun x ↦ map_sub_right_eq_self ν (p x))
-  have shear₂ : MeasurePreserving (fun q : Y × X ↦ (q.1, ι q.1 + q.2)) (ν.prod μ) (ν.prod μ) :=
-    (MeasurePreserving.id ν).skew_product (g := fun y x ↦ ι y + x) (by fun_prop)
-      (.of_forall fun y ↦ map_add_left_eq_self μ (ι y))
+  have shear₁ : MeasurePreserving (fun q : X × Y ↦ (q.1, q.2 - p q.1)) (μ.prod ν) (μ.prod ν) := by
+    simpa [sub_eq_add_neg] using TauCeti.measurePreserving_skew_add_right μ ν (0 : X) hp.neg
+  have shear₂ : MeasurePreserving (fun q : Y × X ↦ (q.1, ι q.1 + q.2)) (ν.prod μ) (ν.prod μ) := by
+    simpa [add_comm] using TauCeti.measurePreserving_skew_add_right ν μ (0 : Y) hι
   have shear₃ : MeasurePreserving (fun q : X × Y ↦ (q.1, p q.1 - q.2)) (μ.prod ν) (μ.prod ν) :=
     (MeasurePreserving.id μ).skew_product (g := fun x y ↦ p x - y) (by fun_prop)
       (.of_forall fun x ↦ ν.map_sub_left_eq_self (p x))

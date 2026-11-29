@@ -227,6 +227,13 @@ def levelPoint (R : Subalgebra (𝓞 E) E) (ω : D.levelTorsion) (a : FamilyPara
   homMk (exists_isHomogeneousCoords_levelCoords R ω a).choose
     (exists_isHomogeneousCoords_levelCoords R ω a).choose_spec.1
 
+/-- The theta coordinates of the level point `ω` at `a` are homogeneous coordinates of
+`levelPoint R ω a`. -/
+lemma isHomogeneousCoords_levelPoint (ω : D.levelTorsion) (a : FamilyParameter D) :
+    ((hyperplaneBundle D.dualTorsion).pull prod.fst).IsHomogeneousCoords (levelPoint R ω a).left
+      (a.levelCoords ω) :=
+  (exists_isHomogeneousCoords_levelCoords R ω a).choose_spec.2
+
 /-- The reduced closure, in a product of projective spaces over `R` indexed by the level torsion,
 of the theta coordinates of the level points at the parameters `y b`. -/
 abbrev ThetaClosure [Fintype D.levelTorsion] (R : Subalgebra (𝓞 E) E) {B : Type}
@@ -259,7 +266,7 @@ lemma isHomogeneousCoords_complexPoint (b : B) (ω : D.levelTorsion) :
   -- The bundle is pulled back along the projection to the factor `ω`, which sends the point at `b`
   -- to `levelPoint R ω (y b)`.
   rw [IsHomogeneousCoords.pull_iff, ← comp_left, C.point_comp_proj]
-  exact (exists_isHomogeneousCoords_levelCoords R ω (y b)).choose_spec.2
+  exact isHomogeneousCoords_levelPoint ω (y b)
 
 /-- The morphism `C.scheme.hom` has a projective embedding, obtained via `C.incl` into a product of
 projective spaces. -/
@@ -373,7 +380,7 @@ lemma holomorphicAt_complexPoint {F : AnalyticFamily D} ⦃b : BallBase D.Index�
       (hu ..).comp₂ analyticAt_id (F.analyticAt _ hb (toRealVectors (ratLift F.frame ω.val)))
   refine .of_isHomogeneousCoords C.isProjEmbedding_pi_coordBundle h_analytic
     (hu_ne.mono fun b' h_unit ↦ ?_) fun _ ↦ Over.w _
-  exact .pi (w := (·)) fun ω ↦ (C.isHomogeneousCoords_complexPoint (F, b') ω).smul h_unit
+  exact .pi fun ω ↦ (C.isHomogeneousCoords_complexPoint (F, b') ω).smul h_unit
 
 /-- Let `m a` be a model of the fibre of `X` at the parameter `a` on the theta torus at `a`, whose
 theta functions `(m a).θ` are those of the torus (`hθ`). Then for a point `b` of the domain of an
@@ -451,12 +458,12 @@ lemma exists_finite_isDenseFamily (hR_good : IsGoodOver D R) :
     D.level_ne_zero
   choose b hb h_generic using fun i : ι ↦ exists_generic_member C.scheme.hom (f i).domain.isOpen
     (f i).isConnected C.holomorphicAt_complexPoint
-  refine ⟨ι, hι, fun i ↦ (f i, b i), fun i ↦ ⟨hb i, h_generic i⟩, fun p ↦ ?_⟩
-  refine C.isSeparatingFamily.right.induction_on p isClosed_closure fun x ↦ ?_
+  refine ⟨ι, hι, fun i ↦ (f i, b i), fun i ↦ ⟨hb i, h_generic i⟩,
+    C.isSeparatingFamily.right.of_specializes fun x ↦ ?_⟩
   obtain ⟨i, a, ha, z, h_iso⟩ := h_rep (x.fst.ballPoint 0 (x.snd, 0))
   have h_pt : C.point x = C.point (f i, a.1) :=
     C.point_eq_of_isLevelIso M hR_good (z := z) ⟨h_iso.mem_level, h_iso.reflection_eq, nofun⟩
-  simpa [h_pt] using closure_mono (by simp) (h_generic i _ ha.1).mem_closure
+  exact ⟨i, h_pt.symm ▸ h_generic i _ ha.1⟩
 
 /-- Let `X` have the theta tori as fibres and `a` be a generic parameter. Let `α` be an arc whose
 generic point is the complex point at `a` and whose closed point lies over a prime good for `D`.
@@ -508,7 +515,7 @@ theorem nonempty_universalFamily {M : Submonoid (𝓞 E)} [IsLocalization M R]
   -- Finitely many generic points are dense in it, so it carries a family `X`. It is smooth near
   -- each of the arcs `α z`, and these neighbourhoods cover it.
   have : Finite D.levelTorsion := finite_torsionBy ⟨_, by simp [D.level_ne_zero]⟩
-  have := Fintype.ofFinite D.levelTorsion
+  let := Fintype.ofFinite D.levelTorsion
   have := IsLocalization.isDedekindDomain (𝓞 E) hM_le R
   obtain ⟨C⟩ : Nonempty (ThetaClosure (D := D) R id) := inferInstance
   obtain ⟨ι, hι, a, h_generic, h_dense⟩ := C.exists_finite_isDenseFamily M hR_good

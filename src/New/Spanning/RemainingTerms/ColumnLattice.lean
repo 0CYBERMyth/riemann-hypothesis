@@ -52,11 +52,13 @@ def conjColumnsAtInfinity : Matrix 𝔰.κ ι E →+ (InfinitePlace E → ι →
   map_zero' := by simp [funext_iff]
   map_add' q q' := by simp [funext_iff]
 
+/-- The evaluation of conjColumnsAtInfinity at an infinite place and matrix indices. -/
 @[simp]
 lemma conjColumnsAtInfinity_apply (q : Matrix 𝔰.κ ι E) (v : InfinitePlace E) (l : ι) (a : 𝔰.κ) :
     conjColumnsAtInfinity E 𝔰 ι q v l a = star (Φ v (q a l)) :=
   rfl
 
+/-- The additive map conjColumnsAtInfinity is injective. -/
 lemma conjColumnsAtInfinity_injective : Function.Injective (conjColumnsAtInfinity E 𝔰 ι) := by
   intro q q' h_eq
   ext a l
@@ -103,7 +105,6 @@ lemma mem_columnLattice {S : Filling E 𝔰} {c : S.Classes} {x : InfinitePlace 
 variable [Fintype ι]
 
 instance {S : Filling E 𝔰} {c : S.Classes} : Countable (S.columnLattice ι c) := by
-  have : Countable (Matrix 𝔰.κ ι E) := inferInstanceAs (Countable (𝔰.κ → ι → E))
   exact ((Set.to_countable _).image _).to_subtype
 
 omit [Fintype ι] in
@@ -114,17 +115,8 @@ lemma isIntegral_conjTranspose_mul {S : Filling E 𝔰} {c : S.Classes}
     {q q' : Matrix 𝔰.κ ι E} (hq : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix q))
     (hq' : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix q')) (l l' : ι) :
     IsIntegral ℤ ((qᴴ * q') l l') := by
-  have h_gram : (S.classCoordX₀ c * finAdeleMatrix q)ᴴ * S.latticeMiddle (𝔸f E) *
-      (S.classCoordX₀ c * finAdeleMatrix q') = finAdeleMatrix (qᴴ * q') := calc
-    _ = (finAdeleMatrix q)ᴴ * ((S.classCoordX₀ c)ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *
-        finAdeleMatrix q' := by simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = finAdeleMatrix (qᴴ * q') := by
-      rw [gram_classCoordX₀, Matrix.mul_one, ← finAdeleMatrix_conjTranspose, ← Matrix.map_mul]
-  have h_int : ((S.classCoordX₀ c * finAdeleMatrix q)ᴴ * S.latticeMiddle (𝔸f E) *
-      (S.classCoordX₀ c * finAdeleMatrix q')) l l' ∈ Ô E :=
-    (hq.conjTranspose.mul S.isUnimodular_latticeMiddle.isIntMatrix).mul hq' l l'
-  rw [h_gram] at h_int
-  exact algebraMap_mem_Ô.1 h_int
+  simpa [← algebraMap_mem_Ô, Matrix.mul_apply] using
+    isIntMatrix_conjTranspose_mul_of_classCoordX₀ hq hq' l l'
 
 /-- A nonzero vector of `Λ ∩ X₀`, for the lattice `Λ` of the class `c`, has length at least `1` at
 some place, so the lattice of columns is discrete. -/
@@ -153,6 +145,29 @@ instance {S : Filling E 𝔰} {c : S.Classes} :
 
 end Columns
 
+/-- Let `S` be filling data of shape `𝔰` over the CM field `E`, let `c` be a class, and let `ι` be a
+finite set. The image under `conjColumnsAtInfinity` of every `ι`-tuple of vectors of `X₀` lies in
+the `ℝ`-span of `S.columnLattice ι c`, as a nonzero integer multiple of the tuple has integral
+coordinates. -/
+private lemma range_conjColumnsAtInfinity_subset_span {E : Type} [Field E] [CMType E]
+    {𝔰 : Shape} {ι : Type} [Fintype ι] {S : Filling E 𝔰} {c : S.Classes} :
+    Set.range (conjColumnsAtInfinity E 𝔰 ι) ⊆
+      Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) := by
+  rintro _ ⟨q, rfl⟩
+  -- A common denominator of the finitely many coordinates makes them all integral.
+  obtain ⟨N, hN, h_mem⟩ : ∃ N : ℕ, N ≠ 0 ∧
+      ∀ x ∈ Set.range (S.classCoordX₀ c * finAdeleMatrix q).uncurry, (N : 𝔸f E) • x ∈ Ô E :=
+    exists_natCast_smul_mem_of_isCompact E (Set.finite_range _).isCompact
+      (isOpen_Ô.mem_nhds (zero_mem _))
+  have h_int : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix (N • q)) := fun a l ↦ by
+    simpa [Function.uncurry, Matrix.mul_apply, Finset.mul_sum, mul_left_comm] using
+      h_mem _ ⟨(a, l), rfl⟩
+  have h_point : conjColumnsAtInfinity E 𝔰 ι (N • q) ∈ S.columnLattice ι c :=
+    mem_columnLattice.2 ⟨N • q, h_int, rfl⟩
+  rw [SetLike.mem_coe, ← Submodule.smul_mem_iff _ (Nat.cast_ne_zero.2 hN : (N : ℝ) ≠ 0),
+    Nat.cast_smul_eq_nsmul, ← map_nsmul]
+  exact Submodule.subset_span h_point
+
 /-- Let `S` be filling data of shape `𝔰` over the CM field `E`, let `c` be a class of the definite
 unitary group of `X₀ = E ^ 𝔰.κ`, with lattice `Λ`, and let `ι` be a finite set. The subgroup
 `S.columnLattice ι c` is the image of the `ι`-tuples of vectors of `Λ ∩ X₀`, under the conjugates
@@ -161,31 +176,20 @@ spaces of `ι`-tuples of vectors of `ℂ ^ 𝔰.κ`. It spans this product over 
 lemma span_columnLattice {E : Type} [Field E] [CMType E] {𝔰 : Shape} {ι : Type} [Fintype ι]
     {S : Filling E 𝔰} {c : S.Classes} :
     Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) = ⊤ := by
-  -- Every tuple of vectors of `X₀` has a nonzero integer multiple in `Λ ∩ X₀`, so the span
-  -- contains the image of all such tuples, which is dense.
-  have h_range : Set.range (conjColumnsAtInfinity E 𝔰 ι) ⊆
-      Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) := by
-    rintro _ ⟨q, rfl⟩
-    -- A common denominator of the finitely many coordinates makes them all integral.
-    obtain ⟨N, hN, h_mem⟩ : ∃ N : ℕ, N ≠ 0 ∧
-        ∀ x ∈ Set.range (S.classCoordX₀ c * finAdeleMatrix q).uncurry, (N : 𝔸f E) • x ∈ Ô E :=
-      exists_natCast_smul_mem_of_isCompact E (Set.finite_range _).isCompact
-        (isOpen_Ô.mem_nhds (zero_mem _))
-    have h_int : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix (N • q)) := fun a l ↦ by
-      simpa [Function.uncurry, Matrix.mul_apply, Finset.mul_sum, mul_left_comm] using
-        h_mem _ ⟨(a, l), rfl⟩
-    have h_point : conjColumnsAtInfinity E 𝔰 ι (N • q) ∈ S.columnLattice ι c :=
-      mem_columnLattice.2 ⟨N • q, h_int, rfl⟩
-    rw [SetLike.mem_coe, ← Submodule.smul_mem_iff _ (Nat.cast_ne_zero.2 hN : (N : ℝ) ≠ 0),
-      Nat.cast_smul_eq_nsmul, ← map_nsmul]
-    exact Submodule.subset_span h_point
-  -- The span is closed and contains a dense set.
-  have h_dense :
-      Dense (Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) :
-        Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) :=
-    denseRange_conjColumnsAtInfinity.mono h_range
-  rw [← Submodule.dense_iff_topologicalClosure_eq_top.1 h_dense,
-    (Submodule.isClosed_of_finiteDimensional _).submodule_topologicalClosure_eq]
+  -- The span is closed and contains the dense image of the rational columns.
+  refine Submodule.eq_top_iff'.2 fun x ↦ denseRange_conjColumnsAtInfinity.induction_on x
+    (Submodule.isClosed_of_finiteDimensional _) ?_
+  -- Every tuple of vectors of `X₀` has a nonzero integer multiple in `Λ ∩ X₀`.
+  exact fun q ↦ range_conjColumnsAtInfinity_subset_span ⟨q, rfl⟩
+
+/-- For an algebraic integer `y` of the CM field `E`, the sum over the infinite places `v` of twice
+the real parts of the images `Φ v y` under the chosen embeddings is the trace of `y`, so it is an
+integer. -/
+lemma exists_int_eq_sum_two_mul_re {E : Type} [Field E] [CMType E] {y : E} (hy : IsIntegral ℤ y) :
+    ∃ n : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v y).re = n := by
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, algebraMap ℤ ℚ n = Algebra.trace ℚ E y :=
+    IsIntegrallyClosed.isIntegral_iff.1 (Algebra.isIntegral_trace hy)
+  exact ⟨n, by rw [← trace_eq_sum_Φ, ← hn, eq_intCast, Rat.cast_intCast]⟩
 
 /-- Let the CM field `E` contain a primitive root of unity of order `5040`, hence a square root of
 `-1`. For an algebraic integer `x` of `E`, the sum over the infinite places `v` of the real parts of
@@ -199,14 +203,10 @@ lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040
   -- integer, and `p` is even.
   obtain ⟨i, hi, -⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
     HasPrimitiveRoot5040.exists_mul_self_eq_neg_one
-  have h_trace {y : E} (hy : IsIntegral ℤ y) :
-      ∃ n : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v y).re = n := by
-    obtain ⟨n, hn⟩ : ∃ n : ℤ, algebraMap ℤ ℚ n = Algebra.trace ℚ E y :=
-      IsIntegrallyClosed.isIntegral_iff.1 (Algebra.isIntegral_trace hy)
-    exact ⟨n, by rw [← trace_eq_sum_Φ, ← hn, eq_intCast, Rat.cast_intCast]⟩
-  obtain ⟨p, hp⟩ : ∃ p : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v x).re = p := h_trace hx
+  obtain ⟨p, hp⟩ : ∃ p : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v x).re = p :=
+    exists_int_eq_sum_two_mul_re hx
   obtain ⟨q, hq⟩ : ∃ q : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v (i * x)).re = q :=
-    h_trace (i.property.mul hx)
+    exists_int_eq_sum_two_mul_re (i.property.mul hx)
   let t (v : InfinitePlace E) : ℂ := if Φ v i = Complex.I then Φ v x else star (Φ v x)
   have h_term (v : InfinitePlace E) : t v = (Φ v x).re - (Φ v (i * x)).re * Complex.I := by
     have h_sq : Φ v i ^ 2 = Complex.I ^ 2 := by

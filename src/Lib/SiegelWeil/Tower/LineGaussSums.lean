@@ -342,12 +342,13 @@ lemma stdColDatum_one_mul_mul {m : Type} [Fintype m] [DecidableEq m] {G P : Matr
     (hRP : R * P = 1) (T : Matrix m m F) :
     stdColDatum χ 1 (G * T * R) = invOnUnits χ (R * G).det * stdColDatum χ 1 T := by
   classical
-  obtain ⟨G_int, G', G'_int, hG' : G' * G = 1⟩ := hG
+  have G_int := hG.1
   have h_det : (G * T * R).det = (R * G).det * T.det := by
     rw [← det_comm' hRP hPR, ← Matrix.mul_assoc, det_mul]
   have h_int : IsIntMatrix O (G * T * R) ↔ IsIntMatrix O T := by
-    refine ⟨fun hT ↦ ?_, fun hT ↦ (G_int.mul hT).mul hR⟩
-    simpa [← G'.mul_assoc, hG', hRP, mul_assoc, Matrix.mul_assoc] using G'_int.mul (hT.mul hP)
+    rw [Matrix.mul_assoc, hG.isIntMatrix_mul_iff]
+    refine ⟨fun hT ↦ ?_, fun hT ↦ hT.mul hR⟩
+    simpa [Matrix.mul_assoc, hRP] using hT.mul hP
   -- `invOnUnits χ` is multiplicative on `O`.
   simp only [stdColDatum, h_int, Matrix.one_mul, h_det]
   grind [invOnUnits_mul, IsIntMatrix.det_mem, IsIntMatrix.mul]
@@ -663,11 +664,10 @@ lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Finty
   -- `(invDifferentIdele E)⁻¹`.
   have h_char : 𝔠.readsAt.ψ (((invDifferentIdele E)⁻¹.val • T.map toAdele * N).map
       (componentsAt 𝔠)).trace = stdAddChar E (T.map toAdele * e • N).trace := by
-    have h_δ : algebraMap E (𝔸f E) WeilData.j * WeilData.α.val * star WeilData.α.val =
-        (invDifferentIdele E).val.2 := rfl
-    rw [← AddMonoidHom.map_trace, componentsAt, RingHom.comp_apply, ReadsAt.psi_apply,
-      stdLattice.selfDualAddChar_apply, h_δ, mul_left_comm, RingHom.coe_snd, ← Prod.snd_mul]
-    simp [stdAddChar, e]
+    rw [← AddMonoidHom.map_trace, componentsAt, RingHom.comp_apply, ReadsAt.psi_apply]
+    simpa [e, mul_smul, smul_mul, trace_smul, smul_eq_mul, mul_assoc] using
+      (stdAddChar_idemAdele_mul (𝔠.ramifiedPlaces : Set (FinPlace E))
+        ((invDifferentIdele E)⁻¹.val • T.map toAdele * N).trace).symm
   simp only [← Matrix.map_mul, Matrix.mul_assoc x⁻¹.adeleMatrix]
   exact ⟨h_mem, by rw [hL _ h_mem, hL _ hΨ, h_cf, h_char, smul_eq_mul]⟩
 

@@ -15,8 +15,7 @@ infinite coefficient modules. This file relates the two. Let `π` be a map from 
 * `New.card_eq_card_map_mul_card_inf_B1`, `New.length_eq_length_map_add_length_inf_B1`: a group `W`
   of cocycles has `|W| = |π(W)| · |W ∩ B¹|`, and the same for lengths.
 * `New.card_B1_mul_card_invariants`: `|B¹| · |H⁰| = |M|` for a finite module `M`.
-* `New.card_inf_vanishingAt_eq_card_map`,
-  `New.length_inf_vanishingAt_eq_length_map`, `New.infVanishingAtEquivMap`: let `γ` act by a
+* `New.length_inf_vanishingAt_eq_length_map`, `New.infVanishingAtEquivMap`: let `γ` act by a
   scalar `ζ` with `ζ - 1` a unit. Then cocycles that vanish at `γ` (`New.vanishingAt`) meet `B¹`
   trivially. In a group `W ⊇ B¹` of cocycles, those that vanish at `γ` are isomorphic to the
   classes of `W`, so have as many elements and the same length.
@@ -170,13 +169,13 @@ def infVanishingAtEquivMap {W : AddSubgroup (Z1 ρ)} (hBW : (B1 ρ).toAddSubgrou
     ↥(W ⊓ (vanishingAt ρ γ).toAddSubgroup) ≃+ W.map π :=
   AddEquiv.ofBijective
     ((π.comp (W ⊓ (vanishingAt ρ γ).toAddSubgroup).subtype).codRestrict (W.map π) fun z ↦
-      AddSubgroup.mem_map_of_mem π (AddSubgroup.mem_inf.1 z.2).1)
+      AddSubgroup.mem_map_of_mem π (AddSubgroup.mem_inf.1 z.property).1)
     ⟨fun z z' h ↦ by
       have h' : π ((z : Z1 ρ) - z') = 0 := by
         rw [map_sub, sub_eq_zero]
         exact congrArg Subtype.val h
       have hv : (z : Z1 ρ) - z' ∈ vanishingAt ρ γ :=
-        sub_mem (AddSubgroup.mem_inf.1 z.2).2 (AddSubgroup.mem_inf.1 z'.2).2
+        sub_mem (AddSubgroup.mem_inf.1 z.property).2 (AddSubgroup.mem_inf.1 z'.property).2
       have hB : (z : Z1 ρ) - z' ∈ B1 ρ := by
         rw [← Submodule.mem_toAddSubgroup, ← hπ]
         exact h'
@@ -185,14 +184,6 @@ def infVanishingAtEquivMap {W : AddSubgroup (Z1 ρ)} (hBW : (B1 ρ).toAddSubgrou
       rw [← map_inf_vanishingAt_eq_map hγ hζ hρ π hπ hBW] at hy
       obtain ⟨z, hz, rfl⟩ := AddSubgroup.mem_map.1 hy
       exact ⟨⟨z, hz⟩, rfl⟩⟩
-
-/-- Let `γ` act by a scalar `ζ` with `ζ - 1` a unit, and let `π` be an additive map on the cocycles
-with kernel `B¹`. For a group `W` of cocycles containing `B¹`, the members of `W` that vanish at
-`γ` are as many as the classes `π(W)`. -/
-theorem card_inf_vanishingAt_eq_card_map {W : AddSubgroup (Z1 ρ)}
-    (hBW : (B1 ρ).toAddSubgroup ≤ W) :
-    Nat.card ↥(W ⊓ (vanishingAt ρ γ).toAddSubgroup) = Nat.card (W.map π) :=
-  Nat.card_congr (infVanishingAtEquivMap hγ hζ hρ π hπ hBW).toEquiv
 
 end Normalised
 
@@ -247,7 +238,7 @@ variable [IsTopologicalGroup Γ]
 `continuousCohomology 1` of `A`, through Tau Ceti's explicit `H¹`. -/
 def classMap : Z1 A.ρ →+ continuousCohomology 1 A.toTopRep :=
   (explicitH1AddEquivContinuousCohomology Γ A).toAddMonoidHom.comp <| (H1pi Γ A).comp
-    { toFun z := ⟨z, A.Z1_toAddSubgroup ▸ z.2⟩
+    { toFun z := ⟨z, A.Z1_toAddSubgroup ▸ z.property⟩
       map_zero' := rfl
       map_add' _ _ := rfl }
 
@@ -255,7 +246,7 @@ theorem classMap_surjective : Function.Surjective A.classMap := by
   refine (explicitH1AddEquivContinuousCohomology Γ A).surjective.comp <|
     (QuotientAddGroup.mk'_surjective _).comp fun z ↦ ⟨⟨z, ?_⟩, rfl⟩
   rw [← Submodule.mem_toAddSubgroup, A.Z1_toAddSubgroup]
-  exact z.2
+  exact z.property
 
 /-- A continuous 1-cocycle has class `0` in `continuousCohomology 1` exactly when it is a
 coboundary. -/

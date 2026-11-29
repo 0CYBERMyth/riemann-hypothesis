@@ -216,6 +216,29 @@ open NumberField Matrix Cohomology Complex Set Function
 -- `s` gives the signs of a space at the infinite places.
 variable {E : Type} {n : Type*} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 
+/-- Let `E` be a CM field and `x` a finite adele of `E`. Then there are finite adeles `a` and
+`b = 1 + x a` of the same norm: `ā a = b̄ b`. -/
+private lemma exists_finAdele_norm_eq_norm_one_add_mul (x : 𝔸f E) :
+    ∃ a b : 𝔸f E, 1 + x * a = b ∧ star a * a = star b * b := by
+  -- Patch `x (1 - x)` and `1 + x` along an idempotent `e` to an adele `d` dividing both.
+  obtain ⟨e, d, p, q, he, hd, hp, hq⟩ : ∃ e d p q : 𝔸f E, e * e = e ∧
+      d = x * (1 - x) - e * (x * (1 - x) - (1 + x)) ∧ x * (1 - x) = d * p ∧ 1 + x = d * q := by
+    obtain ⟨e, he, ⟨p, -, hp⟩, -, q, -, hq⟩ := by
+      simpa [-IsIdempotentElem.mul_one_sub_self] using isValuationPair_Ô (x * (1 - x)) (1 + x)
+    exact ⟨e, _, p, q, he, rfl, hp, hq⟩
+  -- As `(2 - x) (1 + x) - x (1 - x) = 2` is a unit, so is `d`, with inverse `z`.
+  obtain ⟨t, ht⟩ : ∃ t : 𝔸f E, t * 2 = 1 :=
+    mod_cast (isUnit_natCast_finAdele (E := E) two_ne_zero).exists_left_inv
+  set z : 𝔸f E := t * ((2 - x) * q - p)
+  have hz : z * d = 1 := by linear_combination ht - t * (2 - x) * hq + t * hp
+  refine ⟨z * (x * (1 - e) - star e), z * (x * (1 - star e) + e), ?_, ?_⟩
+  · -- The second bracket minus `x` times the first is `d`.
+    linear_combination (-1 : 𝔸f E) * hz + z * hd
+  · -- Both brackets have norm `x x̄ (1 - e) (1 - ē) + e ē`, because `e` and `ē` are idempotent.
+    have he_star : star e * star e = star e := by rw [← star_mul, he]
+    simp only [star_mul', star_sub, star_add, star_one, star_star]
+    linear_combination star z * z * (x + star x) * (he_star + he)
+
 /-- Let `E` be a CM field and `σ` an adele of `E`, written as a `1 × 1` matrix. Then there are
 adeles `a` and `b = 1 + σ a` of the same norm: `ā a = b̄ b`. -/
 lemma Core.exists_norm_eq_norm_one_add_mul (σ : Matrix Unit Unit (𝔸 E)) :
@@ -225,25 +248,8 @@ lemma Core.exists_norm_eq_norm_one_add_mul (σ : Matrix Unit Unit (𝔸 E)) :
     by_cases hx : x = 1
     · exact ⟨-2⁻¹, 2⁻¹, by norm_num [hx], by simp⟩
     · exact ⟨(1 - x)⁻¹, (1 - x)⁻¹, by field [sub_ne_zero.2 (Ne.symm hx)], rfl⟩
-  have h_fin (x : 𝔸f E) : ∃ a b : 𝔸f E, 1 + x * a = b ∧ star a * a = star b * b := by
-    -- Patch `x (1 - x)` and `1 + x` along an idempotent `e` to an adele `d` dividing both.
-    obtain ⟨e, d, p, q, he, hd, hp, hq⟩ : ∃ e d p q : 𝔸f E, e * e = e ∧
-        d = x * (1 - x) - e * (x * (1 - x) - (1 + x)) ∧ x * (1 - x) = d * p ∧ 1 + x = d * q := by
-      obtain ⟨e, he, ⟨p, -, hp⟩, -, q, -, hq⟩ := by
-        simpa [-IsIdempotentElem.mul_one_sub_self] using isValuationPair_Ô (x * (1 - x)) (1 + x)
-      exact ⟨e, _, p, q, he, rfl, hp, hq⟩
-    -- As `(2 - x) (1 + x) - x (1 - x) = 2` is a unit, so is `d`, with inverse `z`.
-    obtain ⟨t, ht⟩ : ∃ t : 𝔸f E, t * 2 = 1 :=
-      mod_cast (isUnit_natCast_finAdele (E := E) two_ne_zero).exists_left_inv
-    set z : 𝔸f E := t * ((2 - x) * q - p)
-    have hz : z * d = 1 := by linear_combination ht - t * (2 - x) * hq + t * hp
-    refine ⟨z * (x * (1 - e) - star e), z * (x * (1 - star e) + e), ?_, ?_⟩
-    · -- The second bracket minus `x` times the first is `d`.
-      linear_combination (-1 : 𝔸f E) * hz + z * hd
-    · -- Both brackets have norm `x x̄ (1 - e) (1 - ē) + e ē`, because `e` and `ē` are idempotent.
-      have he_star : star e * star e = star e := by rw [← star_mul, he]
-      simp only [star_mul', star_sub, star_add, star_one, star_star]
-      linear_combination star z * z * (x + star x) * (he_star + he)
+  have h_fin (x : 𝔸f E) : ∃ a b : 𝔸f E, 1 + x * a = b ∧ star a * a = star b * b :=
+    exists_finAdele_norm_eq_norm_one_add_mul x
   choose a b hab using h_inf
   obtain ⟨a', b', h_shear, h_norm⟩ := h_fin (σ () ()).2
   refine ⟨of fun _ _ ↦ (fun w ↦ a ((σ () ()).1 w), a'),
@@ -290,7 +296,7 @@ lemma Core.exists_form_eq_one [HasPrimitiveRoot5040 E]
     (hz : zᴴ * K.map toAdele * z = 1) : ∃ w : Matrix n Unit E, wᴴ * K * w = 1 := by
   let N (u : Matrix n Unit E) : maximalRealSubfield E :=
     ⟨(uᴴ * (K * u)) () (), mem_maximalRealSubfield_iff_star_eq.2
-      (star_dotProduct_mulVec_comm hK _ _)⟩
+      (IsHermitian.star_dotProduct_mulVec_comm hK _ _)⟩
   -- First `u` with `N u` positive at infinity, then `v` with `N v` a unit at the finitely many
   -- places where `N u` is not, and at their conjugates.
   obtain ⟨u, hu_pos, -⟩ := exists_form_pos_and_unit z hz finite_empty

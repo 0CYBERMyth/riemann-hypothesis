@@ -88,15 +88,18 @@ variable {S} (g : Gf E n) (hS : S.IsConjDisjoint) {Φ Ψ : (n → 𝔸f E) → �
 
 open scoped Classical in
 omit [IsCMField E] [Fintype n] [DecidableEq n] in
+/-- The indicator function of the integral box evaluates to 1 on `integralBox` and 0 outside. -/
 @[simp]
 lemma boxIndicator_apply (x : n → 𝔸f E) :
     boxIndicator n S x = (if x ∈ integralBox n S then 1 else 0) :=
   rfl
 
 omit [IsCMField E] [Fintype n] [DecidableEq n] in
+/-- Membership in the integral box is equivalent to component integrality after scaling. -/
 lemma mem_integralBox {x : n → 𝔸f E} : x ∈ integralBox n S ↔ ∀ i : n, idem S * x i ∈ Ô E := .rfl
 
 omit [IsCMField E] [DecidableEq n] in
+/-- The integral box `integralBox n S` is an open subset in the adelic topology. -/
 lemma isOpen_integralBox : (integralBox n S).IsOpen := isOpen_stdLattice.preimage (by continuity)
 
 open scoped Classical in
@@ -530,7 +533,7 @@ lemma _root_.New.Space.mem_range_schrodingerCombination {S : Set (FinPlace E)}
   let B : OpenAddSubgroup (n → 𝔸f E) :=
     comap (smulAddHom (𝔸f E) (n → 𝔸f E) (star t⁻¹.val)) (continuous_const_smul _)
       ⟨stdLattice E n, isOpen_stdLattice⟩
-  have h_fintype : Fintype (stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n)) :=
+  let h_fintype : Fintype (stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n)) :=
     fintypeOfIndexNeZero (isCompact_stdLattice.relIndex_ne_zero_add B.isOpen)
   let f (q : stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n)) : (n → 𝔸f E) → ℂ :=
     schrodingerAct S (idem S • -z)

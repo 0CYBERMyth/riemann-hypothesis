@@ -53,6 +53,23 @@ open Period Lift Polynomial GaloisRep Multiset minpoly Pi Filter Function
 variable {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ}
   {n : Type} [Fintype n] [DecidableEq n]
 
+/-- Let y in ℚ̄_ℓ be a root of X^(ℓ^a − 1) − 1 for some 1 ≤ a ≤ r. Then the minimal polynomial of y
+over ℤ_ℓ is monic of degree at most r, as y is a Teichmüller lift in the unramified ring of
+degree a. -/
+private lemma minpoly_monic_and_natDegree_le_of_pow_eq_one {r : ℕ} {y : PadicAlgCl ℓ}
+    (h_root : ∃ a ∈ Set.Icc 1 r, y ^ (ℓ ^ a - 1) = 1) :
+    (minpoly ℤ_[ℓ] y).Monic ∧ (minpoly ℤ_[ℓ] y).natDegree ≤ r := by
+  obtain ⟨a, ⟨ha_pos, ha_le⟩, hya⟩ := h_root
+  obtain ⟨x, rfl⟩ : ∃ x : flatFq (a.toPNat ha_pos),
+      wittToQpBar (WittVector.teichmuller ℓ x) = y :=
+    exists_flatFq_teichmuller_eq (f := a.toPNat ha_pos) wittToQpBar.toRingHom y fun _ ↦ hya
+  rw [minpoly.algHom_eq _ wittToQpBar_injective]
+  refine ⟨minpoly.monic (.of_finite ℤ_[ℓ] _), ?_⟩
+  calc
+    _ ≤ Module.finrank ℤ_[ℓ] (WittFq (a.toPNat ha_pos)) := minpoly.natDegree_le _
+    _ ≤ a := KummerChart.JumpLattice.finrank_wittFq.le
+    _ ≤ r := ha_le
+
 /-- Let M be a multiset of at most N elements of ℚ̄_ℓ, each a root of X^(ℓ^a − 1) − 1 for some
 1 ≤ a ≤ r, and K a property of polynomials over O that holds for all those vanishing on M. Then
 `IsTameType ℓ r (N * r) K` holds, that is, K holds for X^e − 1, with e the least common multiple of
@@ -65,17 +82,8 @@ lemma isTameType_of_roots {N r : ℕ} {K : O[X] → Prop} {M : Multiset (PadicAl
   -- A root of `y ^ (ℓ ^ a - 1) = 1` is a Teichmüller lift in the unramified ring of degree `a ≤ r`,
   -- so its minimal polynomial over `ℤ_[ℓ]` is monic of degree at most `r`; take their product.
   have h_minpoly (y : PadicAlgCl ℓ) (hy : y ∈ M) :
-      (minpoly ℤ_[ℓ] y).Monic ∧ (minpoly ℤ_[ℓ] y).natDegree ≤ r := by
-    obtain ⟨a, ⟨ha_pos, ha_le⟩, hya⟩ := h_root y hy
-    obtain ⟨x, hx⟩ : ∃ x : flatFq (a.toPNat ha_pos),
-        wittToQpBar (WittVector.teichmuller ℓ x) = y :=
-      exists_flatFq_teichmuller_eq (f := a.toPNat ha_pos) wittToQpBar.toRingHom y fun _ ↦ hya
-    rw [← hx, minpoly.algHom_eq _ wittToQpBar_injective]
-    refine ⟨minpoly.monic (.of_finite ℤ_[ℓ] _), ?_⟩
-    calc
-      _ ≤ Module.finrank ℤ_[ℓ] (WittFq (a.toPNat ha_pos)) := minpoly.natDegree_le _
-      _ ≤ a := KummerChart.JumpLattice.finrank_wittFq.le
-      _ ≤ r := ha_le
+      (minpoly ℤ_[ℓ] y).Monic ∧ (minpoly ℤ_[ℓ] y).natDegree ≤ r :=
+    minpoly_monic_and_natDegree_le_of_pow_eq_one (h_root y hy)
   let q : ℤ_[ℓ][X] := (M.map (minpoly ℤ_[ℓ])).prod
   have hq_monic : q.Monic := monic_multiset_prod_of_monic _ _ fun y hy ↦ (h_minpoly y hy).1
   have hq_natDegree : q.natDegree ≤ N * r :=
@@ -253,11 +261,8 @@ lemma IsConjSelfDualOfLevel.inClass_localLattice {τ : (D.E →+* ℂ) → Multi
     · obtain ⟨-, h_crys⟩ := h_good hw
       simp [crystallinityFilter, hw, h_crys]
   · -- a jump of nonzero multiplicity at `γ` is a member of `τ` at any `g` that induces `γ`
-    let g : Gp ℓ := surjInv coefficientEmbedding_surjective γ
-    have hg : coefficientEmbedding O g = γ := surjInv_eq coefficientEmbedding_surjective γ
-    have h_count : jump (localLattice u w).ρ γ i = count i (τ (complexEmbeddingAt w g)) := by
-      simpa only [hg] using h_selfDual.hasJumps_localLattice hu w g i
-    rwa [jumpSetAt, mem_toFinset, ← count_ne_zero, ← h_count]
+    rwa [jumpSetAt, mem_toFinset, ← count_ne_zero, ← h_selfDual.hasJumps_localLattice hu w _ i,
+      surjInv_eq coefficientEmbedding_surjective γ]
   · -- `Q` kills `s` on every member of `𝓡`, in particular on `R`
     exact hu.isKilledBy_localLattice hs (h_kills R hR)
 

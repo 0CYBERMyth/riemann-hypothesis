@@ -14,7 +14,6 @@ import Lib.GaloisRep.Main.SplitCase
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.PadicComparison.ToricTower
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # Attached Galois representations in odd rank and their descent along weak base change
@@ -145,15 +144,6 @@ lemma IsWeakBaseChange.hasHeckePolyAt_of_decompGroup_le
     u.q = w.q ∧ ∃ hu : u.IsSplit, HasHeckePolyAt f' u hu Q := by
   have h_matched : IsMatched (stepField χ) (ideleChar χ) w := hA.isMatched_of_decompGroup_le h_dec
   exact ⟨(h_matched.2 u h_below).1, (hs.2 w h_off u h_below).2 h_matched hw Q hQ⟩
-
-/-- A nonzero function has at most one Hecke polynomial at a split place. -/
-lemma HasHeckePolyAt.unique (hf : f ≠ 0) {w : FinPlace E} {hw hw' : w.IsSplit}
-    {Q Q' : Polynomial ℂ} (hQ : HasHeckePolyAt f w hw Q) (hQ' : HasHeckePolyAt f w hw' Q') :
-    Q = Q' := by
-  obtain ⟨-, t, rfl, ht⟩ := hQ
-  obtain ⟨-, t', rfl, ht'⟩ := hQ'
-  have h_eq : t = t' := funext fun j ↦ smul_left_injective ℂ hf ((ht j).symm.trans (ht' j))
-  rw [h_eq]
 
 private lemma QZChar.isOpenEmbedding_restrictScalarsHom_stepField (χ : QZChar Gal(Ω/E)) :
     Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom E : Gal(Ω/stepField χ) →* Gal(Ω/E)) :=
@@ -301,7 +291,7 @@ lemma New.GaloisRep.exists_weak_baseChange {E E' n : Type} [Field E] [CMType E] 
     localFormTranslation κ (1 : Unit →* Gf E n)
   have h_id : heckeFun π ⊤ 1 = 1 := by
     have := QuotientGroup.subsingleton_quotient_top (G := Unit)
-    have : Unique (Unit ⧸ (⊤ : Subgroup Unit)) := .mk' _
+    let : Unique (Unit ⧸ (⊤ : Subgroup Unit)) := .mk' _
     rw [heckeFun, finsum_unique, Pi.one_apply, one_smul]
     exact π.map_one
   have h_trace : HasNonzeroTraceAround π (heckeFun π ⊤ 1)
@@ -347,6 +337,58 @@ lemma New.GaloisRep.isStepUnramifiedAt_of_decompGroup_le {E : Type} [Field E]
   change QZ.expUnit (abelianLift χ (artinMap Gal(Ω/E) (locIdele (v.below E) (localNorm E v y)))) = 1
   rw [artinMap_locIdele, h_units _ hv_norm, QZ.expUnit.map_one]
 
+/-- Two representations on normal subgroups `N₀` and `N₁` of `Gal(Ω/E)` attached to the same
+system `P` are conjugate on `N₀ ⊓ N₁`. -/
+private lemma New.GaloisRep.Attached.exists_conj_on_inf {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+    {E n : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
+    {P : FinPlace E → Polynomial ℂ} {N₀ N₁ : Subgroup Gal(Ω/E)} [N₀.Normal] [N₁.Normal]
+    {ρ₀ : N₀ →* GL n (PadicAlgCl ℓ)} {ρ₁ : N₁ →* GL n (PadicAlgCl ℓ)}
+    (hρ₀ : Attached P ρ₀ N₀.subtype) (hρ₁ : Attached P ρ₁ N₁.subtype) :
+    ∃ Q : GL n (PadicAlgCl ℓ), ∀ g : ↥(N₀ ⊓ N₁),
+      (ρ₀ (inclusion inf_le_left g)).val * Q.val = Q.val * (ρ₁ (inclusion inf_le_right g)).val := by
+  have normal_range {M : Subgroup Gal(Ω/E)} (h_le : N₀ ⊓ N₁ ≤ M) :
+      (inclusion h_le).range.Normal := by
+    rw [inclusion_range]
+    infer_instance
+  have h_left : IsTraceNondeg (ρ₀.comp (inclusion (inf_le_left : N₀ ⊓ N₁ ≤ N₀))) :=
+    hρ₀.isTraceNondeg.comp _ (normal_range inf_le_left)
+  have h_right : IsTraceNondeg (ρ₁.comp (inclusion (inf_le_right : N₀ ⊓ N₁ ≤ N₁))) :=
+    hρ₁.isTraceNondeg.comp _ (normal_range inf_le_right)
+  have h_trace (g : ↥(N₀ ⊓ N₁)) :
+      (ρ₀ (inclusion inf_le_left g)).val.trace = (ρ₁ (inclusion inf_le_right g)).val.trace :=
+    hρ₀.trace_eq hρ₁ _ rfl
+  exact h_left.exists_conj_of_trace_eq _ (AlgHom.id (PadicAlgCl ℓ) _)
+    h_right.hasSemiprimeSpan h_trace
+
+/-- A continuous, trace-nondegenerate representation `R` of `Gal(Ω/E)` that is conjugate on each
+open subgroup `N T` to a representation `ρ T` attached to `P` is itself attached to `P`, provided
+every prime-norm Frobenius element lies in some `N T`. -/
+private lemma New.GaloisRep.attached_of_locally_conj {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+    {E n : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
+    {P : FinPlace E → Polynomial ℂ} {N : ℕ → Subgroup Gal(Ω/E)} (N_open : ∀ T : ℕ, (N T).IsOpen)
+    {ρ : (T : ℕ) → N T →* GL n (PadicAlgCl ℓ)} (hρ : ∀ T : ℕ, Attached P (ρ T) (N T).subtype)
+    {R : GalRep ℓ E n} (R_cont : Continuous R) (R_nondeg : IsTraceNondeg R)
+    (Q : ℕ → GL n (PadicAlgCl ℓ)) (R_conj : ∀ (T : ℕ) (g : N T), R g = Q T * ρ T g * (Q T)⁻¹)
+    (h_frob : ∀ (y : FinPlace E) (A : ClosurePlace) (s : Gal(Ω/E)),
+      y.q.Prime → IsPlaceOver A y → IsFrob A y.q s → ∃ T : ℕ, s ∈ N T) :
+    Attached P R := by
+  refine ⟨R_cont, R_nondeg, .id, fun η hη V hV hV_ne ↦ ?_⟩
+  -- By Chebotarev `V` holds a Frobenius element at a place of prime norm, so `V` meets some
+  -- `N T`. The estimate for `ρ T` on an open part `O` of `V ∩ N T` passes to its conjugate `R`.
+  obtain ⟨y, -, hy, A, hA, s, s_mem_V, s_frob, -⟩ := chebotarev hV hV_ne Set.finite_empty
+  obtain ⟨T, s_mem_N⟩ : ∃ T : ℕ, s ∈ N T := h_frob y A s hy hA s_frob
+  obtain ⟨O, hO, O_open, O_nonempty, h_close⟩ :=
+    (hρ T).eventually_norm_coeff_le hη (V ∩ N T) (hV.inter (N_open T)) ⟨s, s_mem_V, s_mem_N⟩
+  refine ⟨O, hO.trans Set.inter_subset_left, O_open, O_nonempty, ?_⟩
+  filter_upwards [h_close] with v hv B g hv_prime hB g_frob hg
+  have g_mem : g ∈ N T := Set.mem_of_mem_inter_right (hO hg)
+  have h_charpoly : (R g).val.charpoly = (ρ T ⟨g, g_mem⟩).val.charpoly := by
+    rw [R_conj T ⟨g, g_mem⟩, Units.val_mul, Units.val_mul, Matrix.coe_units_inv,
+      Matrix.charpoly_units_conj]
+  rintro x (rfl : x = g) i
+  rw [h_charpoly]
+  exact hv B x hv_prime hB g_frob hg ⟨x, g_mem⟩ rfl i
+
 /-- Let `ρ₀` on a normal subgroup `N₀` of `Gal(Ω/E)` and the `ρ T` on open normal subgroups `N T`
 be attached to the same system `P` along the inclusions (`New.GaloisRep.Attached`: the
 representation is continuous with non-degenerate trace form, the inclusion is open, and the
@@ -370,22 +412,9 @@ lemma New.GaloisRep.exists_attached_of_open_subgroups {ℓ : ℕ} [ThePrime ℓ]
     ∃ R : GalRep ℓ E n, Attached P R := by
   -- Extend `ρ₀` by `1` on the largest normal subgroup `K` inside the kernels of all the `ρ T`.
   let K : Subgroup Gal(Ω/E) := (⨅ T : ℕ, (ρ T).ker.map (N T).subtype).normalCore
-  -- `ρ₀` and `ρ T` are attached to the same `P`, so where both are defined they have the same
-  -- traces and are conjugate, by `Q T`; and `ρ T` is trivial on `K`.
-  have exists_conj (T : ℕ) :=
-    have normal_range {M : Subgroup Gal(Ω/E)} (h_le : N₀ ⊓ N T ≤ M) :
-        (inclusion h_le).range.Normal := by
-      rw [inclusion_range]
-      infer_instance
-    have h_left : IsTraceNondeg (ρ₀.comp (inclusion (inf_le_left : N₀ ⊓ N T ≤ N₀))) :=
-      hρ₀.isTraceNondeg.comp _ (normal_range inf_le_left)
-    have h_right : IsTraceNondeg ((ρ T).comp (inclusion (inf_le_right : N₀ ⊓ N T ≤ N T))) :=
-      (hρ T).isTraceNondeg.comp _ (normal_range inf_le_right)
-    have h_trace (g : ↥(N₀ ⊓ N T)) :
-        (ρ₀ (inclusion inf_le_left g)).val.trace = (ρ T (inclusion inf_le_right g)).val.trace :=
-      hρ₀.trace_eq (hρ T) _ rfl
-    h_left.exists_conj_of_trace_eq _ (AlgHom.id (PadicAlgCl ℓ) _) h_right.hasSemiprimeSpan h_trace
-  choose Q hQ using exists_conj
+  -- `ρ₀` and `ρ T` are attached to the same `P`, so they are conjugate on `N₀ ⊓ N T` by `Q T`,
+  -- and `ρ T` is trivial on `K`.
+  choose Q hQ using fun T ↦ hρ₀.exists_conj_on_inf (hρ T)
   have h_conj (T : ℕ) (g : N T) (y : Gal(Ω/E)) (hy : y ∈ K) (hgy : g.val * y ∈ N₀) :
       ρ₀ ⟨g.val * y, hgy⟩ = Q T * ρ T g * (Q T)⁻¹ := by
     obtain ⟨y, hy_ker, rfl⟩ := mem_iInf.1 (normalCore_le _ hy) T
@@ -431,22 +460,76 @@ lemma New.GaloisRep.exists_attached_of_open_subgroups {ℓ : ℕ} [ThePrime ℓ]
     exact hρ₀.isTraceNondeg x (Submodule.span_mono h_range hx) fun g ↦ by rw [R_eq, h_zero]
   have R_conj (T : ℕ) (g : N T) : R g = Q T * ρ T g * (Q T)⁻¹ :=
     h_conj T g (σ g) (σ_mem g) (mul_σ_mem g)
-  refine ⟨R, R_cont, R_nondeg, .id, fun η hη V hV hV_ne ↦ ?_⟩
-  -- By Chebotarev `V` holds a Frobenius element at a place of prime norm, so `V` meets some
-  -- `N T`. The estimate for `ρ T` on an open part `O` of `V ∩ N T` passes to its conjugate `R`.
-  obtain ⟨y, -, hy, A, hA, s, s_mem_V, s_frob, -⟩ := chebotarev hV hV_ne Set.finite_empty
-  obtain ⟨T, s_mem_N⟩ : ∃ T : ℕ, s ∈ N T := h_frob y A s hy hA s_frob
-  obtain ⟨O, hO, O_open, O_nonempty, h_close⟩ :=
-    (hρ T).eventually_norm_coeff_le hη (V ∩ N T) (hV.inter (N_open T)) ⟨s, s_mem_V, s_mem_N⟩
-  refine ⟨O, hO.trans Set.inter_subset_left, O_open, O_nonempty, ?_⟩
-  filter_upwards [h_close] with v hv B g hv_prime hB g_frob hg
-  have g_mem : g ∈ N T := Set.mem_of_mem_inter_right (hO hg)
-  have h_charpoly : (R g).val.charpoly = (ρ T ⟨g, g_mem⟩).val.charpoly := by
-    rw [R_conj T ⟨g, g_mem⟩, Units.val_mul, Units.val_mul, Matrix.coe_units_inv,
-      Matrix.charpoly_units_conj]
-  rintro x (rfl : x = g) i
-  rw [h_charpoly]
-  exact hv B x hv_prime hB g_frob hg ⟨x, g_mem⟩ rfl i
+  exact ⟨R, attached_of_locally_conj N_open hρ R_cont R_nondeg Q R_conj h_frob⟩
+
+/-- Along a quadratic step `h_quad` for a modulus `N` divisible by `ℓ`, the split case applies at
+every place `u` of `stepField χ` lying above a place `x` dividing `N`. -/
+private lemma New.GaloisRep.IsQuadraticStep.sphericalCompat_above {ℓ : ℕ} [ThePrime ℓ]
+    [PadicIso ℓ] {E : Type} [Field E] [EmbeddedNumberField E] [CMType E]
+    [HasPrimitiveRoot5040 E] {a N : ℕ} {χ : QZChar Gal(Ω/E)} {D : ℕ}
+    [HasQuadSubfield D (stepField χ)] (h_quad : IsQuadraticStep E N χ D) (ha : Odd a)
+    (hℓN : ℓ ∣ N) {x : FinPlace E} (hx : ↑N ∈ x.asIdeal) {u : FinPlace (stepField χ)}
+    (h_below : u.below E = x) :
+    SphericalCompat (ℓ := ℓ) (stepField χ) (Fin a) a u := by
+  refine sphericalCompat_of_split ha fun v hv ↦ h_quad.isSplitPrimeToDisc_below v ?_
+  obtain hℓ | rfl := hv
+  · exact mem_of_dvd _ hℓN.natCast hℓ
+  · rw [← h_below] at hx
+    simpa using hx
+
+/-- For a nonzero modulus `N` divisible by `ℓ` and lying in `w.asIdeal`, an odd-rank eigenform `f`
+lifts along a quadratic step `χ` for `N` to an attached representation `ρ` on `stepKer χ` that is
+trivial on inertia at every place `x ∣ N` prime to `ℓ` where `f` is spherical, and whose base change
+transfers compatibility at `w` to every representation attached to `P`. -/
+private lemma New.GaloisRep.exists_quadraticStep_rep {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+    {E : Type} [Field E] [EmbeddedNumberField E] [CMType E] [HasPrimitiveRoot5040 E]
+    {a N : ℕ} (ha : Odd a) (hN : N ≠ 0) (hℓN : ℓ ∣ N) {w : FinPlace E} (hwN : ↑N ∈ w.asIdeal)
+    {P : FinPlace E → Polynomial ℂ} {κ : Weight E} {f : Gf E (Fin a) → WeylIndex (Fin a) κ.1 → ℂ}
+    (hf : f ∈ (stdSpace E (Fin a)).forms κ) (he : IsEigenform f P) :
+    ∃ (χ : QZChar Gal(Ω/E)) (D : ℕ) (_ : HasQuadSubfield D (stepField χ))
+      (h_quad : IsQuadraticStep E N χ D) (ρ : stepKer χ →* GL (Fin a) (PadicAlgCl ℓ)),
+      Attached P ρ (stepKer χ).subtype ∧
+      (∀ {x : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A x) (hx : ↑N ∈ x.asIdeal),
+        ↑ℓ ∉ x.asIdeal →
+        f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x →
+        ∀ s (hs : s ∈ inertiaGroup Gal(Ω/E) A),
+          ρ ⟨s, h_quad.inertiaGroup_le_ker_inf hA hx hs⟩ = 1) ∧
+      (∀ R' : GalRep ℓ E (Fin a), Attached P R' →
+        f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) w →
+        ∀ A : ClosurePlace, IsPlaceOver A w → IsCompatibleAt f a w R' A) := by
+  -- Step `stepField χ ⊇ ℚ(√-D)` is given by `exists_isQuadraticStep`; `F` is a weak base change of
+  -- `f` over it, with polynomials `P'`.
+  obtain ⟨χ, D, h_sub, h_quad⟩ := exists_isQuadraticStep E N hN
+  obtain ⟨F, P', hF, h_bc⟩ := exists_weak_baseChange h_quad.isStep hf he.1
+  -- The split case at a place above `w` gives `r` attached to `P'`.
+  obtain ⟨u_w, -, h_below_w⟩ := w.isPlaceOver_placeOver.exists_above (L := stepField χ)
+  obtain ⟨r, hr⟩ : ∃ r : GalRep ℓ (stepField χ) (Fin a), Attached P' r :=
+    (h_quad.sphericalCompat_above ha hℓN hwN h_below_w).exists_attached F.prop hF
+  -- The spherical clause for `r` above a place `x ∣ N` where `f` is spherical.
+  have h_sph {x : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A x) (hx : ↑N ∈ x.asIdeal)
+      {u : FinPlace (stepField χ)} (hu : IsPlaceOver A u) (h_below : u.below E = x)
+      (hfx : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x) :
+      IsCompatibleAt F.val a u r A := by
+    -- The step is unramified at `x`, so `F` is spherical above `x`.
+    have h_unram : IsStepUnramifiedAt (stepField χ) (ideleChar χ) x :=
+      isStepUnramifiedAt_of_decompGroup_le h_quad.isStep hA
+        (h_quad.decompGroup_le_ker_symmetrise hA hx)
+        ((h_quad.inertiaGroup_le_ker_inf hA hx).trans inf_le_right)
+    exact (h_quad.sphericalCompat_above ha hℓN hx h_below).isCompatibleAt F.prop hF hr
+      ((h_bc.2 x nofun _ h_below).1 h_unram hfx) hu
+  -- The representation `ρ` is the restriction of `r` to `stepKer χ`, attached to `P`.
+  refine ⟨χ, D, h_sub, h_quad, r.comp (stepKerInclusion χ),
+    h_bc.attached_comp_stepKerInclusion hr hF he, ?_, ?_⟩
+  · intro x A hA hx hℓ hfx s hs
+    obtain ⟨u, hu, h_below⟩ := hA.exists_above (L := stepField χ)
+    exact (h_sph hA hx hu h_below hfx).isGoodAt.1 (hA.valuation_natCast_eq_one_iff.2 hℓ) _ hs
+  · -- The clause at `w` descends from the step, where the decomposition group fixes the field.
+    intro R' hR' f_sph_w A hA
+    obtain ⟨u, hu, h_below⟩ := hA.exists_above (L := stepField χ)
+    exact h_bc.isCompatibleAt_of_attached hr hF he hR' (by simp [Set.conjClosure]) hA
+      (h_quad.inertiaGroup_le_ker_inf hA hwN)
+      (h_quad.decompGroup_le_ker_inf_of_isSplit hA hwN)
+      h_below (h_sph hA hwN hu h_below f_sph_w)
 
 open scoped Pointwise in
 /-- Let `a` be odd, `E` a CM field containing a primitive 5040th root of unity, and `w` any finite
@@ -479,70 +562,27 @@ lemma New.GaloisRep.sphericalCompat_of_odd {ℓ : ℕ} [ThePrime ℓ] [PadicIso 
   have n_mem_w (T : ℕ) : ↑(n T) ∈ w.asIdeal := n_mem T w (by omega)
   have not_mem_S (x : FinPlace E) (hx : ↑(n 0) ∉ x.asIdeal) : x ∉ S :=
     fun hxS ↦ hx (n_mem 0 x (le_add_left (S.le_sup hxS)))
-  -- Step `T` is the field `stepField (χ T) ⊇ ℚ(√-D T)`, given by `exists_isQuadraticStep`.
-  choose χ D D_subfield h_quad using fun T ↦ exists_isQuadraticStep E (n T) NeZero.out
-  -- `F T` is an eigenform over step `T`, with polynomials `P' T`: a weak base change of `f`.
-  have exists_form (T : ℕ) : ∃ (F : (stdSpace (stepField (χ T)) (Fin a)).forms κ.baseChange)
-      (P' : FinPlace (stepField (χ T)) → Polynomial ℂ),
-      IsEigenform F.val P' ∧ IsWeakBaseChange (ideleChar (χ T)) ∅ f F.val :=
-    exists_weak_baseChange (h_quad T).isStep hf he.1
-  choose F P' hF h_bc using exists_form
-  -- For `A` over the place `x` of `E`, `u T hA` is a place of step `T` between them.
-  have exists_place (T : ℕ) {x : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A x) :
-      ∃ u : FinPlace (stepField (χ T)), IsPlaceOver A u ∧ u.below E = x := hA.exists_above
-  choose u hu h_below using exists_place
-  -- The split case applies to step `T` at every place dividing `n T`, as `ℓ ∣ n T`.
-  have h_split_case (T : ℕ) {x : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A x)
-      (hx : ↑(n T) ∈ x.asIdeal) :
-      SphericalCompat (ℓ := ℓ) (stepField (χ T)) (Fin a) a (u T hA) := by
-    refine sphericalCompat_of_split ha fun v hv ↦ (h_quad T).isSplitPrimeToDisc_below v ?_
-    obtain hℓ | rfl := hv
-    · exact mem_of_dvd _ (by simp [n]) hℓ
-    · rw [← h_below T hA] at hx
-      simpa using hx
-  -- The theorem for step `T` at a place above `w` gives `r T` attached to `P' T`.
-  have exists_rep (T : ℕ) : ∃ r : GalRep ℓ (stepField (χ T)) (Fin a), Attached (P' T) r :=
-    (h_split_case T w.isPlaceOver_placeOver (n_mem_w T)).exists_attached (F T).prop (hF T)
-  choose r hr using exists_rep
-  -- The spherical clause for `r T` above a place `x ∣ n T` where `f` is spherical.
-  have h_sph (T : ℕ) {x : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A x)
-      (hx : ↑(n T) ∈ x.asIdeal)
-      (hfx : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x) :
-      IsCompatibleAt (F T).val a (u T hA) (r T) A := by
-    -- Step `T` is unramified at `x`, so `F T` is spherical above `x`.
-    have h_unram : IsStepUnramifiedAt (stepField (χ T)) (ideleChar (χ T)) x :=
-      isStepUnramifiedAt_of_decompGroup_le (h_quad T).isStep hA
-        ((h_quad T).decompGroup_le_ker_symmetrise hA hx)
-        (((h_quad T).inertiaGroup_le_ker_inf hA hx).trans inf_le_right)
-    exact (h_split_case T hA hx).isCompatibleAt (F T).prop (hF T) (hr T)
-      (((h_bc T).2 x nofun _ (h_below T hA)).1 h_unram hfx) (hu T hA)
-  -- The representation `ρ T` above: the restriction of `r T` to `stepKer (χ T)`, attached to `P`.
-  have hρ (T : ℕ) : Attached P ((r T).comp (stepKerInclusion (χ T))) (stepKer (χ T)).subtype :=
-    (h_bc T).attached_comp_stepKerInclusion (hr T) (hF T) he
+  choose χ D D_subfield h_quad ρ hρ h_inertia h_compat using fun T ↦
+    exists_quadraticStep_rep ha (NeZero.out : n T ≠ 0) (dvd_mul_right ℓ _) (n_mem_w T) hf he
   obtain ⟨m, h_gen₀⟩ := (h_quad 0).exists_mul_mem_of_inertiaAbove_subset
-  refine ⟨?_, fun R' hR' f_sph_w A hA ↦ ?_⟩
-  · -- Glue the `ρ (T + m)` to `ρ 0`.
-    refine exists_attached_of_open_subgroups (hρ 0) (fun T ↦ isOpen_stepKer (χ (T + m)))
-      (fun T ↦ hρ (T + m)) h_gen₀ ?_ fun y A s hy hA h_frob ↦ ⟨y.q, ?_⟩
-    · -- A place `x ∤ n 0` of norm at most `m` and its conjugate are off `S`, `x` is prime to `ℓ`
-      -- and divides `n (T + m)`, so `r (T + m)` is trivial on inertia at `x`.
-      rintro s ⟨x, ⟨hx, hxm⟩, A, hA, hs⟩ c T
-      have hA' : IsPlaceOver (c • A) x := hA.smul c
-      have hs' := hs.conj c
-      have hfx : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x :=
-        levelSpace_le_sphericalAt (not_mem_S x hx)
-          (not_mem_S (star x) fun h ↦ hx (by rwa [mem_star_place, star_natCast] at h)) hf_level
-      have hℓ : ↑ℓ ∉ x.asIdeal := fun hℓ ↦ hx (mem_of_dvd _ (dvd_mul_right ℓ _).natCast hℓ)
-      have hx_dvd : ↑(n (T + m)) ∈ x.asIdeal := n_mem (T + m) x (by omega)
-      exact ⟨(h_quad (T + m)).inertiaGroup_le_ker_inf hA' hx_dvd hs',
-        (h_sph (T + m) hA' hx_dvd hfx).isGoodAt.1 (hA'.valuation_natCast_eq_one_iff.2 hℓ) _ hs'⟩
-    · -- A place `y` of prime norm is split and divides `n (y.q + m)`.
-      exact (h_quad (y.q + m)).decompGroup_le_ker_inf_of_isSplit hA
-        (n_mem (y.q + m) y (by omega)) (isSplit_of_q_prime hy) h_frob.1
-  -- The clause at `w` descends from step `0`, where the decomposition group fixes the field.
-  exact (h_bc 0).isCompatibleAt_of_attached (hr 0) (hF 0) he hR' (by simp [Set.conjClosure]) hA
-    ((h_quad 0).inertiaGroup_le_ker_inf hA (n_mem_w 0))
-    ((h_quad 0).decompGroup_le_ker_inf_of_isSplit hA (n_mem_w 0))
-    (h_below 0 hA) (h_sph 0 hA (n_mem_w 0) f_sph_w)
+  refine ⟨?_, h_compat 0⟩
+  -- Glue the `ρ (T + m)` to `ρ 0`.
+  refine exists_attached_of_open_subgroups (hρ 0) (fun T ↦ isOpen_stepKer (χ (T + m)))
+    (fun T ↦ hρ (T + m)) h_gen₀ ?_ fun y A s hy hA h_frob ↦ ⟨y.q, ?_⟩
+  · -- A place `x ∤ n 0` of norm at most `m` and its conjugate are off `S`, `x` is prime to `ℓ`
+    -- and divides `n (T + m)`, so `ρ (T + m)` is trivial on inertia at `x`.
+    rintro s ⟨x, ⟨hx, hxm⟩, A, hA, hs⟩ c T
+    have hA' : IsPlaceOver (c • A) x := hA.smul c
+    have hs' := hs.conj c
+    have hfx : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x :=
+      levelSpace_le_sphericalAt (not_mem_S x hx)
+        (not_mem_S (star x) fun h ↦ hx (by rwa [mem_star_place, star_natCast] at h)) hf_level
+    have hℓ : ↑ℓ ∉ x.asIdeal := fun hℓ ↦ hx (mem_of_dvd _ (dvd_mul_right ℓ _).natCast hℓ)
+    have hx_dvd : ↑(n (T + m)) ∈ x.asIdeal := n_mem (T + m) x (by omega)
+    exact ⟨(h_quad (T + m)).inertiaGroup_le_ker_inf hA' hx_dvd hs',
+      h_inertia (T + m) hA' hx_dvd hℓ hfx _ hs'⟩
+  · -- A place `y` of prime norm is split and divides `n (y.q + m)`.
+    exact (h_quad (y.q + m)).decompGroup_le_ker_inf_of_isSplit hA
+      (n_mem (y.q + m) y (by omega)) (isSplit_of_q_prime hy) h_frob.1
 
 end QuadraticDescent

@@ -10,6 +10,7 @@ import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+public import Mathlib.Topology.TietzeExtension
 public import Lib.Adelic.QuotientMeasure.UnfoldingInStages
 public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
 public import Lib.Weil.DualPair.ThetaIntegrals
@@ -108,8 +109,8 @@ lemma DescentsVanish.comp_mul_right {V : Space E m t} {S : Set (FinPlace E)} {Y 
     simpa using ((pairThetaKer W V a 1).swap.lift_omega_left hY h₀⁻¹ (φ := f)).symm
   -- The datum `ω(1, h₀⁻¹) f` is again vacuum above `S`, as `h₀` is integral there.
   rw [h_move]
-  exact h_vanish _ (projOn_pairWeil hf (1, h₀⁻¹) fun w hw ↦
-    G.onHom_atPlace_mem (by simp) (by simpa using inv_mem (hh₀ w hw)))
+  exact h_vanish _ (projOn_pairWeil hf (1, h₀⁻¹)
+    (G.onHom_mem_localLevel (one_mem _) (inv_mem hh₀)))
 
 /-- To show that all descents of `Y` by data that are vacua off a set `Σ` of places vanish, it is
 enough to test special data. Here `V` is definite, `A` is a set of finite places disjoint from its
@@ -137,7 +138,12 @@ lemma DescentsVanish.of_schrodingerOp {V : Space E m 1} {A : Set (FinPlace E)}
   rw [hL, Pi.zero_apply]
   refine map_eq_zero_of_map_integrated_eq_zero (W.hom V) hf fun P x hx ↦ ?_
   -- `ρ(x) vacElem` is a multiple of the image of `vacElem` under an operator `schrodingerOp A Ψ`.
-  have hx_idem : idem A.conjClosure • x = x := by aesop (add simp idem_apply)
+  have hx_idem : idem A.conjClosure • x = x := by
+    ext i w
+    by_cases hw : w ∈ A.conjClosure
+    · simp [hw]
+    · have h_zero : x i w = 0 := hx i w (Or.inl hw)
+      simp [hw, h_zero]
   have h_multiple : (W.hom V).finHeisenbergOp x (vacElem (W.hom V)) = stdLattice.semichar x •
       schrodingerOp (W.hom V) A (schrodingerAct A x (boxIndicator (m × n) A))
         (vacElem (W.hom V)) := by
@@ -370,12 +376,15 @@ namespace New.SiegelWeil
 open Matrix MeasureTheory Measure WeilData Space Gf Exchange G Splitting Subgroup
   ContinuousMap AddChar
 
-/-- A continuous function `f` on a compact space that depends only on the image under a continuous
-map `p` to a normal Hausdorff space is a continuous function of `p`. -/
-lemma exists_continuousMap_comp_eq {K X : Type*} [TopologicalSpace K] [CompactSpace K]
-    [TopologicalSpace X] [T4Space X] (p : C(K, X)) (f : C(K, ℂ))
+universe uX uY
+
+/-- A continuous map from a compact space into a Tietze extension space descends through a
+continuous map `p` to a normal Hausdorff space if it is constant on the fibres of `p`. -/
+lemma exists_continuousMap_comp_eq {K : Type*} {X : Type uX} {Y : Type uY}
+    [TopologicalSpace K] [CompactSpace K] [TopologicalSpace X] [T4Space X]
+    [TopologicalSpace Y] [TietzeExtension.{uX, uY} Y] (p : C(K, X)) (f : C(K, Y))
     (h_fibre : ∀ a b : K, p a = p b → f a = f b) :
-    ∃ χ : C(X, ℂ), ∀ a : K, χ (p a) = f a := by
+    ∃ χ : C(X, Y), ∀ a : K, χ (p a) = f a := by
   -- `f` descends to the compact image of `p`, and Tietze's theorem extends it to `X`.
   let q : C(K, Set.range p) := ⟨Set.rangeFactorization p, p.continuous.subtype_mk _⟩
   have hq : Topology.IsQuotientMap q :=

@@ -149,6 +149,13 @@ section Edges
 variable {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W] [IsLocalRing W] [CommRing O]
   (T : FrobeniusCycle N W O)
 
+/-- A coefficient vector `v` lies in `T.translatesIn n τ I B` if and only if its translates by the
+Levi subgroup of the labelling `τ` have their coefficients at the exponents in `B` in `I`. -/
+lemma mem_translatesIn_iff {τ : Fin k → ℕ} {I : Ideal O} {B : Set (Exponents N k n)}
+    {v : Exponents N k n → O} :
+    v ∈ T.translatesIn n τ I B ↔ ∀ g ∈ levi W τ, ∀ β ∈ B, (T.letterRep n g *ᵥ v) β ∈ I :=
+  Iff.rfl
+
 /-- Let `v` be a coefficient vector whose translates `T.letterRep n g *ᵥ v`, for `g` in the Levi
 subgroup of the labelling `τ`, have their coefficients at the exponents in `B` in the maximal ideal
 of `O`. Then the translates of the reduction of `v`, for the Frobenius cycle pushed to the residue
@@ -157,6 +164,7 @@ lemma residue_mem_translatesIn [IsLocalRing O] {τ : Fin k → ℕ} {B : Set (Ex
     {v : Exponents N k n → O} (hv : v ∈ T.translatesIn n τ (maximalIdeal O) B) :
     (fun β : Exponents N k n ↦ residue O (v β)) ∈
       (T.map (residue O)).translatesIn n τ (⊥ : Ideal (ResidueField O)) B := by
+  rw [mem_translatesIn_iff] at hv ⊢
   intro g hg β hβ
   have h_residue : ((T.map (residue O)).letterRep n g *ᵥ fun α ↦ residue O (v α)) β =
       residue O ((T.letterRep n g *ᵥ v) β) := by simp [letterRep_map, mulVec, dotProduct]
@@ -186,6 +194,26 @@ lemma depthScaling_eq_kroneckerPi (r : ℕ) :
       symPowMatrix n (diagonal fun b : Fin k ↦ T.sqrtPrime ^ T.deepIndicator r (b, s)) :=
   T.diagonal_pow_depth T.sqrtPrime
 
+/-- Let `u` lie in the parahoric subgroup for the blocks of sizes `r` and `k - r`. In each letter
+`s`, the entry `(i, j)` of the letter matrix of `u` times `w ^ e_i` is divisible by `w ^ e_j`, where
+`e_b = T.deepIndicator r (b, s)` is `1` at the deep variables and `0` at the others: the entries in
+a shallow row and a deep column are divisible by `p = w ^ 2`. -/
+private lemma sqrtPrime_pow_dvd_mul_letterMatrix {r : ℕ} {u : GL (Fin k) W}
+    (hu : u ∈ parahoric W (twoBlock k r)) (s : ZMod N) (i j : Fin k) :
+    T.sqrtPrime ^ T.deepIndicator r (j, s) ∣
+      T.sqrtPrime ^ T.deepIndicator r (i, s) * T.letterMatrix s u i j := by
+  obtain hij | hij := le_or_gt (T.deepIndicator r (j, s)) (T.deepIndicator r (i, s))
+  · exact (pow_dvd_pow T.sqrtPrime hij).mul_right _
+  · -- The deep block is the second one for `s` even and the first one for `s` odd.
+    have h_even (hs : T.isEven s = true) : twoBlock k r i < twoBlock k r j := by
+      grind [deepIndicator, twoBlock]
+    have h_odd (hs : T.isEven s = false) : twoBlock k r j < twoBlock k r i := by
+      grind [deepIndicator, twoBlock]
+    have hp : T.sqrtPrime ^ 2 ∣ T.letterMatrix s u i j := by
+      rw [T.sqrtPrime_sq]
+      exact T.p_dvd_letterMatrix_of_mem_parahoric s hu i j h_even h_odd
+    exact ((pow_dvd_pow T.sqrtPrime (by grind [deepIndicator])).trans hp).mul_left _
+
 /-- The stabilizer of the edge preserves its halfway lattice, spanned by the monomials
 `w ^ (-depth β) z ^ β`. The diagonal matrix `Δ = T.depthScaling k n r` has entries `w ^ depth β`. If
 `u` lies in the parahoric subgroup for the blocks of sizes `r` and `k - r`, which stabilizes the
@@ -196,18 +224,8 @@ lemma exists_depthScaling_mul_letterRep_eq {r : ℕ} {u : GL (Fin k) W}
       T.depthScaling k n r * T.letterRep n u = A * T.depthScaling k n r := by
   -- The entries in a shallow row and a deep column are divisible by `p = w ^ 2`.
   have h_dvd (s : ZMod N) (i j : Fin k) : T.sqrtPrime ^ T.deepIndicator r (j, s) ∣
-      T.sqrtPrime ^ T.deepIndicator r (i, s) * T.letterMatrix s u i j := by
-    obtain hij | hij := le_or_gt (T.deepIndicator r (j, s)) (T.deepIndicator r (i, s))
-    · exact (pow_dvd_pow T.sqrtPrime hij).mul_right _
-    · -- The deep block is the second one for `s` even and the first one for `s` odd.
-      have h_even (hs : T.isEven s = true) : twoBlock k r i < twoBlock k r j := by
-        grind [deepIndicator, twoBlock]
-      have h_odd (hs : T.isEven s = false) : twoBlock k r j < twoBlock k r i := by
-        grind [deepIndicator, twoBlock]
-      have hp : T.sqrtPrime ^ 2 ∣ T.letterMatrix s u i j := by
-        rw [T.sqrtPrime_sq]
-        exact T.p_dvd_letterMatrix_of_mem_parahoric s hu i j h_even h_odd
-      exact ((pow_dvd_pow T.sqrtPrime (by grind [deepIndicator])).trans hp).mul_left _
+      T.sqrtPrime ^ T.deepIndicator r (i, s) * T.letterMatrix s u i j :=
+    T.sqrtPrime_pow_dvd_mul_letterMatrix hu s i j
   -- The quotients form the integral matrix `A s` of the letter `s`.
   choose A hA using fun s i j ↦ exists_eq_mul_left_of_dvd (h_dvd s i j)
   have h_letter (s : ZMod N) :
@@ -236,18 +254,13 @@ exponent `β` is `w ^ depth β`, where `depth β` is the degree in the variables
 even letters and `b < r` in odd letters. -/
 lemma commute_depthScaling_letterRep {r : ℕ} {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r)) :
     Commute (T.depthScaling k n r) (T.letterRep n g) := by
-  have h_letter (s : ZMod N) :
-      (diagonal fun b : Fin k ↦ T.sqrtPrime ^ T.deepIndicator r (b, s)) * T.letterMatrix s g =
-        T.letterMatrix s g * diagonal fun b : Fin k ↦ T.sqrtPrime ^ T.deepIndicator r (b, s) := by
-    ext i j
-    rw [diagonal_mul, mul_diagonal, mul_comm]
-    by_cases hij : twoBlock k r i = twoBlock k r j
-    · have h_depth : T.deepIndicator r (i, s) = T.deepIndicator r (j, s) := by
-        grind [deepIndicator, twoBlock]
-      rw [h_depth]
-    · simp [T.letterMatrix_eq_zero_of_mem_levi hg s hij]
   simp only [commute_iff_eq, depthScaling_eq_kroneckerPi, letterRep_apply, ← kroneckerPi_mul,
-    ← map_mul, h_letter]
+    ← map_mul]
+  refine congrArg kroneckerPi <| funext fun s ↦ congrArg (symPowMatrix n) <| Matrix.ext fun i j ↦ ?_
+  rw [diagonal_mul, mul_diagonal, mul_comm]
+  by_cases hij : twoBlock k r i = twoBlock k r j
+  · grind [deepIndicator, twoBlock]
+  · simp [T.letterMatrix_eq_zero_of_mem_levi hg s hij]
 
 /-- The forms that lie in the halfway lattices of all edges from the origin, in the normalized
 coefficients `v` of one edge. The form is `w ^ (-m) h` for an integral form `h`; every edge from
@@ -413,7 +426,7 @@ lemma dvd_depthScaling_mulVec_of_dvd_edgeRestriction {r : ℕ} {src : E → X} {
   -- Write `γ = u * g e` with `u` parahoric and `src e = y`.
   obtain ⟨e, rfl, he⟩ : ∃ e : E, src e = y ∧ g e * γ⁻¹ ∈ parahoric W (twoBlock k r) := by
     simpa [QuotientGroup.eq] using h_surj (y, ↑γ⁻¹)
-  have hu : γ * (g e)⁻¹ ∈ parahoric W (twoBlock k r) := by simpa using inv_mem he
+  have hu : γ * (g e)⁻¹ ∈ parahoric W (twoBlock k r) := inv_mem he
   obtain ⟨A, hA : T.depthScaling k n r * T.letterRep n (γ * (g e)⁻¹) = A * T.depthScaling k n r⟩ :=
     T.exists_depthScaling_mul_letterRep_eq hu
   have h_translate : T.depthScaling k n r * T.letterRep n γ =
@@ -623,18 +636,25 @@ lemma pow_dvd_letterRep_mulVec_of_mem_allEdgesForms (ha : a < r) {v : Exponents 
   rw [← mul_dvd_mul_iff_left (pow_ne_zero m T.sqrtPrime_ne_zero), ← pow_add, h_translate]
   exact T.pow_add_dvd_of_le_defect i ha h_normalized hβ
 
+/-- Above any cutoff at least `defectThreshold k c`, every Levi translate of an all-edges
+form has coefficients divisible by `T.sqrtPrime ^ c`. -/
+private lemma allEdgesForms_le_defectConditions_of_threshold_le (ha : a < r) (c : ℕ)
+    {d : ℝ} (hd : (defectThreshold k c : ℝ) ≤ d) :
+    T.allEdgesForms k n r ≤ T.defectConditions n a r (span {T.sqrtPrime ^ c}) d := by
+  rintro v hv g hg β ⟨i, hi⟩
+  have hc : (3 * c : ℝ) ≤ defectThreshold k c := mod_cast three_mul_le_defectThreshold a.pos c
+  exact mem_span_singleton.2
+    (T.pow_dvd_letterRep_mulVec_of_mem_allEdgesForms ha hv hg (hc.trans (hd.trans hi.le)))
+
 /-- Let `O` be a domain of characteristic zero. The forms in the halfway lattices of all edges
 (`allEdgesForms`) satisfy the conditions on an edge (`defectConditions`): their block diagonal
 translates have, modulo `sqrtPrime ^ c`, no term of defect above `3 c*` along the root `(a, r)`,
 where `c* = 3 k c` is `defectThreshold k c` and `a < r` are indices, one in each block. -/
 lemma allEdgesForms_le_defectConditions (ha : a < r) (c : ℕ) :
     T.allEdgesForms k n r ≤ T.defectConditions n a r (span {T.sqrtPrime ^ c})
-      (3 * defectThreshold k c) := by
-  rintro v hv g hg β ⟨i, h_defect :
-    (3 * defectThreshold k c : ℝ) < (exponentOf β).weight (T.defectWeight i a r)⟩
-  have h_le : (3 * c : ℝ) ≤ defectThreshold k c := mod_cast three_mul_le_defectThreshold a.pos c
-  exact mem_span_singleton.2
-    (T.pow_dvd_letterRep_mulVec_of_mem_allEdgesForms ha hv hg (j := c) (by linarith))
+      (3 * defectThreshold k c) :=
+  T.allEdgesForms_le_defectConditions_of_threshold_le ha c
+    (le_mul_of_one_le_left (by positivity) (by norm_num))
 
 /-- Let `O` be a domain of characteristic zero, `w = T.sqrtPrime` (so `w ^ 2 = p`) and
 `ρ = T.letterRep n`. Let `(b, b')` be an edge pairing: `ρ(g)` and `ρ(gᵀ)` are adjoint for
@@ -659,9 +679,10 @@ lemma IsEdgePairing.pow_dvd_pairing_letterRep {b b' : Exponents N k n → O}
       (T.letterRep n (transposeGL g) *ᵥ v) β * b β := by
     rw [hb.dotProduct_letterRep_mulVec]
     simp [dotProduct, Pi.single_apply]
-  have h_le : (3 * c : ℝ) ≤ defectThreshold k c := mod_cast three_mul_le_defectThreshold a.pos c
+  have h_coeff := T.allEdgesForms_le_defectConditions_of_threshold_le ha c le_rfl hv
+    (transposeGL g) hg' β ⟨i, hβ⟩
   rw [h_pairing]
-  exact (T.pow_dvd_letterRep_mulVec_of_mem_allEdgesForms ha hv hg' (h_le.trans hβ.le)).mul_right _
+  exact (mem_span_singleton.1 h_coeff).mul_right _
 
 end FrobeniusCycle
 

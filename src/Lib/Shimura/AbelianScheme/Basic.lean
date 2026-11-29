@@ -6,6 +6,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Tactic.Linter.Style
+import TauCeti.AlgebraicGeometry.IdealSheaf.Section
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 public import Lib.General.Geometry.LineBundles
 
 /-!
@@ -187,13 +189,6 @@ instance [IsProper X.hom] [IsSeparated Y.hom] : IsProper f.1 := by
   have h_comp : IsProper (f.left ≫ Y.hom) := by rw [f.w]; infer_instance
   exact IsProper.of_comp f.left Y.hom
 
-/-- Smoothness of relative dimension `d` is stable under base change: if `f : X ⟶ S` is smooth of
-relative dimension `d`, so is the projection `X ×_S Y ⟶ Y` for any `g : Y ⟶ S`. -/
-instance {X Y S : Scheme} {d : ℕ} (f : X ⟶ S) (g : Y ⟶ S) [SmoothOfRelativeDimension d f] :
-    SmoothOfRelativeDimension d (Limits.pullback.snd f g) :=
-  (smoothOfRelativeDimension_isStableUnderBaseChange d).of_isPullback (.of_hasPullback f g)
-    inferInstance
-
 /-- The spectrum of an R-algebra B, as a scheme over Spec R. -/
 abbrev specOver (R B : Type) [CommRing.{0} R] [CommRing B] [Algebra R B] :
     Over (Spec (CommRingCat.of R)) :=
@@ -205,15 +200,20 @@ abbrev specOver (R B : Type) [CommRing.{0} R] [CommRing B] [Algebra R B] :
 @[simp]
 abbrev translation : A ⟶ A := 𝟙 A + toUnit A ≫ z
 
+/-- Translating a point adds the pullback of the translating section. -/
+lemma comp_translation (u : T ⟶ A) : u ≫ translation z = u + toUnit T ≫ z := by
+  rw [translation, comp_add, Category.comp_id, ← Category.assoc, comp_toUnit]
+
+/-- Successive translations add their translating sections. -/
+lemma translation_add (w : 𝟙_ (Over S) ⟶ A) :
+    translation z ≫ translation w = translation (z + w) := by
+  rw [comp_translation, translation, translation, comp_add, _root_.add_assoc]
+
 /-- Translation by `z` is an isomorphism, with inverse the translation by `-z`. -/
 instance : IsIso (translation z) where
   out := ⟨translation (-z),
-    by rw [translation, translation, comp_add, Category.comp_id, ← Category.assoc,
-        toUnit_unique ((𝟙 A + toUnit A ≫ z) ≫ toUnit A) (toUnit A), comp_neg, _root_.add_assoc,
-        add_neg_cancel, _root_.add_zero],
-    by rw [translation, translation, comp_add, Category.comp_id, ← Category.assoc,
-        toUnit_unique ((𝟙 A + toUnit A ≫ (-z)) ≫ toUnit A) (toUnit A), comp_neg, _root_.add_assoc,
-        neg_add_cancel, _root_.add_zero]⟩
+    by rw [translation_add, add_neg_cancel, translation, comp_zero, _root_.add_zero],
+    by rw [translation_add, neg_add_cancel, translation, comp_zero, _root_.add_zero]⟩
 
 namespace Pic
 
@@ -300,11 +300,10 @@ def pullSection : (𝟙_ (Over S) ⟶ A) →ₗ[O] 𝟙_ (Over S') ⟶ A' :=
 
 @[reassoc]
 lemma pullSection_comp (z : 𝟙_ (Over S) ⟶ A) : (h.pullSection z).left ≫ p.left = b ≫ z.left := by
-  have h_u : (toUnit ((Over.map b).obj (𝟙_ (Over S')))).left = b :=
-    ((toUnit ((Over.map b).obj (𝟙_ (Over S')))).w.symm.trans (Category.comp_id _)).symm
   refine (h.isPullback.lift_fst _ _ _).trans ?_
   dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-  rw [Over.comp_left, h_u]
+  rw [Over.comp_left, Over.toUnit_left, Over.map_obj_hom, Over.tensorUnit_hom]
+  exact congrArg (fun g : S' ⟶ S ↦ g ≫ z.left) (Category.id_comp b)
 
 /-- For a base change p : A' → A, a line bundle N on A and a T-point x of A', the pull-back of
 the class of p*N along x equals the pull-back of the class of N along the point p∘x of A. -/
@@ -401,25 +400,6 @@ namespace New.Variety
 
 variable {R : Type} [CommRing R] {A B : Over (Spec ⟨R⟩)} [AddObj B] {f : A ⟶ B}
 
-omit [AddObj B] in
-/-- If `A` is locally of finite presentation over `Spec R` and `B` is locally of finite type over
-`Spec R`, then every morphism `f : A ⟶ B` over `Spec R` is locally of finite presentation. -/
-@[stacks 02FV "first assertion, over an affine base"]
-lemma locallyOfFinitePresentation_left [hB : LocallyOfFiniteType B.hom]
-    [h : LocallyOfFinitePresentation A.hom] :
-    LocallyOfFinitePresentation f.left := by
-  -- On affine opens `V ≤ f ⁻¹ U`: `Γ(V)` is finitely presented and `Γ(U)` of finite type over `R`,
-  -- so `Γ(V)` is finitely presented over `Γ(U)`.
-  rw [← f.w] at h
-  refine ⟨fun {U} hU {V} hV hVU ↦ ?_⟩
-  have hV_pres : ((f.left ≫ B.hom).appLE ⊤ V le_top).hom.FinitePresentation :=
-    LocallyOfFinitePresentation.finitePresentation_appLE (f.left ≫ B.hom) (isAffineOpen_top _) hV
-      le_top
-  have hU_type : (B.hom.appLE ⊤ U le_top).hom.FiniteType :=
-    LocallyOfFiniteType.finiteType_appLE B.hom (isAffineOpen_top _) hU le_top
-  rw [← f.left.appLE_comp_appLE B.hom ⊤ U V le_top hVU] at hV_pres
-  exact hV_pres.of_comp_finiteType _ hU_type
-
 /-- The pull-back of an affine morphism `f` along a point `Spec C ⟶ Y` is `Spec` of a ring map
 `C ⟶ P`. -/
 lemma exists_isPullback_SpecMap {X Y : Scheme} (f : X ⟶ Y) [IsAffineHom.{0} f] {C : CommRingCat}
@@ -439,17 +419,15 @@ open MonoidalCategory in
 through the zero section `ζ[B]` of `B`. -/
 lemma eq_zero_iff_factors_zero_section :
     f = 0 ↔ ∃ l : A.left ⟶ (𝟙_ (Over (Spec (CommRingCat.of R)))).left, l ≫ ζ[B].left = f.left := by
-  have h_u : (CartesianMonoidalCategory.toUnit A).left = A.hom :=
-    (Category.comp_id _).symm.trans (CartesianMonoidalCategory.toUnit A).w
   constructor
   · -- `0 : A ⟶ B` is the structure morphism of `A` followed by the zero section
     intro hf
     refine ⟨A.hom, ?_⟩
-    rw [hf, Hom.zero_def, Over.comp_left, h_u]
+    rw [hf, Hom.zero_def, Over.comp_left, Over.toUnit_left]
   · -- `l` is the structure morphism of `A`, since `ζ[B]` is a section of `B`
     rintro ⟨l, hl⟩
     apply OverMorphism.ext
-    rw [Hom.zero_def, Over.comp_left, h_u, ← hl]
+    rw [Hom.zero_def, Over.comp_left, Over.toUnit_left, ← hl]
     have hl_eq : l = A.hom := by
       rw [← Category.comp_id l]
       change l ≫ (𝟙_ (Over (Spec (CommRingCat.of R)))).hom = A.hom
@@ -475,13 +453,8 @@ structure IsFiniteKernelRing (f : A ⟶ B) (S : CommAlgCat R) (ι : specOver R S
 variable [IsSeparated B.hom]
 
 /-- The zero section of a separated commutative group scheme is a closed immersion. -/
-instance : IsClosedImmersion ζ[B].left := by
-  -- The zero section is a section of the separated morphism `B.hom`.
-  have h_id : IsClosedImmersion (ζ[B].left ≫ B.hom) := by
-    rw [Over.w ζ[B]]
-    exact (inferInstance : IsClosedImmersion (𝟙 (Spec (CommRingCat.of R))))
-  -- `MorphismProperty.of_postcomp` takes the property `@IsClosedImmersion` as its first argument
-  exact of_postcomp @IsClosedImmersion ζ[B].left B.hom (inferInstance : IsSeparated B.hom) h_id
+instance : IsClosedImmersion ζ[B].left :=
+  ζ[B].left.isClosedImmersion_of_comp_eq_id (Over.w ζ[B])
 
 /-- Let `B` be a separated commutative group scheme over `R` and `f : A ⟶ B` a finite morphism over
 `R`. The fibre of `f` over the zero section is affine: it is `Spec S` for a finite `R`-algebra `S`,
@@ -506,11 +479,8 @@ lemma exists_finite_kernel_ring (hf : IsFinite f.left) :
   refine ⟨.of R P, ι, h_finite, h_flat, h_closed, h_zero, fun T y hy ↦ ?_⟩
   -- a point `y` killed by `f` and the structure morphism of `T` map to the pull-back square
   have hy_left : y.left ≫ f.left = T.hom ≫ ζ[B].left := by
-    have hyl : (y ≫ f).left = (0 : T ⟶ B).left := congrArg CommaMorphism.left hy
-    rw [Over.comp_left, Hom.zero_def, Over.comp_left] at hyl
-    have h_u : (CartesianMonoidalCategory.toUnit T).left = T.hom :=
-      (Category.comp_id _).symm.trans (CartesianMonoidalCategory.toUnit T).w
-    rwa [h_u] at hyl
+    simpa only [Over.comp_left, Hom.zero_def, Over.toUnit_left] using
+      congrArg CommaMorphism.left hy
   exact ⟨homMk (h_pb.lift y.left T.hom hy_left) (h_pb.lift_snd y.left T.hom hy_left),
     OverMorphism.ext (h_pb.lift_fst y.left T.hom hy_left)⟩
 
@@ -535,45 +505,28 @@ def New.HasConstFunctions {X S : Scheme} (s : X ⟶ S) : Prop :=
   ∀ (c : Γ(X, ⊤)) (B : CommRingCat) (x y : Spec B ⟶ X),
     x ≫ s = y ≫ s → ofSection c B x = ofSection c B y
 
-/-- Let A be an integral abelian scheme over a field k and X = A ×_k Spec C. A function regular on
-all of X takes equal values at any two ring-valued points with the same image in Spec C. -/
+/-- Let `A` be integral, universally closed and quasi-separated over a field `k`, with a
+`k`-rational point. After any base change, every global function takes equal values
+at ring-valued points lying over the same point of the base. -/
 lemma New.Variety.hasConstFunctions_of_isPullback {k : Type} [Field k]
-    {A : Over (Spec (CommRingCat.of k))}
-    [IsAbelianScheme A] [IsIntegral A.left] {X : Scheme} {C : CommRingCat} {p : X ⟶ A.left}
-    {s : X ⟶ Spec C} {q : Spec C ⟶ Spec (CommRingCat.of k)}
-    (h_pullback : IsPullback (P := X) (Y := Spec C) p s A.hom q) :
+    {A : Over (Spec (CommRingCat.of k))} [IsIntegral A.left]
+    [UniversallyClosed A.hom] [QuasiSeparated A.hom]
+    {point : Spec (CommRingCat.of k) ⟶ A.left} (h_point : point ≫ A.hom = 𝟙 _)
+    {X T : Scheme} {p : X ⟶ A.left} {s : X ⟶ T} {q : T ⟶ Spec (CommRingCat.of k)}
+    (h_pullback : IsPullback p s A.hom q) :
     HasConstFunctions s := by
-  -- Flat base change gives `Γ(X) = Γ(A) ⊗[k] C`, and `k → Γ(A)` is onto; so `C → Γ(X)` is an
-  -- epimorphism, and evaluation at a point of `X` is determined by its image in `Spec C`.
+  -- The pullback projection induces an isomorphism on global functions.
+  have : IsIso (Limits.pullback.fst q A.hom).appTop :=
+    TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_section A.hom h_point q ⊤
+  have : IsIso h_pullback.flip.isoPullback.hom.appTop := by
+    change IsIso (Scheme.Γ.mapIso h_pullback.flip.isoPullback.op).hom
+    infer_instance
+  have : IsIso s.appTop := by
+    rw [← h_pullback.flip.isoPullback_hom_fst, comp_appTop]
+    infer_instance
   intro f B x y hxy
-  have h_top : (⊤ : X.Opens) = p ⁻¹ᵁ ⊤ ⊓ s ⁻¹ᵁ ⊤ := by
-    rw [Scheme.Hom.preimage_top, Scheme.Hom.preimage_top, inf_idem]
-  have h_pushout : IsPushout (A.hom.appLE ⊤ ⊤ le_top) (q.appLE ⊤ ⊤ le_top) (p.appLE ⊤ ⊤ le_top)
-      (s.appLE ⊤ ⊤ le_top) :=
-    (isIso_pushoutSection_iff h_pullback le_top le_top h_top).mp <|
-      isIso_pushoutSection_of_isQuasiSeparated_of_flat_right h_pullback le_top le_top h_top
-        (isAffineOpen_top _) (isAffineOpen_top _)
-        (isCompact_preimage A.hom (U := ⊤) (isAffineOpen_top _).isCompact)
-        (isQuasiSeparated_preimage A.hom (U := ⊤) isQuasiSeparated_univ)
-  -- `Γ(A)` is a field, so evaluation at the zero section is injective; it is a retraction of
-  -- `k → Γ(A)`, which is therefore surjective.
-  let _ : Field Γ(A.left, ⊤) := (isField_of_universallyClosed _ A.hom).toField
-  have h_inj : Function.Injective ζ[A].left.appTop :=
-    RingHom.injective (S := Γ(Spec (.of k), ⊤)) ζ[A].left.appTop.hom
-  have h_sec : Function.LeftInverse ζ[A].left.appTop A.hom.appTop := fun a ↦ by
-    rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, show ζ[A].left ≫ A.hom = 𝟙 _ from Over.w ζ[A],
-      Scheme.Hom.id_appTop]
-    rfl
-  have h_epi : Epi (s.appLE ⊤ ⊤ le_top) := h_pushout.epi_inr_of_epi <| by
-    rw [show A.hom.appLE ⊤ ⊤ le_top = A.hom.appTop from appLE_eq_app A.hom]
-    exact ConcreteCategory.epi_of_surjective _ (h_sec.rightInverse_of_injective h_inj).surjective
-  -- Both evaluations agree on the sections that come from `Spec C`, since `x ≫ s = y ≫ s` (`hxy`).
-  have h_agree : s.appLE ⊤ ⊤ le_top ≫ evalSection x landsIn_top =
-      s.appLE ⊤ ⊤ le_top ≫ evalSection y landsIn_top := by
-    dsimp only [evalSection]
-    rw [appLE_comp_appLE_assoc x s ⊤ ⊤ ⊤ le_top landsIn_top,
-      appLE_comp_appLE_assoc y s ⊤ ⊤ ⊤ le_top landsIn_top, hxy]
-  rw [ofSection_eq landsIn_top, ofSection_eq landsIn_top, h_epi.left_cancellation _ _ h_agree]
+  obtain ⟨c, rfl⟩ := (ConcreteCategory.bijective_of_isIso s.appTop).surjective f
+  simp only [ofSection_appTop, hxy]
 
 end ConstantFunctions
 

@@ -298,9 +298,10 @@ theorem splittingIntegrand_mul_borel {h : ℕ} (hl : l.HasGap h) {g p r y b : Ma
   -- The characters combine because `Λ = (λ + ρ) - 2 ρ_c` with `λ + ρ = paramAddRho l`.
   have h_char : diagChar l.lowestKType b =
       diagChar (paramAddRho l) b * diagChar (-twoRho l fun i j ↦ ε i = ε j) b := by
-    simp [lowestKType, zpow_sub₀, hb.diag_ne_zero h_inj, div_eq_mul_inv, prod_mul_distrib, diagChar]
+    change diagChar (paramAddRho l - twoRho l _) b = _
+    rw [sub_eq_add_neg, diagChar_add _ _ (hb.diag_ne_zero h_inj)]
   have h_ne : diagChar (paramAddRho l) b ≠ 0 :=
-    prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hb.diag_ne_zero h_inj i)
+    diagChar_ne_zero _ (hb.diag_ne_zero h_inj)
   simp only [HCParam.splittingIntegrand, h_p_factor, h_r_factor, h_denom, h_char, map_mul,
     ← Complex.mul_conj']
   field_simp [h_ne, (map_ne_zero conj).2 h_ne]
@@ -500,6 +501,11 @@ theorem mem_splittable_iff {g : Matrix n n ℂ} :
     rw [h_left]
     exact hz.conjTranspose_mul_mul (by simp [hq_det])
 
+/-- If `a⁻¹ g` is accretive, then so is `a⁻¹ x` for all `x` near `g`. -/
+theorem eventually_isAccretive_inv_mul {a g : Matrix n n ℂ} (h_acc : (a⁻¹ * g).IsAccretive) :
+    ∀ᶠ x : Matrix n n ℂ in nhds g, (a⁻¹ * x).IsAccretive :=
+  (continuous_const_mul a⁻¹).continuousAt.eventually h_acc.setOf_mem_nhds
+
 open scoped Classical in
 /-- The coefficient on the set `New.splittable ε` of products: Flensted-Jensen's integral at
 `(a, a⁻¹ g)` for a chosen block diagonal `a` with `a⁻¹ g` accretive, and `0` off this set. -/
@@ -536,15 +542,6 @@ theorem splitCoeff_mul_mul_conjTranspose {h : ℕ} (hl : l.HasGap h) {p q z : Ma
   rw [splitCoeff_eq_flenstedJensen hl ha ha_acc]
   exact flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose hl ha ha_acc hp hq hz rfl
 
-/-- Let `l = 2λ` be a parameter of gap `h`: its entries are distinct and congruent to `card n - 1`
-mod 2, and `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`. Then for every `g` in `U(diag ε)`,
-`l.splitCoeff g = l.dsCoeff g`. Here `splitCoeff` is Flensted-Jensen's integral at `(a, a⁻¹ g)` for
-a block diagonal `a` with `a⁻¹ g` accretive (and `0` if there is none), and `dsCoeff` is
-`c_λ(g) = Ξ(a, a⁻¹ g)` with `a` the block diagonal part of `g`. -/
-theorem splitCoeff_eq_dsCoeff {h : ℕ} (hl : l.HasGap h) (g : USign ε) :
-    l.splitCoeff g = l.dsCoeff g :=
-  splitCoeff_eq_flenstedJensen hl (blockDiagPart_mem _) (isAccretive_blockDiagPart_inv_mul g).2
-
 /-- The coefficient in any splitting. Let `l = 2λ` be a parameter of gap `m`: its entries are
 distinct and congruent to `card n - 1` mod 2, and `|λ i - λ j| ≥ m` whenever `ε i ≠ ε j`. Let `g` in
 `U(diag ε)` be a product `p z qᴴ` with `p`, `q` block diagonal (commuting with `diag ε`) and `z`
@@ -560,11 +557,9 @@ theorem dsCoeff_eq_integral_of_eq_mul_mul_conjTranspose {m : ℕ} (hl : l.HasGap
       (∫ k : maxCompactU ε, weightMinors l.lowestKType (p * k) *
           conj (weightMinors l.lowestKType (q * k)) /
           weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * z * k) ∂haarK ε) /
-        l.lowestKType.kTypeNormSq := by
-  obtain ⟨hp_det, hq_det⟩ : p.det ≠ 0 ∧ q.det ≠ 0 := by
-    simpa [h_split, hz.det_ne_zero] using GeneralLinearGroup.det_ne_zero (g : GL n ℂ)
-  rw [← splitCoeff_eq_dsCoeff hl, h_split]
-  exact splitCoeff_mul_mul_conjTranspose hl hp hq hp_det hq_det hz
+        l.lowestKType.kTypeNormSq :=
+  flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose hl (blockDiagPart_mem _) (by simp)
+    hp hq hz h_split
 
 end New
 
@@ -801,7 +796,7 @@ theorem casimir_dsCoeffSmooth [DecidableEq n] {l : HCParam (n := n) ε} [hl : l.
       AnalyticAt ℂ F y ∧ ((blockDiagPart ε g)⁻¹ * y).IsAccretive :=
     continuous_mat.tendsto g <| F_Φ.eventually_nhds.and <|
       (F₀_an.congr F_eq.symm).eventually_analyticAt.and <|
-        (continuous_const_mul _).continuousAt.eventually (isAccretive_blockDiagPart_inv_mul g).2.setOf_mem_nhds
+        eventually_isAccretive_inv_mul (isAccretive_blockDiagPart_inv_mul g).2
   -- `f` is the restriction of `F` to the group.
   let f : SmoothU ε C(maxCompactU ε, ℂ) := ⟨fun y : USign ε ↦ F y, ⟨F, F_smooth⟩, rfl⟩
   have f_eigen :

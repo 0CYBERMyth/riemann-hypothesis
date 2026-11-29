@@ -7,7 +7,6 @@ public import Lib.SiegelWeil.Tower.FiniteTateIntegral
 public import Lib.SiegelWeil.Tower.LineGaussSums
 import Lib.ClassField.HeckeCharacter.TameModulus
 import Lib.DiscreteSeries.Haar.TotalMass
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # Removing a plane: the constant term on the side of the large space
@@ -21,7 +20,8 @@ Neither side of Poisson's formula on the line has a term at `0`, so `𝒵` is an
 line. For `x ≥ 1` its value is, up to an explicit factor, `L(x)` times the theta integral of
 `(W, V)` at a cone integral (`New.Exchange.exists_zetaIntegral`). This gives the constant term for
 `e ≥ 0` (`New.Exchange.exists_planeConstantTerm_eq_thetaLarge_cone`) and, through the other side of
-Poisson's formula, for `e < 0` (`New.Exchange.exists_planeConstantTerm_eq_thetaLarge_dualCone`).
+Poisson's formula, for `e < 0` (`New.Exchange.exists_planeConstantTerm_eq_thetaLarge` with
+`β = false`).
 
 ## Main definitions and results
 
@@ -29,8 +29,9 @@ Poisson's formula, for `e < 0` (`New.Exchange.exists_planeConstantTerm_eq_thetaL
   `rk W = card n` even, a Schwartz vector `v'` and integral `y`, the constant term along `A` of the
   theta integral of `(W', V')` is `γ` times the theta integral of `(W, V)` on
   `cone A X μ (z + 1) v'` and `stdRowDatum σ 𝔠.semilocalChar y`.
-* `New.Exchange.exists_planeConstantTerm_eq_thetaLarge_dualCone`: the same for
-  `rk V - rk W / 2 = -z - 1 < 0`, at `u = 1`, with `dualCone A X μ (z + 1) v'` in place of the cone.
+* `New.Exchange.exists_planeConstantTerm_eq_thetaLarge`: both cases at once, with a flag `β` for
+  the side of Poisson's formula; for `β = false`, `rk V - rk W / 2 = -z - 1 < 0` and the theta
+  integral of `(W, V)` is taken on `dualCone A X μ (z + 1) v'`.
 
 Notions from other files:
 * `𝔠 : SplitTameChar E μ` is a character `𝔠.character` of `[U(1)]` of positive weight `μ`, tamely
@@ -380,6 +381,14 @@ lemma stdKernelForm_apply (σ : b ⊕ r ≃ n) (y : Matrix b n (LocProd 𝔠.ram
       (localDatum W V v (stdRowDatum σ 𝔠.semilocalChar y) 𝔠.readsAt) (g, h) :=
   rfl
 
+/-- The integral over `[U(V)]` of the kernel `stdKernelForm` on a real vector `v` is the theta
+integral of `(W, V)` on `v` and the standard datum of `y`. -/
+lemma integral_stdKernelForm (σ : b ⊕ r ≃ n) (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) (g : G E s)
+    (v : PairFock E s t) :
+    ∫ h : G E t, stdKernelForm 𝔠 W V σ y g h v ∂V.quotMeasure =
+      thetaLarge W V 𝔠 v (stdRowDatum σ 𝔠.semilocalChar y) g :=
+  rfl
+
 /-- The datum factors. For integral `y`, the function of Tate's integral of `planeDatum 𝔠 A σ' v y`
 at `α α₀`, where `α₀ = scaleIdele E`, is `l β * γ` times the finite factor `lineFinFactor` shifted
 by the uniformiser `ϖ` times the kernel of `(W, V)` on the real line term at `α∞` of `k v`. Here `l`
@@ -488,26 +497,28 @@ theorem integral_coneKernel (hv : IsSchwartzVector v) {x : ℝ} (hx : 0 < x) :
       thetaLarge W V 𝔠 (∫ p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
         coneIntegrand A X μ β x v p ∂haar.prod haar)
         (stdRowDatum σ 𝔠.semilocalChar y) g := by
-  rw [integral_prod _ (integrable_coneKernel A X y g β hv hx)]
+  rw [integral_prod _ (integrable_coneKernel A X y g β hv hx), ← integral_stdKernelForm]
   exact integral_congr_ae (.of_forall fun h ↦ (stdKernelForm 𝔠 W V σ y g h).integral_comp_comm
     (integrable_coneIntegrand A X μ β hx hv).1)
 
-/-- For a Schwartz vector the integral of the cone kernel is continuous in the exponent `x` on every
-interval `[1, x₁]`. -/
-theorem continuousOn_integral_coneKernel (hv : IsSchwartzVector v) {x₁ : ℝ} (hx₁ : 1 ≤ x₁) :
-    ContinuousOn
+/-- For a Schwartz vector the integral of the cone kernel is real-analytic in the positive
+exponent `x`. -/
+theorem analyticOnNhd_integral_coneKernel (hv : IsSchwartzVector v) :
+    AnalyticOnNhd ℝ
       (fun x : ℝ ↦ ∫ p : G E t × maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
         coneKernel 𝔠 A X σ v y g β x p ∂V.quotMeasure.prod (haar.prod haar))
-      (Icc 1 x₁) := by
-  -- In `x` the integral is a Mellin transform that converges at both ends of the interval.
+      (Ioi 0) := by
+  -- The positive exponents `x / 2` and `x + 1` bracket `x`.
   have h_int {x : ℝ} (hx : 0 < x) :
       Integrable (coneKernel 𝔠 A X σ v y g β x) (V.quotMeasure.prod (haar.prod haar)) :=
     integrable_coneKernel A X y g β hv hx
   simp only [funext (coneKernel_eq A X y g β _)] at h_int ⊢
-  obtain ⟨-, h_cont, -⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
+  intro x hx
+  have hx_pos : 0 < x := hx
+  obtain ⟨-, -, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
     (continuous_ideleAbs_realIdele.measurable.comp measurable_snd.snd)
-    (h_int one_pos).hasFiniteIntegral (h_int (one_pos.trans_le hx₁))
-  exact h_cont
+    (h_int (half_pos hx_pos)).hasFiniteIntegral (h_int (add_pos hx_pos one_pos))
+  exact h_an x ⟨half_lt_self hx_pos, lt_add_one x⟩
 
 end
 section
@@ -631,7 +642,8 @@ theorem integral_zetaIntegrand_of_one_le
   have h_L : ContinuousOn (𝔠.character.L 𝔠.ramifiedPlaces) (Icc 1 (x + 1)) :=
     (continuousOn_L 𝔠).mono Icc_subset_Ici_self
   have h_right : ContinuousOn rhs (Icc 1 (x + 1)) :=
-    (continuousOn_integral_coneKernel A X y g β hv (by linarith)).mul
+    ((analyticOnNhd_integral_coneKernel A X y g β hv).continuousOn.mono
+      (t := Icc 1 (x + 1)) fun _ hz ↦ one_pos.trans_le hz.1).mul
       ((continuous_const.mul h_pow).continuousOn.mul (h_L.mul_const _))
   have h_left : Continuous tate :=
     h_cont.comp (by cases β <;> simp only [Bool.cond_false, Bool.cond_true] <;> fun_prop)
@@ -759,24 +771,24 @@ theorem exists_zetaIntegral (σ' : b ⊕ r' ≃ n') (σ : b ⊕ r ≃ n) (hn : 2
   -- sum over `Eˣ` unfolds to a product; by continuity the value is the same at `x = 1`.
   obtain ⟨cUnfold, h_cUnfold, h_unfold⟩ := exists_planeConstantTerm_eq_integral A X σ' hn
   obtain ⟨lineConst, h_lineConst⟩ := exists_lineValue_eq A X σ' σ μ
-  choose ρ hρ_haar hρ using exists_haar_ideleParts E
-  let vol (β : Bool) : ℝ := (ρ β).real (idelesUnitOff (K := E) ∅)
-  have h_vol (β : Bool) : 0 < vol β := measureReal_idelesUnitOff_empty_pos (ρ β)
-  refine ⟨fun β ↦ |cUnfold| * ‖(lineConst β).val‖ * vol β, fun β ↦ ?_, fun 𝔠 ↦ ?_⟩
-  · exact mul_pos (mul_pos (abs_pos.2 h_cUnfold) (norm_pos_iff.2 (lineConst β).ne_zero)) (h_vol β)
+  obtain ⟨ρ, hρ_haar, hρ⟩ := exists_haar_ideleParts E
+  let vol : ℝ := ρ.real (idelesUnitOff (K := E) ∅)
+  have h_vol : 0 < vol := measureReal_idelesUnitOff_empty_pos ρ
+  refine ⟨fun β ↦ |cUnfold| * ‖(lineConst β).val‖ * vol, fun β ↦ ?_, fun 𝔠 ↦ ?_⟩
+  · exact mul_pos (mul_pos (abs_pos.2 h_cUnfold) (norm_pos_iff.2 (lineConst β).ne_zero)) h_vol
   obtain ⟨γ, hγ, hγ_factor⟩ := h_lineConst 𝔠
   obtain ⟨c, hc_abs, hc⟩ := exists_lineFinFactor_uniformizer_eq 𝔠
   let K : (𝔸 E)ˣ := shiftIdele c
   let Q : ℝ := ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ)
   have hQ : 0 < Q := Finset.prod_pos fun w _ ↦ by simp [FinPlace.q_bounds]
   -- The Gauss sum `γ` has modulus `Q ^ (-1/2)`, and `|K| = Q |α₀|`.
-  refine ⟨fun β ↦ cUnfold * lineConst β * vol β * (γ * √Q) * 𝔠.character.baseChange.val K, fun β ↦
+  refine ⟨fun β ↦ cUnfold * lineConst β * vol * (γ * √Q) * 𝔠.character.baseChange.val K, fun β ↦
     ?_,
     fun v hv y hy u g hu ↦ ?_⟩
   · have h_norm : ‖γ‖ * √Q = 1 := by
       rw [← sqrt_sq (norm_nonneg γ), hγ, ← sqrt_mul (by positivity), inv_mul_cancel₀ hQ.ne',
         Real.sqrt_one]
-    simp [abs_of_pos (h_vol β), abs_of_nonneg (sqrt_nonneg Q), h_norm, Circle.norm_coe]
+    simp [abs_of_pos h_vol, abs_of_nonneg (sqrt_nonneg Q), h_norm, Circle.norm_coe]
   have h_factor : LineValueFactors 𝔠 A X σ v y g (planeDatum 𝔠 A σ' v y)
       fun β ↦ lineConst β * γ := hγ_factor v y hy g
   let f : 𝒮 (W'.hom V') := planeDatum 𝔠 A σ' v y
@@ -810,7 +822,8 @@ or `1 - (z + 1)` (for `β = false`). There are `C > 0`, independent of `𝔠`, a
 `(W', V')` on `planeDatum` is `γ` times the theta integral of `(W, V)` on the datum with
 `stdRowDatum σ 𝔠.semilocalChar y` at `S` and real part the cone integral of side `β` of `v'`, which
 integrates `coneIntegrand` with exponent `z + 1` over `k` in the maximal compact subgroup of `U(V')`
-and the archimedean ideles. -/
+and the archimedean ideles. As Poisson's formula is applied before the integral is evaluated, only
+values of `L` at points `≥ 1` occur, and the functional equation of `L` is not needed. -/
 theorem exists_planeConstantTerm_eq_thetaLarge (σ' : b ⊕ r' ≃ n') (σ : b ⊕ r ≃ n) (hn : 2 ∣ card n)
     (μ : InfinitePlace E → ℤ) (β : Bool) {z : ℕ}
     (hz : ((card r - card n / 2 : ℤ) + 1 : ℝ) = cond β (z + 1 : ℝ) (1 - (z + 1))) :
@@ -857,28 +870,6 @@ theorem exists_planeConstantTerm_eq_thetaLarge_cone (σ' : b ⊕ r' ≃ n') (σ 
           γ * thetaLarge W V 𝔠 (cone A X μ (z + 1) v') (stdRowDatum σ 𝔠.semilocalChar y) g := by
   simpa only [cone] using
     exists_planeConstantTerm_eq_thetaLarge A X σ' σ hn μ true (z := z) (by simp [hz])
-
-/-- One plane for `rk V - rk W / 2 = -z - 1 < 0`, with `rk W = card n` even: for a Schwartz vector
-`v'` and integral `y`, at `u = 1` (the case `rk V = rk W` cannot occur here), the constant term
-along `A` of the theta integral of `(W', V')` is `γ` times the theta integral of `(W, V)` on
-`dualCone A X μ (z + 1) v'` and `stdRowDatum σ 𝔠.semilocalChar y`. The cone integral is a real Tate
-integral over the isotropic cone of `V'`, and `dualCone` is this integral on the other side of
-Poisson's formula. Here `|γ| = C L♯(z + 1)` with `L♯(z) = |L^S(z, ν)| ∏_{w ∈ S} q_w ^ (z - 1/2)`
-(`lSharp`) for `ν = 𝔠.character` and `S = 𝔠.ramifiedPlaces`, and `C > 0` does not depend on `𝔠`. As
-Poisson's formula is applied before the integral is evaluated, only values of `L` at points `≥ 1`
-occur, and the functional equation of `L` is not needed. -/
-theorem exists_planeConstantTerm_eq_thetaLarge_dualCone (σ' : b ⊕ r' ≃ n') (σ : b ⊕ r ≃ n)
-    (hn : 2 ∣ card n)
-    (μ : InfinitePlace E → ℤ) {z : ℕ} (hz : (card r - card n / 2 : ℤ) = -(z + 1)) :
-    ∃ C > (0 : ℝ), ∀ 𝔠 : SplitTameChar E μ, ∃ γ : ℂ,
-      ‖γ‖ = C * lSharp 𝔠 (z + 1) ∧
-      ∀ v' : PairFock E s' t', IsSchwartzVector v' → ∀ y : Matrix b n (LocProd 𝔠.ramifiedPlaces),
-        IsIntMatrix O y →
-        ∀ (u : (𝔸 E)ˣ) (g : G E s), u = 1 ∨ card r = card n →
-          planeConstantTerm 𝔠 V' A σ' v' y u g =
-          γ * thetaLarge W V 𝔠 (dualCone A X μ (z + 1) v') (stdRowDatum σ 𝔠.semilocalChar y) g := by
-  simpa only [dualCone] using
-    exists_planeConstantTerm_eq_thetaLarge A X σ' σ hn μ false (z := z) (by simp [hz])
 
 end
 

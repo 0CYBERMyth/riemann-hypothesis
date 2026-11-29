@@ -124,8 +124,6 @@ namespace New.Filling
 
 open NumberField MeasureTheory Matrix Complex Finset RealPlace Sum ENNReal Function Fintype
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum Finset.prod in
 /-- Additivity of an entry in the row of e_a, for x and u in the Bessel unipotent group of G₁. Let
 the column j be e*_a or free for the row (`IsFreeEntry`: e_b or e*_b with b > a, or a column of the
 middle block). If the free entries of u vanish in the rows e_b with b > a and in the row e_b with
@@ -246,6 +244,13 @@ variable {R : Type*} [CommRing R] {𝔰 : Shape} {b : Matrix 𝔰.BesselIndex �
   {M : Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex R}
 
 open scoped Classical in
+private lemma freeEntry_cross_eq_zero
+    (hb : b = fromBlocks 1 0 0 (fromBlocks M 0 0 1)) (a : Fin 𝔰.ϱ) :
+    ∀ i, ¬IsFreeEntry (a, i) → ∀ j, IsFreeEntry (a, j) → b i j = 0 := by
+  simp [Matrix.one_apply, hb]
+  omega
+
+open scoped Classical in
 /-- If `b` differs from the identity only in its middle block, then its square block on the free
 columns (`IsFreeEntry`) of the row e_a has the determinant of `b`. -/
 lemma det_toSquareBlockProp_isFreeEntry (hb : b = fromBlocks 1 0 0 (fromBlocks M 0 0 1))
@@ -253,10 +258,8 @@ lemma det_toSquareBlockProp_isFreeEntry (hb : b = fromBlocks 1 0 0 (fromBlocks M
     (b.toSquareBlockProp fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j)).det = b.det := by
   have h_rest : (b.toSquareBlockProp fun j ↦ ¬IsFreeEntry (a, j)) = 1 := by
     simp [Matrix.one_apply, toSquareBlockProp, ← ext_iff, hb]
-  have h_triangular : ∀ i, ¬IsFreeEntry (a, i) → ∀ j, IsFreeEntry (a, j) → b i j = 0 := by
-    simp [Matrix.one_apply, hb]
-    omega
-  simp [b.twoBlockTriangular_det (fun j ↦ IsFreeEntry (a, j)) h_triangular, h_rest]
+  simp [b.twoBlockTriangular_det (fun j ↦ IsFreeEntry (a, j)) (freeEntry_cross_eq_zero hb a),
+    h_rest]
 
 open scoped Classical in
 /-- If `b` differs from the identity only in its middle block, then the entries of `l ᵥ* b` in the
@@ -265,10 +268,9 @@ lemma transpose_toSquareBlockProp_mulVec (hb : b = fromBlocks 1 0 0 (fromBlocks 
     (a : Fin 𝔰.ϱ) (l : 𝔰.BesselIndex → R) (j : {j : 𝔰.BesselIndex // IsFreeEntry (a, j)}) :
     ((b.toSquareBlockProp fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j))ᵀ *ᵥ l ∘ Subtype.val) j =
       (l ᵥ* b) j := by
-  refine sum_of_injective _ Subtype.val_injective _ _ ?_ fun k ↦ mul_comm _ (l k)
-  revert j
-  simp [Matrix.one_apply, hb]
-  lia
+  refine sum_of_injective _ Subtype.val_injective _ _ (fun k hk ↦ ?_) fun k ↦ mul_comm _ (l k)
+  have hk_free : ¬IsFreeEntry (a, k) := fun h ↦ hk ⟨⟨k, h⟩, rfl⟩
+  exact mul_eq_zero_of_right _ (freeEntry_cross_eq_zero hb a k hk_free j j.property)
 
 end FreeBlock
 
@@ -282,9 +284,12 @@ noncomputable def classUnipotentToInf (c : S.Classes) :
     S.classUnipotent c →* InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU :=
   .mk' (fun γ v ↦ ⟨S.ratToInf γ v, γ.property.1.ratToInf_mem_agreeWithOneOn v⟩) (by aesop)
 
+/-- The component at `v` of `classUnipotentToInf c γ`, seen in `G₁`, is
+`S.ratToInf γ v`. -/
 lemma coe_classUnipotentToInf_apply {c : S.Classes} (γ : S.classUnipotent c) (v : InfinitePlace E) :
     (classUnipotentToInf c γ v : 𝔰.G₁) = S.ratToInf γ v := rfl
 
+/-- The map `classUnipotentToInf c` is injective. -/
 lemma classUnipotentToInf_injective (c : S.Classes) : Injective (classUnipotentToInf c) := by
   intro _
   simp [funext_iff, coe_classUnipotentToInf_apply, ← SetLike.coe_eq_coe, GeneralLinearGroup.ext_iff,
@@ -435,17 +440,21 @@ lemma unipotentCovolume_eq_prod (S : Filling E 𝔰) :
     pow_succ _ (_ + _), prod_pow_eq_pow_sum, h_exponent]
   field [prod_eq_zero_iff, Nat.Prime.ne_zero]
 
+/-- The index `inl a` is distinct from `j.val` for any free entry `j`. -/
 lemma inl_ne_coe_isFreeEntry (a : Fin 𝔰.ϱ) (j : {j : 𝔰.BesselIndex // IsFreeEntry (a, j)}) :
     inl a ≠ j.val := by grind
 
+/-- For any free entry `j`, `j.val` is distinct from `eStar a`. -/
 lemma coe_isFreeEntry_ne_eStar (a : Fin 𝔰.ϱ) (j : {j : 𝔰.BesselIndex // IsFreeEntry (a, j)}) :
     j.val ≠ eStar a := by grind
 
 omit [CMType E] in
+/-- Evaluating `rowCoords` at the identity element gives `0`. -/
 lemma rowCoords_one : rowCoords (1 : InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU) = 0 := by
   simp [rowCoords, freeRowCoords, imRowCoords, Prod.ext_iff, funext_iff, inl_ne_coe_isFreeEntry]
 
 omit [CMType E] in
+/-- The coordinate map `rowCoords` is injective. -/
 lemma rowCoords_injective : Injective (rowCoords (E := E) (𝔰 := 𝔰)) := by
   intro u u' h_eq
   obtain ⟨h_free, h_im⟩ := Prod.ext_iff.1 h_eq
@@ -499,6 +508,8 @@ noncomputable def freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     obtain ⟨M, h_basis, -⟩ := exists_classBasis_eq_fromBlocks c
     simp [det_toSquareBlockProp_isFreeEntry h_basis]
 
+/-- Multiplying `(freeBlock c a).val` with `l ∘ Subtype.val` at a free
+entry agrees with `l ᵥ* (classBasis c).val`. -/
 lemma freeBlock_mulVec (c : S.Classes) (a : Fin 𝔰.ϱ) (l : 𝔰.BesselIndex → 𝔸f E)
     (j : {j : 𝔰.BesselIndex // IsFreeEntry (a, j)}) :
     ((freeBlock c a).val *ᵥ l ∘ Subtype.val) j = (l ᵥ* (classBasis c).val) j := by

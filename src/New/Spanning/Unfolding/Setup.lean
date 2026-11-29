@@ -233,7 +233,7 @@ def latticeStabilizer : Subgroup S.GFin := (intGL 𝔰.BesselIndex (Ô E)).subgr
 entries modulo each chosen place above p₀ and p₁. -/
 protected def reduction : S.latticeStabilizer →* S.ResidueGL :=
   MonoidHom.pi fun _ ↦ MonoidHom.pi fun v ↦
-    (intGL.map (reduceAt v.1)).comp (S.GFin.subtype.subgroupComap (intGL 𝔰.BesselIndex (Ô E)))
+    (intGL.map (reduceAt v.val)).comp (S.GFin.subtype.subgroupComap (intGL 𝔰.BesselIndex (Ô E)))
 
 /-- The principal congruence subgroup K(M): the kernel of the reduction from K to `ResidueGL`, as a
 subgroup of the finite adelic unitary group. -/
@@ -274,6 +274,13 @@ def selfDualChar : AddChar (𝔸f E) ℂ := (Circle.coeHom.compAddChar (ψf E)).
 /-- The generator ϖ = `S.deltaE` of the different of `E` is nonzero. -/
 @[simp high]
 lemma deltaE_ne_zero : S.deltaE.val ≠ 0 := mod_cast ne_zero_of_differentIdeal_eq_span S.span_deltaE
+
+/-- The counts of the free entries of the unipotent rows, in reverse order, sum to `r (r + k)`. -/
+lemma sum_unipotent_row_exponents (r k : ℕ) :
+    ∑ a ∈ range r, (a + (k + 1) + a) = r * (r + k) := by
+  induction r with
+  | zero => simp
+  | succ r ih => grind [sum_range_succ]
 
 /-- The number κ_v^(2(ϱ−a))/N, the square of the scale of the frame vector of index a at v. -/
 def frameScaleSq (v : InfinitePlace E) (a : ℕ) : ℝ := S.realM v ^ (2 * (𝔰.ϱ - a)) / S.N

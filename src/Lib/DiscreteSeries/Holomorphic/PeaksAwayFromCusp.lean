@@ -102,6 +102,87 @@ lemma New.Rows.transvection_gram {n : Type} [Fintype n] [DecidableEq n] {s : n �
     mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec, mul_div]
   module
 
+/-- The upper-triangular matrix for `o` built from signs `s`, vector `v`, real parameter `τ`, and
+leading-minor sequence `p`, whose inverse gives the Borel factor in
+`New.Rows.exists_unitary_mul_triangular_of_pos`. -/
+private noncomputable def New.Rows.transvectionBorelInv {n : Type} [DecidableEq n]
+    (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (τ : ℝ) (p : ℤ → ℝ) : Matrix n n ℂ :=
+  -- `L k` is the logarithm of the ratio of consecutive minors, and the diagonal entry is
+  -- `exp (-L k / 2)` when `p (o k) ≠ 0`.
+  let L (k : n) : ℝ := (p (o k + 1)).log - (p (o k)).log
+  let r (k : n) : ℝ := (-L k / 2).exp / p (o k)
+  let β (l : n) : ℂ := s l * conj (v l) * r l
+  of fun k l ↦ if o k < o l then v k * τ * β l else if k = l then r l * p (o l) else 0
+
+/-- The matrix `New.Rows.transvectionBorelInv` is block-triangular for `o`. -/
+private lemma New.Rows.blockTriangular_transvectionBorelInv {n : Type} [DecidableEq n]
+    (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (τ : ℝ) (p : ℤ → ℝ) :
+    (transvectionBorelInv s o v τ p).BlockTriangular o := by
+  unfold transvectionBorelInv
+  grind [BlockTriangular, of_apply]
+
+/-- For an injective order `o`, isotropic `v` for `signMatrix s`, `x k = s k * |v k|²`, and
+positive leading minors `p a = 1 - 2 * t.re * ∑ (x l, o l < a)`, multiplying the transvection
+`1 - t • vecMulVec v (star v) * signMatrix s` on the right by
+`transvectionBorelInv s o v (2 * t.re) p` preserves the Gram matrix `signMatrix s`. -/
+private lemma New.Rows.transvection_mul_transvectionBorelInv_gram {n : Type} [Fintype n]
+    [DecidableEq n] {s : n → ℤˣ} {o : n → ℤ} {v : n → ℂ} {t : ℂ} {x : n → ℝ} {p : ℤ → ℝ}
+    (o_inj : Injective o) (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0)
+    (hx : ∀ k : n, (x k : ℂ) = conj (v k) * (s k * v k))
+    (hp : ∀ a : ℤ, p a = 1 - 2 * t.re * ∑ l : n with o l < a, x l) (p_pos : ∀ a : ℤ, 0 < p a) :
+    let M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
+    let c : Matrix n n ℂ := transvectionBorelInv s o v (2 * t.re) p
+    (M * c)ᴴ * signMatrix s * (M * c) = signMatrix s := by
+  let τ : ℝ := 2 * t.re
+  replace hp (a : ℤ) : p a = 1 - τ * ∑ l with o l < a, x l := hp a
+  have p_succ (k : n) : p (o k + 1) = p (o k) - τ * x k := by
+    rw [hp, hp, sum_filter_lt_add_one o_inj]
+    ring
+  -- `L k` is the logarithm of the ratio of consecutive minors, and `c k k = exp (-L k / 2)`.
+  let L (k : n) : ℝ := (p (o k + 1)).log - (p (o k)).log
+  let r (k : n) : ℝ := (-L k / 2).exp / p (o k)
+  let β (l : n) : ℂ := s l * conj (v l) * r l
+  set M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
+  set c : Matrix n n ℂ := transvectionBorelInv s o v τ p
+  have hc : c = of fun k l ↦
+      if o k < o l then v k * τ * β l else if k = l then r l * p (o l) else 0 := rfl
+  have c_block : c.BlockTriangular o := blockTriangular_transvectionBorelInv s o v τ p
+  have row : star v ᵥ* (signMatrix s * c) = β := by
+    ext
+    simp [vecMul, dotProduct, signMatrix, hc, hp, ← mul_assoc, hx, mul_sub, sum_ite, ← sum_mul]
+    ring
+  have gram : (M * c)ᴴ * signMatrix s * (M * c) =
+      cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) := by
+    rw [show (M * c)ᴴ * signMatrix s * (M * c) = cᴴ * (Mᴴ * signMatrix s * M) * c by
+      simp [mul_assoc], transvection_gram t hv]
+    simp [τ, ← row, mul_sub, sub_mul, mul_assoc, vecMulVec_mul]
+  ext i l
+  wlog! hil : o i ≤ o l generalizing i l
+  · simpa [← conjTranspose_apply, mul_assoc] using congr_arg star (this l i hil.le)
+  -- `cᴴ` and `c - τ v β` are lower triangular, so for `o i ≤ o l` only the term `l` of the
+  -- product can survive; it is `0` for `i ≠ l` and `s l` for `i = l`.
+  have right_apply (j : n) : (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) j l =
+      s j * (c j l - τ * (v j * β l)) := by
+    simp [signMatrix, vecMulVec_apply]
+  rw [gram, Matrix.mul_apply, sum_eq_single l]
+  · rw [right_apply, conjTranspose_apply]
+    obtain rfl | hne := eq_or_ne i l
+    · have diag : r i * p (o i) * r i * (p (o i) - τ * x i) = 1 := by
+        simp [r, L, exp_sub, p_pos, ← p_succ, ne_of_gt, mul_div, ← exp_add, exp_log,
+          div_mul_eq_mul_div]
+      calc star (c i i) * (s i * (c i i - τ * (v i * β i)))
+          = (s i : ℂ) * (r i * p (o i) * r i * (p (o i) - τ * x i) : ℝ) := by
+            simp [hc, β, hx]
+            ring
+        _ = signMatrix s i i := by simp [diag, signMatrix]
+    · simp [c_block (hil.lt_of_ne (o_inj.ne hne) : o i < o l), signMatrix, hne]
+  · intro j _ hj
+    obtain h_lt | h_gt := (o_inj.ne hj).lt_or_gt
+    · rw [right_apply]
+      simp [hc, h_lt, mul_assoc, mul_left_comm]
+    · simp [c_block (hil.trans_lt h_gt : o i < o j)]
+  · simp
+
 /-- Completing squares. Let `o` be injective, `v` isotropic for `J = diag s`, put
 `x k = s k |v k|²`, and suppose that the numbers `p a = 1 - 2 re t ∑ (x l, o l < a)` are positive.
 Then `1 - t v v^* J = h b` with `h` in `USign s` (preserving `diag s`) and `b` invertible and
@@ -116,64 +197,34 @@ lemma New.Rows.exists_unitary_mul_triangular_of_pos {n : Type} [Fintype n] [Deci
       ∀ k : n, b k k = Real.exp (((p (o k + 1)).log - (p (o k)).log) / 2) := by
   -- The leading minors of `Mᴴ J M` are, up to sign, the numbers `p a`, and an explicit triangular
   -- `c` makes `M * c` unitary; take `b = c⁻¹`.
-  let τ : ℝ := 2 * t.re
-  replace hp (a : ℤ) : p a = 1 - τ * ∑ l with o l < a, x l := hp a
-  have p_succ (k : n) : p (o k + 1) = p (o k) - τ * x k := by
-    rw [hp, hp, sum_filter_lt_add_one o_inj]
-    ring
-  -- `L k` is the logarithm of the ratio of consecutive minors, and `c k k = exp (-L k / 2)`
-  let L (k : n) : ℝ := (p (o k + 1)).log - (p (o k)).log
-  let r (k : n) : ℝ := (-L k / 2).exp / p (o k)
-  let β (l : n) : ℂ := s l * conj (v l) * r l
-  let c : Matrix n n ℂ :=
-    of fun k l ↦ if o k < o l then v k * τ * β l else if k = l then r l * p (o l) else 0
-  have c_block : c.BlockTriangular o := by grind [BlockTriangular, of_apply]
+  set M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
+  set c : Matrix n n ℂ := transvectionBorelInv s o v (2 * t.re) p
+  have c_block : c.BlockTriangular o := blockTriangular_transvectionBorelInv s o v (2 * t.re) p
   have c_tri : IsBorelMatrix o c := by
     refine ⟨c_block, ?_⟩
     rw [c_block.det_eq_prod_diag o_inj]
-    simp [prod_ne_zero_iff, c, r, p_pos, ne_of_gt]
-  set M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
-  have unitary : (M * c)ᴴ * signMatrix s * (M * c) = signMatrix s := by
-    have row : star v ᵥ* (signMatrix s * c) = β := by
-      ext
-      simp [vecMul, dotProduct, signMatrix, c, hp, ← mul_assoc, hx, mul_sub, sum_ite,
-        ← sum_mul]
-      ring
-    have gram : (M * c)ᴴ * signMatrix s * (M * c) =
-        cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) := by
-      rw [show (M * c)ᴴ * signMatrix s * (M * c) = cᴴ * (Mᴴ * signMatrix s * M) * c by
-        simp [mul_assoc], transvection_gram t hv]
-      simp [τ, ← row, mul_sub, sub_mul, mul_assoc, vecMulVec_mul]
-    ext i l
-    wlog! hil : o i ≤ o l generalizing i l
-    · simpa [← conjTranspose_apply, mul_assoc] using congr_arg star (this l i hil.le)
-    -- `cᴴ` and `c - τ v β` are lower triangular, so for `o i ≤ o l` only the term `l` of the
-    -- product can survive; it is `0` for `i ≠ l` and `s l` for `i = l`
-    have right_apply (j : n) : (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) j l =
-        s j * (c j l - τ * (v j * β l)) := by
-      simp [signMatrix, vecMulVec_apply]
-    rw [gram, Matrix.mul_apply, sum_eq_single l]
-    · rw [right_apply, conjTranspose_apply]
-      obtain rfl | hne := eq_or_ne i l
-      · have diag : r i * p (o i) * r i * (p (o i) - τ * x i) = 1 := by
-          simp [r, L, exp_sub, p_pos, ← p_succ, ne_of_gt, mul_div, ← exp_add, exp_log,
-            div_mul_eq_mul_div]
-        calc star (c i i) * (s i * (c i i - τ * (v i * β i)))
-            = (s i : ℂ) * (r i * p (o i) * r i * (p (o i) - τ * x i) : ℝ) := by
-              simp [c, β, hx]
-              ring
-          _ = signMatrix s i i := by simp [diag, signMatrix]
-      · simp [c_block (hil.lt_of_ne (o_inj.ne hne) : o i < o l), signMatrix, hne]
-    · intro j _ hj
-      obtain h_lt | h_gt := (o_inj.ne hj).lt_or_gt
-      · rw [right_apply]
-        simp [c, h_lt, mul_assoc, mul_left_comm]
-      · simp [c_block (hil.trans_lt h_gt : o i < o j)]
-    · simp
+    simp [prod_ne_zero_iff, c, transvectionBorelInv, p_pos, ne_of_gt]
+  have unitary : (M * c)ᴴ * signMatrix s * (M * c) = signMatrix s :=
+    transvection_mul_transvectionBorelInv_gram o_inj hv hx hp p_pos
   refine ⟨U.of IsHermitianInvolution.isUnit (M * c) unitary, c⁻¹, c_tri.inv, by simp [c_tri.2],
     fun k ↦ ?_⟩
-  have c_diag : c k k = Real.exp (-L k / 2) := by simp [c, r, (p_pos _).ne']
+  have c_diag : c k k = Real.exp (-((p (o k + 1)).log - (p (o k)).log) / 2) := by
+    simp [c, transvectionBorelInv, (p_pos _).ne']
   rw [c_tri.inv_apply_diag o_inj, c_diag, ← Complex.ofReal_inv, ← Real.exp_neg, neg_div, neg_neg]
+
+/-- A zero-sum weighted sum bounded by `A - c` on the `+1` signs and `A` on the `-1` signs is at
+most `-c` times the sum of weights on the `+1` signs. -/
+private lemma New.Rows.sum_mul_le_of_split {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → ℤ}
+    {L : n → ℝ} {A c : ℝ} (sum_L : ∑ k : n, L k = 0)
+    (h_pos : ∀ k : n, s k = 1 → L k * u k ≤ L k * (A - c))
+    (h_neg : ∀ k : n, s k = -1 → L k * u k ≤ L k * A) :
+    ∑ k : n, L k * u k ≤ -(c * ∑ k : n with s k = 1, L k) := by
+  have term_le (k : n) : L k * u k ≤ L k * A - c * if s k = 1 then L k else 0 := by
+    obtain hk | hk := Int.units_eq_one_or (s k)
+    · simpa [hk, mul_sub, mul_comm c] using h_pos k hk
+    · simpa [hk] using h_neg k hk
+  refine (sum_le_sum fun k _ ↦ term_le k).trans_eq ?_
+  rw [sum_sub_distrib, ← sum_mul, sum_L, ← mul_sum, ← sum_filter, zero_mul, zero_sub]
 
 /-- If the real numbers `L k` sum to `0` and have the signs `s k`, and the integer vector `u` has
 gap `1` for `s`, then `∑ L k * u k` is at most minus the sum of `L k` over the signs `+1`. -/
@@ -182,15 +233,13 @@ lemma New.Rows.sum_mul_le_of_sign_mul_nonneg {n : Type} [Fintype n] [Nonempty n]
     (h_sign : ∀ k : n, 0 ≤ (s k : ℝ) * L k) :
     ∑ k : n, L k * u k ≤ -∑ k : n with s k = 1, L k := by
   obtain ⟨A, hA_pos, hA_neg⟩ := exists_int_separating hu
-  have term_le (k : n) : L k * u k ≤ L k * A - if s k = 1 then L k else 0 := by
-    obtain hk | hk := Int.units_eq_one_or (s k)
-    · have h_le : (u k : ℝ) + 1 ≤ A := mod_cast hA_pos k hk
-      simp only [hk, ite_true]
-      nlinarith [show 0 ≤ L k by simpa [hk] using h_sign k]
-    · have h_nonpos : L k ≤ 0 := by simpa [hk] using h_sign k
-      simpa [hk] using mul_le_mul_of_nonpos_left (mod_cast hA_neg k hk : (A : ℝ) ≤ u k) h_nonpos
-  refine (sum_le_sum fun k _ ↦ term_le k).trans_eq ?_
-  rw [sum_sub_distrib, ← sum_mul, sum_L, ← sum_filter, zero_mul, zero_sub]
+  simpa using sum_mul_le_of_split (A := (A : ℝ)) (c := 1) sum_L
+    (fun k hk ↦ mul_le_mul_of_nonneg_left
+      (by linarith [show (u k : ℝ) + 1 ≤ A from mod_cast hA_pos k hk])
+      (by simpa [hk] using h_sign k))
+    (fun k hk ↦ mul_le_mul_of_nonpos_left
+      (mod_cast hA_neg k hk : (A : ℝ) ≤ u k)
+      (by simpa [hk] using h_sign k))
 
 /-- If the real numbers `L k` sum to `0` and have the signs `-s k`, and the entries of the integer
 vector `u` have absolute value at most `B`, then `∑ L k * u k` is at most `-2 B` times the sum of
@@ -198,16 +247,14 @@ vector `u` have absolute value at most `B`, then `∑ L k * u k` is at most `-2 
 lemma New.Rows.sum_mul_le_of_sign_mul_nonpos {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → ℤ}
     {L : n → ℝ} {B : ℝ} (hB : ∀ k : n, |(u k : ℝ)| ≤ B) (sum_L : ∑ k : n, L k = 0)
     (h_sign : ∀ k : n, (s k : ℝ) * L k ≤ 0) :
-    ∑ k : n, L k * u k ≤ -(2 * B * ∑ k : n with s k = 1, L k) := by
-  have term_le (k : n) : L k * u k ≤ L k * B - 2 * B * if s k = 1 then L k else 0 := by
-    obtain ⟨h_lower, h_upper⟩ := abs_le.1 (hB k)
-    obtain hk | hk := Int.units_eq_one_or (s k)
-    · simp only [hk, ite_true]
-      nlinarith [show L k ≤ 0 by simpa [hk] using h_sign k]
-    · have h_nonneg : 0 ≤ L k := by simpa [hk] using h_sign k
-      simpa [hk] using mul_le_mul_of_nonneg_left h_upper h_nonneg
-  refine (sum_le_sum fun k _ ↦ term_le k).trans_eq ?_
-  rw [sum_sub_distrib, ← sum_mul, sum_L, ← mul_sum, ← sum_filter, zero_mul, zero_sub]
+    ∑ k : n, L k * u k ≤ -(2 * B * ∑ k : n with s k = 1, L k) :=
+  sum_mul_le_of_split (A := B) (c := 2 * B) sum_L
+    (fun k hk ↦ mul_le_mul_of_nonpos_left
+      (by linarith [(abs_le.1 (hB k)).1])
+      (by simpa [hk] using h_sign k))
+    (fun k hk ↦ mul_le_mul_of_nonneg_left
+      (abs_le.1 (hB k)).2
+      (by simpa [hk] using h_sign k))
 
 /-- Let `o` put the signs `1` first and let `x` have total `0` and the signs `s`. If
 `τ ∑ |x l| < 1`, then `1 - τ ∑ (x l, o l < a)` is positive for every `a`. -/
@@ -433,6 +480,51 @@ lemma New.Rows.tendsto_prod_div_sqrt_atImInfty {ι : Type} [Fintype ι] [Nonempt
       (Filter.tendsto_comap.atTop_mul_const (hη i))).const_div_atTop _
   simpa [-prod_div_distrib] using tendsto_finsetProd univ fun i _ ↦ h_tendsto i
 
+/-- Along the complexified one-parameter transvection `x ζ = 1 - a (ζ - i) y y^* J`, a
+weight-`u` holomorphic function `F` invariant under the real transvection `t = x (1 + i)` extends
+to a `1`-periodic holomorphic function `φ ∘ x` on the upper half plane. -/
+private lemma New.Rows.periodic_and_mdifferentiable_transvection {E n : Type} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {u : InfinitePlace E → n → ℤ}
+    {F : GInf E s → ℂ} {φ : (InfinitePlace E → Matrix n n ℂ) → ℂ}
+    {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ} {t : GInf E s}
+    (iso : ∀ w : InfinitePlace E, star (y w) ⬝ᵥ signMatrix s *ᵥ y w = 0)
+    (t_eq : ∀ w : InfinitePlace E,
+      ((t w : USign s) : Matrix n n ℂ) =
+        1 - a w • vecMulVec (y w) (star (y w)) * signMatrix s)
+    (t_fix : ∀ h : GInf E s, F (t * h) = F h)
+    (h : ℍ → InfinitePlace E → USign s) (b : ℍ → InfinitePlace E → Matrix n n ℂ)
+    (x_eq : ∀ (z : ℍ) w, 1 - (a w * ((z : ℂ) - .I)) • vecMulVec (y w) (star (y w)) *
+      signMatrix s = h z w * b z w)
+    (φ_shift_eq : ∀ z : ℍ,
+      φ (fun w ↦ ((t * h z) w : USign s) * b z w) =
+        (∏ w, diagChar (u w) (b z w)) * F (t * h z))
+    (f_eq : ∀ z : ℍ,
+      φ (fun w ↦ 1 - (a w * ((z : ℂ) - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s) =
+        (∏ w, diagChar (u w) (b z w)) * F (h z))
+    (φ_an : ∀ z : ℍ, AnalyticAt ℂ φ (fun w ↦ (h z w : Matrix n n ℂ) * b z w)) :
+    let x (ζ : ℂ) (w : InfinitePlace E) : Matrix n n ℂ :=
+      1 - (a w * (ζ - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s
+    Periodic ((fun z : ℍ ↦ φ (x z)) ∘ ofComplex) 1 ∧
+      MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ)
+        (fun z : ℍ ↦ φ (x z)) := by
+  intro x
+  have x_add (ζ : ℂ) (w : InfinitePlace E) : t w * x ζ w = x (ζ + 1) w := by
+    simp only [t_eq, x, transvection_mul _ _ (iso w)]
+    ring_nf
+  refine ⟨UpperHalfPlane.periodic_comp_ofComplex (h := 1) ?_, fun z ↦ ?_⟩
+  · -- periodicity: `x (z + 1) = t * x z`, and `t` leaves `F` unchanged
+    intro z
+    have x_shift : x ((z : ℂ) + 1) = fun w ↦ ((t * h z) w : USign s) * b z w := funext fun w ↦ by
+      rw [← x_add, show x z w = (h z w : Matrix n n ℂ) * b z w from x_eq z w]
+      simp [mul_assoc]
+    simpa only [UpperHalfPlane.coe_vadd, Complex.ofReal_one, add_comm (1 : ℂ), x_shift,
+      φ_shift_eq, t_fix] using (f_eq z).symm
+  · have φ_analytic : AnalyticAt ℂ φ (x z) := by
+      rw [show x z = fun w ↦ (h z w : Matrix n n ℂ) * b z w from funext (x_eq z)]
+      exact φ_an z
+    exact (φ_analytic.differentiableAt.comp _ (by fun_prop)).comp_mdifferentiableAt
+      z.mdifferentiable_coe
+
 /-- The analytic part of `IsPeak.le_firstMinimum`. Let the order `o` put the signs `+1` first. Let
 `F` on the real group `GInf E s` be holomorphic of a weight `u` for `o` (`IsHolOfWeight`: `F` times
 the weight-`u` character of invertible `o`-triangular `b` extends analytically to products `h b`).
@@ -466,9 +558,6 @@ lemma New.Rows.norm_le_of_transvection_invariant {E n : Type} [Field E] [CMType 
   -- `x ζ` is the point `ζ - i` of the one-parameter group, so `1 = x i` and `t = x (1 + i)`
   let x (ζ : ℂ) (w : InfinitePlace E) : Matrix n n ℂ := 1 -
     (a w * (ζ - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s
-  have x_add (ζ : ℂ) (w : InfinitePlace E) : t w * x ζ w = x (ζ + 1) w := by
-    simp only [t_eq, x, transvection_mul _ _ (iso w)]
-    ring_nf
   let η (w : InfinitePlace E) : ℝ := (a w).im * ∑ i, ‖y w i‖ ^ 2
   have η_le (w : InfinitePlace E) : η w ≤ 2⁻¹ := by
     nlinarith [single_le_sum (fun w _ ↦ (η_pos w).le) (mem_univ w), η_pos w]
@@ -500,22 +589,12 @@ lemma New.Rows.norm_le_of_transvection_invariant {E n : Type} [Field E] [CMType 
   have f_zero : IsZeroAtImInfty f := by
     refine squeeze_zero_norm f_le ?_
     simpa using (tendsto_prod_div_sqrt_atImInfty (fun w ↦ (2 * A * η w).exp) η_pos).const_mul C
-  -- periodicity: `x (z + 1) = t * x z`, and `t` leaves `F` unchanged
-  have f_per : Periodic (f ∘ ofComplex) 1 := by
-    intro z
-    by_cases hz : 0 < z.im
-    · let z' : ℍ := ⟨z, hz⟩
-      have x_shift : x (z + 1) = fun w ↦ ((t * h z') w : USign s) * b z' w := funext fun w ↦ by
-        simp [← x_add, x_eq z' w, mul_assoc, z']
-      calc (f ∘ ofComplex) (z + 1) = φ (x (z + 1)) := by simp [f, ofComplex_apply_eq_ite, hz]
-        _ = f z' := by rw [x_shift, φ_eq _ _ (b_tri z'), t_fix, f_eq]
-        _ = (f ∘ ofComplex) z := by simp [ofComplex_apply_eq_ite, hz, z']
-    · simp [hz, ofComplex_apply_eq_ite]
-  have f_hol : MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ) f := fun z ↦ by
-    have φ_analytic : AnalyticAt ℂ φ (x z) := by
-      simpa [funext (x_eq z)] using (hφ _ _ (b_tri z) (by simp)).1
-    exact (φ_analytic.differentiableAt.comp _ (by fun_prop)).comp_mdifferentiableAt
-      z.mdifferentiable_coe
+  -- periodicity and holomorphy along the complexified transvection
+  obtain ⟨f_per, f_hol⟩ :=
+    periodic_and_mdifferentiable_transvection iso t_eq t_fix h b x_eq
+      (fun z ↦ φ_eq _ _ (b_tri z))
+      (fun z ↦ (congr_arg φ (funext (x_eq z))).trans (φ_eq _ _ (b_tri z)))
+      fun z ↦ (hφ _ _ (b_tri z) (by simp)).1
   -- the Schwarz lemma with the bound `C * e ^ 2`
   rw [← f_I, exp_add, ← mul_assoc]
   exact norm_I_le_of_periodic f_per f_hol f_zero f_bdd

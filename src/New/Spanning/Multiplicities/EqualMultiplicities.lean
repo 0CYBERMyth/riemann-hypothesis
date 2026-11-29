@@ -8,6 +8,7 @@ import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import New.Determinant.Norms.AdjointThetaLift
 import Lib.Adelic.TraceFormula.CuspidalComparison
 import Lib.Adelic.TraceFormula.CuspidalType
+import Lib.Adelic.TraceFormula.LineDeterminant
 import Lib.PadicComparison.Descent.TestCategory
 import New.Reduction.Data.Sizes
 
@@ -98,7 +99,7 @@ lemma exists_heckeAlgebra_inner_eq_inner_translate {γ : Gf D.E D.RowIndex}
   have h_open : IsOpen (K.comap (MulAut.conj g⁻¹).toMonoidHom : Set D.offLevelGroup) :=
     (IsTopologicalGroup.continuous_conj g⁻¹).isOpen_preimage _
       (isOpen_stdLevel.preimage continuous_subtypeVal)
-  have h_fin := H.fintypeOfIndexNeZero (h_compact.relIndex_ne_zero h_open)
+  let h_fin := H.fintypeOfIndexNeZero (h_compact.relIndex_ne_zero h_open)
   let a : ℂ[D.offLevelGroup] := ∑ q : K ⧸ H, .single (q.out * g) 1
   have h_act {M : Type} [AddCommGroup M] [Module ℂ M] (ρ : Representation ℂ D.offLevelGroup M)
       (y : M) : ρ.asAlgebraHom a y = ∑ q : K ⧸ H, ρ (q.out * g) y := by
@@ -261,7 +262,7 @@ lemma trace_mul_tupleIdem_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasG
   -- The element `f` of the group algebra of the finite points acts as `T e_c` on every space.
   let f : ℂ[Gf D.E D.RowIndex] :=
     mapDomain D.offLevelGroup.subtype a * D.liftGroupAlgebra (tupleIdem D.RowIndex c)
-  have hf_mem : f ∈ universalLevelAlgebra D.chosenLevel :=
+  have hf_mem : f ∈ universalLevelAlgebra ℂ D.chosenLevel :=
     mul_mem (D.mem_sphericalAlgebra.1 ha) (D.liftGroupAlgebra_mem_universalLevelAlgebra _)
   have hf_acts {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) (y : D.principalForms W) :
       ((T.val W * (D.principalRep W).asAlgebraHom (tupleIdem D.RowIndex c)) y).val =
@@ -300,9 +301,8 @@ theorem charpoly_heckeOnGood_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).H
 Hecke operator away from `M` has the same determinant on the good forms of `V` and of `V'`. -/
 theorem det_heckeOnGood_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap]
     [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap] (T : D.heckeAlgebra) :
-    (D.heckeOnGood V T).det = (D.heckeOnGood V' T).det := by
-  rw [det_eq_sign_charpoly_coeff, det_eq_sign_charpoly_coeff, ← charpoly_natDegree,
-    ← charpoly_natDegree, D.charpoly_heckeOnGood_eq V V']
+    (D.heckeOnGood V T).det = (D.heckeOnGood V' T).det :=
+  det_eq_of_charpoly_eq (D.charpoly_heckeOnGood_eq V V' T)
 
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. One spherical
 Hecke operator acts on the forms of principal level of both spaces as `D.rallisOperator ϑ j`, the

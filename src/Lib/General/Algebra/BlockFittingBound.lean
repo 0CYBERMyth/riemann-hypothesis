@@ -13,21 +13,17 @@ public import Lib.General.Algebra.FittingIdealsAndLengths
 
 Linear algebra over a discrete valuation ring O (written `DVR O`) with normalized valuation
 v = `addVal O` and fraction field K. The valuation of a determinant of relations is bounded by the
-length of a module of solutions, taken modulo an element p or in K/O.
+length of a module of solutions in K/O.
 
-* `New.Selmer.exists_rows_addVal_det_le`: let ψ : A → M_d(O) be onto, N an A-submodule of A^ι, p ≠ 0
-  and b < v(p). If the vectors modulo p killed by ψ(N) lie in a module of length at most b, then
-  some square matrix B with rows in N has v(det ψ(B)) ≤ b, with ψ(B) read as a block matrix.
 * `New.Selmer.divQuot`: the map x ↦ x/p from O/p to K/O (`New.Selmer.DivisibleQuot`). For p ≠ 0 it
   is injective with image the p-torsion.
-* `New.Selmer.exists_rows_addVal_det_le_of_divisible`: the same bound when the vectors with entries
-  in K/O killed by ψ(N) lie in a module of length at most b. This is the form that Ribet's lemma
-  uses.
+* `New.Selmer.exists_rows_addVal_det_le_of_divisible`: let ψ : A → M_d(O) be onto and N an
+  A-submodule of A^ι. If the vectors with entries in K/O killed by ψ(N) lie in a module of length
+  at most b, then some square matrix B with rows in N has v(det ψ(B)) ≤ b, with ψ(B) read as a
+  block matrix. This is the form that Ribet's lemma uses.
 
-For the form modulo p, apply `New.exists_matrix_addVal_det_le_length` to the row span enlarged by
-p·O^(ι × d), then use `TauCeti.exists_mem_blockRow_eq` to reconstruct the block rows modulo p.
-For the divisible form, `TauCeti.exists_addVal_det_eq_length_blockSolutions` gives an optimal array;
-its determinant valuation is the length of the solution module, which is contained in Z.
+`TauCeti.exists_addVal_det_eq_length_blockSolutions` gives an optimal array: its determinant
+valuation is the length of the solution module, which is contained in Z.
 
 ## Relation to the literature
 
@@ -37,43 +33,6 @@ General linear algebra over a discrete valuation ring (elementary divisors).
 @[expose] public section
 
 open IsDiscreteValuationRing Matrix Module Submodule Fintype Ideal LinearMap
-
-/-- Let O be a discrete valuation ring (`DVR O`) with normalized valuation v = `addVal O`, let
-ψ : A → M_d(O) be onto, N an A-submodule of A^ι, p ≠ 0 and b < v(p). Write `QuotSpan p` for O/p,
-on whose vectors indexed by d the matrices act by multiplication. If all w in ((O/p)^d)^ι with
-∑ j, ψ(t j) • w_j = 0 for every t ∈ N lie in a submodule Z of length at most b, then some square
-matrix B with rows in N has v(det ψ(B)) ≤ b, where ψ(B) is read as a block matrix. -/
-lemma New.Selmer.exists_rows_addVal_det_le {O ι A d : Type} [CommRing O] [DVR O] [Fintype ι]
-    [DecidableEq ι] [Ring A] [Algebra O A] [Fintype d] [DecidableEq d] (ψ : A →ₐ[O] Matrix d d O)
-    (hψ : Function.Surjective ψ) (N : Submodule A (ι → A)) {p : O} (hp : p ≠ 0) {b : ℕ∞}
-    (hb : b < addVal O p) {Z : Submodule O (ι → d → QuotSpan p)} (hZ : length O Z ≤ b)
-    (hZ_mem : ∀ w : ι → d → QuotSpan p, (∀ t ∈ N, ∑ j : ι, ψ (t j) • w j = 0) → w ∈ Z) :
-    ∃ B : Matrix ι ι A,
-      (∀ i : ι, B i ∈ N) ∧ addVal O (Matrix.comp ι ι d d O (B.map ψ)).det ≤ b := by
-  let L : Submodule O (ι × d → O) := range (p • .id) ⊔ TauCeti.blockRowSpan ψ N
-  obtain ⟨M, S, M_mem, mem_L, det_le⟩ :=
-    exists_matrix_addVal_det_le_length L hp fun v ↦ mem_sup_left ⟨v, rfl⟩
-  have S_le : S ≤ Z.map (LinearEquiv.curry O (QuotSpan p) ι d).symm.toLinearMap := by
-    refine fun w hw ↦ ⟨fun j l ↦ w (j, l), hZ_mem _ fun t ht ↦ funext fun i ↦ ?_, rfl⟩
-    have h_orth := (mem_L _).1
-      (mem_sup_right (TauCeti.blockRow_mem_blockRowSpan ψ N ht i)) w hw
-    simpa [sum_prod_type] using h_orth
-  have det_M : addVal O M.det ≤ b := by grw [det_le, length_le_of_le_map _ Z S_le, hZ]
-  have M_row (k : ι) (c : d) :
-      ∃ u : ι × d → O, ∃ v ∈ TauCeti.blockRowSpan ψ N, p • u + v = M (k, c) := by
-    simpa [L, mem_sup] using M_mem (k, c)
-  choose u v hv M_eq using M_row
-  choose t ht ht_rows using fun k ↦ TauCeti.exists_mem_blockRow_eq ψ N hψ (hv k)
-  refine ⟨of t, ht, ?_⟩
-  set ψB : Matrix (ι × d) (ι × d) O := comp ι ι d d O ((of t).map ψ)
-  have congr_p : p ∣ ψB.det - M.det := by
-    rw [← Quotient.eq_zero_iff_dvd, map_sub, sub_eq_zero, RingHom.map_det, RingHom.map_det]
-    congr 1
-    ext ⟨k, c⟩ ⟨j, l⟩
-    simp [ψB, ht_rows, ← M_eq]
-  have h_lt : addVal O M.det < addVal O (ψB.det - M.det) :=
-    det_M.trans_lt (hb.trans_le (addVal_le_iff_dvd.2 congr_p))
-  rwa [AddValuation.map_eq_of_lt_sub _ h_lt]
 
 namespace New.Selmer
 
@@ -93,37 +52,44 @@ noncomputable def divQuot (a : O) : QuotSpan a →ₗ[O] DivisibleQuot O :=
       · simp
       · exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 ⟨1, by simp [Algebra.smul_def, ha]⟩))
 
+/-- `divQuot a` sends the class of `t` in `O ⧸ (a)` to the class of `t / a` in
+`K ⧸ O`. -/
 lemma divQuot_mk (a t : O) : divQuot a (Ideal.Quotient.mk _ t) =
     Submodule.Quotient.mk (t • (algebraMap O (FractionRing O) a)⁻¹) := rfl
 
+/-- For `a ≠ 0` there is an `O`-linear equivalence from `QuotSpan a` onto the
+`a`-torsion of `DivisibleQuot O` that agrees with `divQuot a`. -/
+private lemma exists_divQuot_torsionEquiv {a : O} (ha : a ≠ 0) :
+    ∃ e : QuotSpan a ≃ₗ[O] torsionBy O (DivisibleQuot O) a,
+      ∀ x, (e x : DivisibleQuot O) = divQuot a x := by
+  simp_rw [(Ideal.Quotient.mk_surjective (I := Ideal.span {a})).forall, divQuot_mk]
+  unfold DivisibleQuot
+  rw [Submodule.one_eq_range, ← torsionBySet_span_singleton_eq]
+  exact ⟨quotientEquivTorsionBySet ha, coe_quotientEquivTorsionBySet_apply_mk ha⟩
+
+/-- `divQuot a` is injective whenever `a ≠ 0`. -/
 lemma divQuot_injective {a : O} (ha : a ≠ 0) : Function.Injective (divQuot a) := by
-  rw [injective_iff_map_eq_zero, Ideal.Quotient.mk_surjective.forall]
-  intro t ht
-  rw [divQuot_mk, Submodule.Quotient.mk_eq_zero, mem_one] at ht
-  obtain ⟨s, hs⟩ := ht -- s = t/a in K
-  refine (Ideal.Quotient.eq_zero_iff_dvd ..).2 ⟨s, IsFractionRing.injective O (FractionRing O) ?_⟩
-  simp [map_mul, hs, ha, Algebra.smul_def, mul_left_comm (algebraMap O (FractionRing O) a)]
+  obtain ⟨e, he⟩ := exists_divQuot_torsionEquiv ha
+  simpa only [Function.comp_def, he] using (Subtype.val_injective.comp e.injective)
 
 /-- An element of K/O killed by `a ≠ 0` is the image of some x in O/a under division by `a`. -/
 lemma exists_divQuot_eq {a : O} (ha : a ≠ 0) {y : DivisibleQuot O} (hy : a • y = 0) :
     ∃ x : QuotSpan a, divQuot a x = y := by
-  obtain ⟨r, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, mem_one] at hy
-  obtain ⟨s, hs⟩ := hy
-  exact ⟨Ideal.Quotient.mk _ s, by simp [divQuot_mk, Algebra.smul_def, hs, ha, mul_comm _ r]⟩
+  obtain ⟨e, he⟩ := exists_divQuot_torsionEquiv ha
+  obtain ⟨x, hx⟩ := e.surjective ⟨y, hy⟩
+  exact ⟨x, (he x).symm.trans (congrArg Subtype.val hx)⟩
 
+/-- Every element `y : DivisibleQuot O` is killed by some nonzero element `d : O`. -/
 lemma exists_smul_eq_zero_divisibleQuot (y : DivisibleQuot O) : ∃ d : O, d ≠ 0 ∧ d • y = 0 := by
   induction y using Submodule.Quotient.induction_on with | _ r =>
   obtain ⟨d, s, hs⟩ := IsLocalization.exists_integer_multiple (nonZeroDivisors O) r
   exact ⟨d, nonZeroDivisors.coe_ne_zero d, (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 ⟨s, hs⟩)⟩
 
-/-- Let `X` be a torsion module over a discrete valuation ring `O` with additive valuation `v`. If
-the `a`-torsion of `X` is not all of `X`, then it contains a copy of `O / a`, so its length is at
-least `v(a)`. -/
-lemma addVal_le_length_torsionBy {X : Type} [AddCommGroup X] [Module O X] {a : O}
-    (hX : ∀ z : X, ∃ a' : O, a' ≠ 0 ∧ a' • z = 0) (h_ne : torsionBy O X a ≠ ⊤) :
-    addVal O a ≤ length O (torsionBy O X a) := by
-  obtain ⟨z, hz⟩ : ∃ z : X, a • z ≠ 0 := by simpa [eq_top_iff'] using h_ne
+/-- A torsion element `z` over a discrete valuation ring that survives multiplication by `a`
+gives an embedded copy of `O / a` in the `a`-torsion of its module. -/
+lemma exists_injective_quotSpan_torsionBy {X : Type} [AddCommGroup X] [Module O X] {a : O}
+    {z : X} (hz : a • z ≠ 0) (h_tors : ∃ d : O, d ≠ 0 ∧ d • z = 0) :
+    ∃ f : QuotSpan a →ₗ[O] torsionBy O X a, Function.Injective f := by
   -- The annihilator of `z` is generated by some `b`, which does not divide `a`; so `b = a c`.
   obtain ⟨b, hb⟩ : ∃ b : O, ∀ t : O, t • z = 0 ↔ b ∣ t :=
     (IsPrincipalIdealRing.principal (torsionOf O X z)).principal.imp fun b h_ann t ↦ by
@@ -131,7 +97,7 @@ lemma addVal_le_length_torsionBy {X : Type} [AddCommGroup X] [Module O X] {a : O
   obtain ⟨c, rfl⟩ : a ∣ b := (ValuationRing.dvd_total a b).resolve_right fun h ↦ hz ((hb a).2 h)
   have hc : c ≠ 0 := by
     rintro rfl
-    simpa [hb] using hX z
+    simp [hb] at h_tors
   -- The element `w = c z` is killed exactly by the multiples of `a`, so `t ↦ t w` embeds `O / a`.
   let w : torsionBy O X a := ⟨c • z, by simp [smul_smul, hb]⟩
   let mulW : O →ₗ[O] torsionBy O X a := LinearMap.toSpanSingleton O _ w
@@ -139,9 +105,18 @@ lemma addVal_le_length_torsionBy {X : Type} [AddCommGroup X] [Module O X] {a : O
     ext t
     have h_smul : t • w = 0 ↔ a * c ∣ t * c := by simp [w, Subtype.ext_iff, smul_smul, hb]
     simp [mulW, h_smul, Ideal.mem_span_singleton, mul_dvd_mul_iff_right hc]
-  rw [← length_quot_span_eq_addVal,
-    ((quotEquivOfEq _ _ h_ker).trans mulW.quotKerEquivRange).length_eq]
-  exact length_le_of_injective _ (LinearMap.range mulW).injective_subtype
+  let e := (quotEquivOfEq _ _ h_ker).trans mulW.quotKerEquivRange
+  exact ⟨mulW.range.subtype.comp e.toLinearMap, mulW.range.injective_subtype.comp e.injective⟩
+
+/-- Let `X` be a torsion module over a discrete valuation ring. If the length of the `a`-torsion
+is less than the valuation of `a`, then `a` kills all of `X`. -/
+lemma torsionBy_eq_top_of_length_lt_addVal {X : Type} [AddCommGroup X] [Module O X] {a : O}
+    (hX : ∀ z : X, ∃ d : O, d ≠ 0 ∧ d • z = 0)
+    (h : length O (torsionBy O X a) < addVal O a) : torsionBy O X a = ⊤ := by
+  by_contra h_ne
+  obtain ⟨z, hz⟩ : ∃ z : X, a • z ≠ 0 := by simpa [eq_top_iff'] using h_ne
+  obtain ⟨f, hf⟩ := exists_injective_quotSpan_torsionBy hz (hX z)
+  exact h.not_ge ((length_quot_span_eq_addVal (a := a)).symm.trans_le (length_le_of_injective f hf))
 
 /-- Let O be a discrete valuation ring with normalized valuation v = `addVal O` and fraction field
 K, and write `DivisibleQuot O` for K/O. Let ψ : A → M_d(O) be onto and N an A-submodule of A^ι.

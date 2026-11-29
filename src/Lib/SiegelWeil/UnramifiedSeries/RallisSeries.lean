@@ -7,7 +7,6 @@ import Mathlib.Topology.Algebra.Group.Units
 public import Lib.SiegelWeil.UnramifiedSeries.VacuumCoefficients
 public import Lib.Adelic.AutomorphicForms.Basic
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.Shimura.ComplexTheta.AppellHumbertData
 import Lib.SiegelWeil.RallisInner.VacuumSummability
 
 /-!
@@ -74,6 +73,15 @@ lemma tendstoUniformly_rallisSeries (h_rank : 2 * card n < card m) (b : AutChar 
   obtain ⟨C, hC⟩ := hy
   exact tendstoUniformly_tsum ((summable_norm_vacuumCoeff h_rank b A).mul_right C)
     fun q g ↦ norm_mul_le_of_le le_rfl (hC _)
+
+/-- For `2 * card n < card m` and `y` bounded by `C`, the series `rallisSeries` is bounded by `C`
+times the sum of the moduli of the coefficients of the vacuum. -/
+lemma norm_rallisSeries_le (h_rank : 2 * card n < card m) (b : AutChar E)
+    (A : Set (FinPlace E)) {C : ℝ} (hC : ∀ g : G E s, ‖y g‖ ≤ C) (g : G E s) :
+    ‖rallisSeries (card m) b A y g‖ ≤
+      (∑' q : Gf E n ⧸ localLevel n A, ‖vacuumCoeff (card m) b (cosetRep q).val‖) * C :=
+  tsum_of_norm_bounded ((summable_norm_vacuumCoeff h_rank b A).hasSum.mul_right C)
+    fun _ ↦ norm_mul_le_of_le le_rfl (hC _)
 
 /-- For `2 * card n < card m` and `y` continuous and bounded, the series `rallisSeries` is
 continuous. -/
@@ -238,8 +246,7 @@ lemma isForm_rallisSeries {S : Space E n s} (h_rank : 2 * card n < card m)
   toIsAutomorphic := isAutomorphic_rallisSeries h_rank hb hy.toIsAutomorphic hy.bounded h_level
   bounded := by
     obtain ⟨C, hC⟩ := hy.bounded
-    exact ⟨_, fun g ↦ tsum_of_norm_bounded ((summable_norm_vacuumCoeff h_rank b A).hasSum.mul_right _)
-      fun _ ↦ norm_mul_le_of_le le_rfl (hC _)⟩
+    exact ⟨_, norm_rallisSeries_le h_rank b A hC⟩
   realConv_eq he := by
     rw [realConv_rallisSeries h_rank b A hy.isBoundedMeasurable he, hy.realConv_eq he]
 
@@ -272,8 +279,7 @@ lemma rallisSeries_union {A₁ A₂ : Set (FinPlace E)} (h_rank : 2 * card n < c
       rallisSeries (card m) b A₁ (rallisSeries (card m) b A₂ y) := by
   ext g
   obtain ⟨C, hC⟩ := hy_bdd
-  let e : (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂) ≃
-      Gf E n ⧸ localLevel n (A₁ ∪ A₂) := .ofBijective _ (bijective_mk_cosetRep_mul h_disj)
+  let e := localLevelUnionEquiv (n := n) h_disj
   let term (q : Gf E n ⧸ localLevel n (A₁ ∪ A₂)) : ℂ :=
     vacuumCoeff (card m) b (cosetRep q).val * y (g * (1, (cosetRep q).val))
   have h_summable : Summable term :=
@@ -286,7 +292,7 @@ lemma rallisSeries_union {A₁ A₂ : Set (FinPlace E)} (h_rank : 2 * card n < c
     have h_supp : (cosetRep q₁).val * (cosetRep q₂).val ∈ supportedOn n (A₁ ∪ A₂) :=
       mul_mem (supportedOn_mono Set.subset_union_left (cosetRep _).property)
         (supportedOn_mono Set.subset_union_right (cosetRep _).property)
-    simp only [term, e, Equiv.ofBijective_apply, vacuumCoeff_mul_apply_cosetRep hb _ hy h_supp,
+    simp only [term, e, localLevelUnionEquiv_apply, vacuumCoeff_mul_apply_cosetRep hb _ hy h_supp,
       vacuumCoeff_mul_of_disjoint h_disj _ b (cosetRep q₁).property (cosetRep q₂).property,
       mul_assoc, Prod.mk_mul_mk, mul_one]
   calc rallisSeries (card m) b (A₁ ∪ A₂) y g = ∑' p, term (e p) := (e.tsum_eq term).symm
@@ -372,10 +378,8 @@ lemma tendsto_vacuumSum_inter (h_rank : 2 * card n < card m) (hb : IsUnramifiedO
   let c (q : Gf E n ⧸ localLevel n A) : ℂ := vacuumCoeff (card m) b (cosetRep q).val
   let incl (R : Finset (FinPlace E)) (q : Gf E n ⧸ localLevel n (A ∩ R)) :
       Gf E n ⧸ localLevel n A := (cosetRep q).val
-  have h_inj (R : Finset (FinPlace E)) : Function.Injective (incl R) := by
-    intro q q' h_eq
-    rw [← mk_cosetRep q, ← mk_cosetRep q', QuotientGroup.eq]
-    exact fun w hw ↦ QuotientGroup.eq.1 h_eq w hw.left
+  have h_inj (R : Finset (FinPlace E)) : Function.Injective (incl R) :=
+    cosetRep_injective_of_subset Set.inter_subset_left
   have h_sum (R : Finset (FinPlace E)) :
       ∑' q : Gf E n ⧸ localLevel n A, (Set.range (incl R)).indicator c q =
         vacuumSum n (card m) b (A ∩ R) := by

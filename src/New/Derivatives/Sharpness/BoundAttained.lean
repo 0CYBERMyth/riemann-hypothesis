@@ -111,12 +111,6 @@ namespace Data
 
 open CMLattice Parameters QuadField Pointwise
 
-private lemma map_sum_of_add {ι M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
-    (f : M → N) (h0 : f 0 = 0) (hadd : ∀ x y, f (x + y) = f x + f y)
-    (g : ι → M) (s : Finset ι) : f (∑ i ∈ s, g i) = ∑ i ∈ s, f (g i) :=
-  Finset.cons_induction (by rw [Finset.sum_empty, Finset.sum_empty, h0])
-    (fun _ _ _ ih ↦ by rw [Finset.sum_cons, Finset.sum_cons, hadd, ih]) s
-
 /-- Substitute the linear form `∑ x, μ x • X_(x, b)` (`linearSeries`) in the variables of copy
 `b` into the Taylor series of `f`, and apply `ιₚ : ℂ → ℂ_[p]` to the coefficients. The result is
 the series `taylorVia ιₚ f` along the form `ιₚ ∘ μ` of one copy, renamed into copy `b`. -/
@@ -128,19 +122,13 @@ lemma map_subst_linearSeries_copy {p : ℕ} [Fact p.Prime] [PadicPlace p] {X : T
         (linearSeries fun x : X × Unit ↦ (ιₚ (μ x.1) : ℂ_[p]))) := by
   have h_lhs : (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0) =
       ∑ x : X, μ x • MvPowerSeries.X (x, b, ()) := by
-    rw [linearSeries, sum_prod_type]
-    refine sum_congr rfl fun x _ ↦ ?_
-    rw [sum_prod_type_right, Fintype.sum_unique, PUnit.default_eq_unit]
-    simp only [Prod.mk.injEq, and_true, ite_smul, zero_smul, Fintype.sum_ite_eq']
+    simp only [linearSeries, ite_smul, zero_smul, sum_prod_type, Finset.sum_ite_eq', mem_univ,
+      ↓reduceIte]
   have h_form : (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0).map
       ιₚ = rename (copyEmbedding b) (linearSeries fun x : X × Unit ↦ (ιₚ (μ x.1) : ℂ_[p])) := by
-    let fMap := MvPowerSeries.map (σ := X × Fin k × Unit) ιₚ
-    let gMap := rename (R := ℂ_[p]) (copyEmbedding (X := X) b)
-    rw [h_lhs, map_sum_of_add fMap fMap.map_zero' fMap.map_add', linearSeries,
-      map_sum_of_add gMap gMap.toRingHom.map_zero' gMap.toRingHom.map_add', sum_prod_type]
-    refine sum_congr rfl fun x _ ↦ ?_
-    rw [Fintype.sum_unique, PUnit.default_eq_unit, smul_eq_C_mul, smul_eq_C_mul,
-      RingHom.map_mul fMap, map_C, map_X, map_mul, rename_C, rename_X, copyEmbedding_apply]
+    rw [h_lhs]
+    simp only [smul_eq_C_mul, map_sum, map_mul, map_C, map_X, linearSeries, sum_prod_type,
+      univ_unique, PUnit.default_eq_unit, sum_singleton, rename_C, rename_X, copyEmbedding_apply]
   -- Both sides are the series of `f` substituted into the linear form in the copy `b`.
   rw [PowerSeries.map_subst (.of_constantCoeff_zero (constantCoeff_linearSeries _)), h_form]
   simp only [rename_eq_subst, PowerSeries.subst]
@@ -183,6 +171,84 @@ noncomputable abbrev indicatorDatum {P : Parameters} (D : Data P) (𝔪 : Modulu
     (y₀ : Matrix (Fin 12) Unit 𝔪.ResidueRing) : 𝒮 D.twelveSpace :=
   modDatum (stdSpace D.E Unit) (stdSpace D.E (Fin 12)) 𝔪 (Pi.single y₀ 1) Fock.vacVector
 
+/-- For `e * 3 ≤ c`, the Taylor series at `0` of `P.cmCurve.monomialSection (c - e * 3, 0, e)`
+equals `taylorAtZero P.cmCurve.translatedY ^ e * taylorAtZero P.cmCurve.θ ^ c`. -/
+private lemma taylorAtZero_monomialSection_eq {P : Parameters} {c e : ℕ} (hce : e * 3 ≤ c) :
+    taylorAtZero (P.cmCurve.monomialSection (c - e * 3, 0, e)) =
+      taylorAtZero P.cmCurve.translatedY ^ e * taylorAtZero P.cmCurve.θ ^ c := by
+  have hθ : AnalyticAt ℂ P.cmCurve.θ 0 := P.cmCurve.differentiable_theta.analyticAt 0
+  have h_eq : ∀ z : ℂ, z + P.cmCurve.t ∉ P.cmCurve.Λ →
+      P.cmCurve.monomialSection (c - e * 3, 0, e) z =
+        P.cmCurve.θ z ^ c * P.cmCurve.translatedY z ^ e := by
+    intro z hz
+    rw [P.cmCurve.monomialSection_eq (c - e * 3, 0, e) z hz]
+    dsimp only [monomialDeg]
+    rw [zero_mul, add_zero, Nat.sub_add_cancel hce, pow_zero, one_mul]
+  rw [P.cmCurve.taylorAtZero_congr h_eq,
+    taylorAtZero_mul (hθ.fun_pow _) (P.cmCurve.analyticAt_translatedY_zero.fun_pow _),
+    taylorAtZero_pow hθ, taylorAtZero_pow P.cmCurve.analyticAt_translatedY_zero, mul_comm]
+
+/-- For a resolution product `F` on `D.twelveSpace` at scale `P.cmPeriod / conj ↑D.piMBar`,
+evaluating `D.twelveTaylor F` cancels the scaling factors to `P.periodFactor D.towerExp` and
+gives the product over `J × Fin 12 × Unit` of the Taylor series of `monomialSection` composed with
+`resolutionFormCoeff`. -/
+private lemma twelveTaylor_eq_prod_of_isResolutionProduct {P : Parameters} (D : Data P)
+    {J : Type} [Fintype J] {w : J → D.E} {c : J → ℕ}
+    {monomialDegrees : J × Fin 12 × Unit → ℕ × ℕ × ℕ} {F : 𝒮 D.twelveSpace}
+    (hF : IsResolutionProduct D.twelveSpace P.cmCurve (P.cmPeriod / conj (D.piMBar : ℂ)) w c
+      (fun x : J × Fin 12 × Unit ↦ P.cmCurve.monomialSection (monomialDegrees x)) F) :
+    D.twelveTaylor F = ∏ x : J × Fin 12 × Unit,
+      (taylorAtZero (P.cmCurve.monomialSection (monomialDegrees x))).subst
+        (linearSeries (resolutionFormCoeff (P.periodFactor D.towerExp) w x)) := by
+  have h_scale : P.cmPeriod / conj ↑D.piMBar / P.areaScale *
+      (conj ↑D.piMBar * P.jetScale D.towerExp) = P.periodFactor D.towerExp := by
+    have hπ : conj (D.piMBar : ℂ) ≠ 0 := star_ne_zero.2 D.coe_piMBar_ne_zero
+    rw [jetScale, div_div, div_mul_eq_mul_div, mul_left_comm (P.cmPeriod : ℂ),
+      mul_div_mul_left _ _ hπ, mul_comm (P.cmPeriod : ℂ),
+      div_mul_cancel₀ _ P.cmPeriod.ne_zero, mul_div_cancel_right₀ _ P.areaScale.ne_zero]
+  have h_shift (x : J × Fin 12 × Unit) :
+      resolutionShift (P.cmPeriod / conj ↑D.piMBar) w (0 : Fin 12 × Unit → D.E) x = 0 := by
+    rw [resolutionShift, Pi.zero_apply,
+      Finset.sum_eq_zero fun τ _ ↦ by rw [map_zero, zero_mul], neg_zero, mul_zero]
+  have h := hF.jetSeries_translate 0 (conj ↑D.piMBar * P.jetScale D.towerExp)
+  rw [map_zero, finVec_zero, Space.ϱ, Heisenberg.Rep.rho_zero_apply, h_scale] at h
+  refine h.trans (prod_congr rfl fun x _ ↦ ?_)
+  rw [h_shift x, twistedTranslate, thetaShift_zero]
+
+/-- Applying `ιₚ : ℂ → ℂ_[p]` to the product over `J × Fin 12 × Unit` of the Taylor series of
+`P.cmCurve.monomialSection (c i - e b i * 3, 0, e b i)` along `resolutionFormCoeff` separates it
+into the product over the twelve copies `b : Fin 12` of
+`(∏ i, (taylorVia ιₚ translatedY).subst (linearSeries (μ i)) ^ e b i) * thetaProd μ c`. -/
+private lemma map_prod_subst_monomialSection_eq {P : Parameters} {p : ℕ} [Fact p.Prime]
+    [PadicPlace p] (D : Data P) {J : Type} [Fintype J] {w : J → D.E} {c : J → ℕ}
+    {e : Fin 12 → J → ℕ} (he : ∀ (b : Fin 12) (i : J), e b i * 3 ≤ c i) :
+    (∏ x : J × Fin 12 × Unit,
+      (taylorAtZero (P.cmCurve.monomialSection
+        (c x.1 - e x.2.1 x.1 * 3, 0, e x.2.1 x.1))).subst
+        (linearSeries (resolutionFormCoeff (P.periodFactor D.towerExp) w x))).map ιₚ =
+      ∏ b : Fin 12, rename (copyEmbedding b)
+        ((∏ i : J, (taylorVia ιₚ P.cmCurve.translatedY).subst
+          (linearSeries (P.resolutionForms (p := p) D.towerExp w i)) ^ e b i) *
+          P.cmCurve.thetaProd (P.resolutionForms D.towerExp w) c) := by
+  let copyForm : J × Fin 12 × Unit → D.Φ × Fin 12 × Unit → ℂ :=
+    resolutionFormCoeff (P.periodFactor D.towerExp) w
+  have h_copy (f : ℂ → ℂ) (i : J) (b : Fin 12) :
+      ((taylorAtZero f).subst (linearSeries (copyForm (i, b, ())))).map ιₚ =
+        rename (copyEmbedding b)
+          ((taylorVia ιₚ f).subst
+            (linearSeries (P.resolutionForms (p := p) D.towerExp w i))) :=
+    map_subst_linearSeries_copy f (fun τ ↦ P.periodFactor D.towerExp * conj (New.Φ τ (w i))) b
+  have h_subst (x : J × Fin 12 × Unit) : PowerSeries.HasSubst (linearSeries (copyForm x)) :=
+    .of_constantCoeff_zero (constantCoeff_linearSeries _)
+  rw [map_prod, prod_prod_type_right, prod_prod_type_right, Fintype.prod_unique,
+    PUnit.default_eq_unit]
+  refine prod_congr rfl fun b _ ↦ ?_
+  rw [thetaProd, map_mul, map_prod, map_prod, ← prod_mul_distrib]
+  refine prod_congr rfl fun i _ ↦ ?_
+  rw [taylorAtZero_monomialSection_eq (he b i), PowerSeries.subst_mul (h_subst _),
+    PowerSeries.subst_pow (h_subst _), PowerSeries.subst_pow (h_subst _), map_mul, map_pow,
+    map_pow, h_copy, h_copy, map_pow, map_pow]
+
 /-- Let `D` be admissible data for the parameters `P`, with `K = P.K = ℚ(√-d)` and `E = D.E` the
 cyclotomic extension `P.E D.towerExp` of `K`; `D.Φ` is the set of its infinite places `τ`. Let `w`
 be a tight frame of length `M = D.M` with multiplicities `c`. Let
@@ -209,7 +275,7 @@ lemma exists_integral_isThetaFunction_twelveTaylor_eq {P : Parameters} {p : ℕ}
     (∀ x : Fin 12 × Unit → 𝔸f D.E, ‖(ιₚ (F (finVec x)) : ℂ_[p])‖ ≤ 1) ∧
     IsThetaFunction (star (algebraMap P.K D.E D.piMBar) • idealLattice D.E (Fin 12 × Unit))
       (Space.entireTheta F) := by
-  -- `y ^ e θ ^ c = (y θ ^ 3) ^ e θ ^ (c - 3 e)` is a monomial section of degree `c`
+  -- `y ^ e θ ^ c = (y θ ^ 3) ^ e θ ^ (c - 3 e)` is a monomial section of degree `c`.
   let monomialDegrees (x : J × Fin 12 × Unit) : ℕ × ℕ × ℕ :=
     (c x.1 - e x.2.1 x.1 * 3, 0, e x.2.1 x.1)
   have h_area : P.cmCurve.area = ‖(P.cmPeriod : ℂ)‖ ^ 2 / D.M * D.M * √P.d / 2 := by
@@ -221,55 +287,8 @@ lemma exists_integral_isThetaFunction_twelveTaylor_eq {P : Parameters} {p : ℕ}
     D.piMBar (NeZero.ne D.M) D.piMBar_mul_conj hw monomialDegrees
     (fun x ↦ Nat.sub_add_cancel (he x.2.1 x.1)) cmPeriod_mem_cmCurve_lattice h_area
   refine ⟨F, ?_, hF_int p, h_periods⟩
-  have h_scale : P.cmPeriod / conj ↑D.piMBar / P.areaScale *
-      (conj ↑D.piMBar * P.jetScale D.towerExp) = P.periodFactor D.towerExp := by
-    have hπ : conj (D.piMBar : ℂ) ≠ 0 := star_ne_zero.2 D.coe_piMBar_ne_zero
-    rw [jetScale, div_div, div_mul_eq_mul_div, mul_left_comm (P.cmPeriod : ℂ),
-      mul_div_mul_left _ _ hπ, mul_comm (P.cmPeriod : ℂ),
-      div_mul_cancel₀ _ P.cmPeriod.ne_zero, mul_div_cancel_right₀ _ P.areaScale.ne_zero]
-  -- the form `μ_i` in the variables of copy `b`
-  let copyForm : J × Fin 12 × Unit → D.Φ × Fin 12 × Unit → ℂ :=
-    resolutionFormCoeff (P.periodFactor D.towerExp) w
-  have h_taylor : D.twelveTaylor F = ∏ x : J × Fin 12 × Unit,
-      (taylorAtZero (P.cmCurve.monomialSection (monomialDegrees x))).subst
-        (linearSeries (copyForm x)) := by
-    have h_shift (x : J × Fin 12 × Unit) :
-        resolutionShift (P.cmPeriod / conj ↑D.piMBar) w (0 : Fin 12 × Unit → D.E) x = 0 := by
-      rw [resolutionShift, Pi.zero_apply,
-        Finset.sum_eq_zero fun τ _ ↦ by rw [map_zero, zero_mul], neg_zero, mul_zero]
-    have h := hF.jetSeries_translate 0 (conj ↑D.piMBar * P.jetScale D.towerExp)
-    rw [map_zero, finVec_zero, Space.ϱ, Heisenberg.Rep.rho_zero_apply, h_scale] at h
-    refine h.trans (prod_congr rfl fun x _ ↦ ?_)
-    rw [h_shift x, twistedTranslate, thetaShift_zero]
-  have hθ : AnalyticAt ℂ P.cmCurve.θ 0 := P.cmCurve.differentiable_theta.analyticAt 0
-  have h_monomial (x : J × Fin 12 × Unit) :
-      taylorAtZero (P.cmCurve.monomialSection (monomialDegrees x)) =
-      taylorAtZero P.cmCurve.translatedY ^ e x.2.1 x.1 * taylorAtZero P.cmCurve.θ ^ c x.1 := by
-    have h_eq : ∀ z : ℂ, z + P.cmCurve.t ∉ P.cmCurve.Λ →
-        P.cmCurve.monomialSection (monomialDegrees x) z =
-          P.cmCurve.θ z ^ c x.1 * P.cmCurve.translatedY z ^ e x.2.1 x.1 := by
-      intro z hz
-      rw [P.cmCurve.monomialSection_eq (monomialDegrees x) z hz]
-      dsimp only [monomialDegrees, monomialDeg]
-      rw [zero_mul, add_zero, Nat.sub_add_cancel (he x.2.1 x.1), pow_zero, one_mul]
-    rw [P.cmCurve.taylorAtZero_congr h_eq,
-      taylorAtZero_mul (hθ.fun_pow _) (P.cmCurve.analyticAt_translatedY_zero.fun_pow _),
-      taylorAtZero_pow hθ, taylorAtZero_pow P.cmCurve.analyticAt_translatedY_zero, mul_comm]
-  have h_copy (f : ℂ → ℂ) (i : J) (b : Fin 12) :
-      ((taylorAtZero f).subst (linearSeries (copyForm (i, b, ())))).map ιₚ =
-        rename (copyEmbedding b)
-          ((taylorVia ιₚ f).subst (linearSeries (P.resolutionForms (p := p) D.towerExp w i))) :=
-    map_subst_linearSeries_copy f (fun τ ↦ P.periodFactor D.towerExp * conj (New.Φ τ (w i))) b
-  have h_subst (x : J × Fin 12 × Unit) : PowerSeries.HasSubst (linearSeries (copyForm x)) :=
-    .of_constantCoeff_zero (constantCoeff_linearSeries _)
-  rw [h_taylor, map_prod, prod_prod_type_right, prod_prod_type_right, Fintype.prod_unique,
-    PUnit.default_eq_unit]
-  refine prod_congr rfl fun b _ ↦ ?_
-  rw [thetaProd, map_mul, map_prod, map_prod, ← prod_mul_distrib]
-  refine prod_congr rfl fun i _ ↦ ?_
-  rw [h_monomial (i, b, ()), PowerSeries.subst_mul (h_subst _), PowerSeries.subst_pow (h_subst _),
-    PowerSeries.subst_pow (h_subst _), map_mul, map_pow, map_pow, h_copy, h_copy, map_pow,
-    map_pow]
+  rw [D.twelveTaylor_eq_prod_of_isResolutionProduct hF]
+  exact D.map_prod_subst_monomialSection_eq he
 
 /-- Let `D` be admissible data for the parameters `P`, with CM field `E = D.E` over `K = P.K`, and
 let `F` lie in `𝒮 D.twelveSpace`, the Heisenberg model of functions on the adelic `12 × 1` matrices
@@ -320,9 +339,9 @@ lemma exists_norm_le_norm_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Prim
             Fintype.card_unique (α := Unit), mul_one]
       _ = ∑ i : Y, c i * (∑ y₀ : Matrix (Fin 12) Unit 𝔪.ResidueRing,
             stdLattice.selfDualAddChar D.E (z i y₀) * L (D.indicatorDatum 𝔪 y₀)) * v := by
-        rw [← h_inversion, map_sum_of_add L L.map_zero L.map_add', Finset.sum_mul]
+        rw [← h_inversion, map_sum L, Finset.sum_mul]
         refine sum_congr rfl fun i _ ↦ ?_
-        rw [hz i, L.map_smul, smul_eq_mul, map_sum_of_add L L.map_zero L.map_add']
+        rw [hz i, L.map_smul, smul_eq_mul, map_sum L]
         congr 2
         exact sum_congr rfl fun y₀ _ ↦ by rw [L.map_smul, smul_eq_mul]
       _ = _ := by
@@ -333,7 +352,7 @@ lemma exists_norm_le_norm_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Prim
   obtain ⟨y₀, h_max⟩ := Finite.exists_max fun y₁ : Matrix (Fin 12) Unit 𝔪.ResidueRing ↦
     ‖(ιₚ (L (D.indicatorDatum 𝔪 y₁)) : ℂ_[p])‖
   refine ⟨y₀, ?_⟩
-  rw [h_sum, map_sum_of_add ιₚ ιₚ.map_zero' ιₚ.map_add']
+  rw [h_sum, map_sum ιₚ]
   refine norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun x _ ↦ ?_
   rw [map_mul, map_mul, norm_mul, norm_mul, norm_map_selfDualAddChar, one_mul]
   exact (mul_le_mul_of_nonneg_right (hc x.1) (norm_nonneg _)).trans
@@ -442,13 +461,11 @@ lemma norm_map_mul_intVacuum_le {P : Parameters} (D : Data P) {l : D.Φ → ℕ}
   have h_exponent : 12 * D.f * Real.log D.M + 2 * D.f * D.lossFactorCount * Real.log lossBase +
       12 * (P.constantBound * D.q₁ ^ 2) ≤ D.f * D.m / D.k * D.b := by
     rw [h_lossBase, lossFactorCount]
-    exact D.le_of_hasLogBound
+    exact D.le_of_hasLogBound (by scale_grind D)
   rw [map_mul, norm_mul, map_natCast, Complex.norm_natCast]
   exact (mul_le_mul h_int h_vac (norm_nonneg _) (exp_nonneg _)).trans
     (by rw [← exp_add]; exact Real.exp_le_exp.2 h_exponent)
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.univ in
 /-- Sharpness. Let `D` be admissible data for the parameters `P`, with `K = ℚ(√-d)` for the prime
 `d = P.d` and `E = D.E = P.E D.towerExp` the extension of `K` by the roots of unity of order
 `q₁ = D.q₁`. For degrees `l` with `κ ≤ l ≤ κ + x ^ 42` at the weights `κ = D.weight` there is a

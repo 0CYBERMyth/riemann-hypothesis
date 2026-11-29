@@ -141,6 +141,7 @@ section Projections
 
 variable {F K U Y}
 
+/-- The representation of a lattice in the class is admissible for `nearOne Γ ⊔ F`. -/
 lemma InClass.isAdmissible (h : InClass F K U Y) : IsAdmissible Y.ρ (nearOne Γ ⊔ F) := h.left
 
 /-- The jumps of a lattice in the class at the embedding `g` lie in `U g`. -/
@@ -301,7 +302,7 @@ lemma InClass.of_jointly_injective [IsDomain O] {ι : Type*} [Finite ι] {M : ι
     (h : ∀ a : ι, InClass F K U (M a)) (f : ∀ a : ι, Y →ₗ[O] M a)
     (hf : ∀ (a : ι) (g : Γ) (x : Y), f a (Y.ρ g x) = (M a).ρ g (f a x))
     (h_inj : ∀ x : Y, (∀ a : ι, f a x = 0) → x = 0) : InClass F K U Y := by
-  have := Fintype.ofFinite ι
+  let := Fintype.ofFinite ι
   refine ⟨?_, fun g u hu ↦ ?_, fun s Q hK hs ↦ ?_⟩
   · exact .of_jointly_injective le_sup_left (fun a ↦ (h a).isAdmissible) (fun a ↦ f a)
       (fun a ↦ .of_forall (hf a)) h_inj
@@ -521,8 +522,8 @@ lemma Period.exists_dual_reduction (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) {
     -- `x` is in the kernel when all values `b x y` are divisible by `ℓᵐ`, and a linear form all
     -- of whose values are divisible by `ℓᵐ` is `ℓᵐ` times a linear form
     have h_ker_iff : x ∈ r.ker ↔ ∀ y : L, ∃ a : ℤ_[ℓ], a * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
-      simp [u, ext_iff, hq_surj.forall, hr, zmodPowToUnits, (rootPowHom ..).property,
-        map_eq_zero_iff, ← RingHom.mem_ker, ker_toZModPow, mem_span_singleton]
+      simp [u, ext_iff, hq_surj.forall, hr, map_eq_zero_iff, zmodPowToUnits_injective,
+        Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
     have h_mult_iff : x ∈ pPowMultiples L' m ↔
         ∃ f : Dual ℤ_[ℓ] L, ∀ y : L, f y * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
       simp [b.symm.surjective.exists, ← b.injective.eq_iff, ext_iff, mul_comm (_ ^ m)]

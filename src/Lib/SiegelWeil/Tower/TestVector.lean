@@ -2,6 +2,7 @@ module
 
 import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.SiegelWeil.Tower.RealConeIntegral
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
@@ -121,8 +122,8 @@ lemma framePoint_apply (h : D.IsAdapted 1 b) (a : InfinitePlace E × r → ℂ)
     framePoint h a z c (w, l) =
       (atRealPlace (D.frameAt 1 b) w *ᵥ (vecToMatrix a w ⊕ᵥ vecToMatrix c w ⊕ᵥ vecToMatrix z w))
         l := by
-  rw [framePoint_eq_mulVec h]
-  simp [realMatrix, mulVec, dotProduct, blockDiagonal, sum_prod_type]
+  rw [framePoint_eq_mulVec h, realMatrix_mulVec_apply]
+  rfl
 
 /-- The projection `posProj` on the positive coordinates sends the point `L a + I z + K c`
 (`framePoint h a z c`) to the point with `a` and `c` replaced by their midpoint and `z` by its
@@ -266,14 +267,6 @@ section LinearAlgebra
 variable {r r' : Type} [Fintype r] [DecidableEq r] [Fintype r'] [DecidableEq r'] {t : r → ℤˣ}
   {t' : r' → ℤˣ}
 
-/-- The determinant of a matrix with rows and columns indexed by `Unit ⊕ Unit`. -/
-lemma det_unit_sum_unit (N : Matrix (Unit ⊕ Unit) (Unit ⊕ Unit) ℂ) :
-    N.det = N (.inl ()) (.inl ()) * N (.inr ()) (.inr ()) -
-      N (.inl ()) (.inr ()) * N (.inr ()) (.inl ()) := by
-  let e : Fin 2 ≃ Unit ⊕ Unit := finTwoEquiv.trans Equiv.boolEquivPUnitSumPUnit
-  rw [← det_submatrix_equiv_self e, det_fin_two]
-  rfl
-
 /-- Two signs have product `1` exactly when they are equal. -/
 lemma units_int_mul_eq_one_iff (a b : ℤˣ) : a * b = 1 ↔ a = b := by
   revert a b
@@ -329,7 +322,7 @@ lemma principalMinor_conj_fromBlocks {P : Matrix r' ((Unit ⊕ Unit) ⊕ r) ℂ}
     nth_rw 1 [← hP]
     simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Matrix.mul_assoc]
   have h_plane : (1 - e * (1 - a • 1)).det = a := by
-    rw [det_unit_sum_unit]
+    rw [det_sum_unique]
     obtain rfl | rfl := Int.units_eq_one_or σ <;>
       simp [he, Matrix.mul_apply, Matrix.one_apply, Fintype.sum_sum_type] <;> ring
   rw [principalMinor_eq_det, h_conj, det_conj_of_mul_eq_one hP hP', det_fromBlocks_zero₂₁,
@@ -355,7 +348,7 @@ def detPolyMatrix (s : n → ℤˣ) (t : r → ℤˣ) (F : InfinitePlace E → M
     (w : InfinitePlace E) (σ : ℤˣ) : Matrix {i : r // t i = σ} {i : r // t i = σ}
       (MvPolynomial {c : InfinitePlace E × r × n // realSigns E (homSigns s t) c = 1} ℂ) :=
   of fun l i ↦ ∑ j : {j : n // s j = σ},
-    C (star (F w j l)) * X ⟨(w, i, j), by simp [pairSign, i.2, j.2]⟩
+    C (star (F w j l)) * X ⟨(w, i, j), by simp [pairSign, i.property, j.property]⟩
 
 /-- The determinant polynomial: the product over the infinite places `w` of the `m w`-th power of
 the determinant of `detPolyMatrix` on the positive block and the `(m w + 2 k)`-th power of that on
@@ -390,10 +383,11 @@ lemma detVector_apply (k : ℕ) (m : InfinitePlace E → ℕ) (F : InfinitePlace
       (starRingEnd ℂ) (F w j l) * (starRingEnd ℂ) (if σ * s j = 1 then u (w, i, j) else 0)
     have h_zero : ∑ j : {j : n // ¬s j = σ},
         (starRingEnd ℂ) (F w j l) * (starRingEnd ℂ) (if σ * s j = 1 then u (w, i, j) else 0) = 0 :=
-      Fintype.sum_eq_zero _ fun j ↦ by simp [units_int_mul_eq_one_iff, Ne.symm j.2]
+      Fintype.sum_eq_zero _ fun j ↦ by simp [units_int_mul_eq_one_iff, Ne.symm j.property]
     rw [h_zero, add_zero] at h_split
     simp [detPolyMatrix, posCoordMatrix, toSquareBlockProp, Matrix.mul_apply, holomorphicCoord_eq,
-      posProj, mulVec_diagonal, pairSign, i.2, mul_comm, ← h_split, fun j : {j // s j = σ} ↦ j.2]
+      posProj, mulVec_diagonal, pairSign, i.property, mul_comm, ← h_split,
+      fun j : {j // s j = σ} ↦ j.property]
   have h_minor (w : InfinitePlace E) (σ : ℤˣ) :
       eval (holomorphicCoord (realSigns E (homSigns s t)) u ∘ Subtype.val)
         (detPolyMatrix s t F w σ).det =
@@ -425,8 +419,8 @@ lemma aeval_det_detPolyMatrix (F : InfinitePlace E → Matrix n r ℂ) {g : GInf
       have h_zero : ∑ i : {i : r // ¬t i = σ}, (g w : Matrix r r ℂ) i a •
           (X (w, (i : r), (j : n)) : MvPolynomial (InfinitePlace E × r × n) ℂ) = 0 :=
         Fintype.sum_eq_zero _ fun i ↦ by
-          rw [mem_blockDiagAlg.1 (hg w) i a (fun h ↦ i.2 (h.trans a.2)), zero_smul]
-      rw [h_sub w a j (a.2.trans j.2.symm), ← h_split, h_zero, add_zero]
+          rw [mem_blockDiagAlg.1 (hg w) i a (fun h ↦ i.property (h.trans a.property)), zero_smul]
+      rw [h_sub w a j (a.property.trans j.property.symm), ← h_split, h_zero, add_zero]
       simp [smul_eq_C_mul]
     simp [detPolyMatrix, Matrix.mul_apply, toSquareBlockProp, h_var, Finset.mul_sum, Finset.sum_mul]
     rw [Finset.sum_comm]

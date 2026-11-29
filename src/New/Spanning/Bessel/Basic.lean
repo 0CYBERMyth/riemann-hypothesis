@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.Order.Star.Real
@@ -76,6 +77,7 @@ variable {𝔰 : Shape} {y s : 𝔰.G₁} (a : Fin (𝔰.ϱ + 1))
 /-- For y in G₁, the infimum of ‖sy‖ + 1 (operator norm) over s in the Bessel subgroup S. -/
 def besselLength (y : 𝔰.G₁) : ℝ := ⨅ s : besselS, (‖(s.val * y).val.val‖ + 1)
 
+/-- The length `besselLength y`, an infimum of numbers `‖s * y‖ + 1`, is nonnegative. -/
 lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y :=
   Real.iInf_nonneg fun _ ↦ by positivity
 
@@ -83,6 +85,8 @@ lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y :=
 norm at most ρ. -/
 def frameBox (ρ : ℝ) : Set 𝔰.G₁ := {y : 𝔰.G₁ | ∀ a : Fin (𝔰.ϱ + 1), ‖frameVector y a‖ ≤ ρ}
 
+/-- The vector `frameVector y a` = y⁻¹ f_a of the moved frame depends continuously on `y` in the
+unitary group `𝔰.G₁`. -/
 @[fun_prop]
 lemma continuous_frameVector : Continuous fun y : 𝔰.G₁ ↦ frameVector y a := by
   fun_prop [frameVector]
@@ -131,12 +135,12 @@ lemma norm_sum_le_mul_norm_sum_frameVector {ι : Type*} [Fintype ι] (e : ι →
   grw [← l2_opNorm_mulVec, ← PiLp.norm_apply_le _ i]
   simp [frameVector, mulVec_sum, mulVec_smul, ← Matrix.mul_apply, mulVec_apply_eq_sum]
 
+/-- For `s` in the Bessel subgroup `besselS`, the length `besselLength y` is at most `‖s * y‖ + 1`
+(operator norm). -/
 lemma besselLength_le_norm_mul_add_one (hs : s ∈ besselS) :
     besselLength y ≤ ‖(s * y).val.val‖ + 1 :=
   csInf_le ⟨1, Set.forall_mem_range.mpr (by simp)⟩ ⟨⟨s, hs⟩, rfl⟩
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- If `besselLength y ≤ T`, then some `u` in the unipotent group `besselU` gives `‖u * y‖ ≤ T` in
 operator norm. -/
 lemma RealPlace.exists_norm_le_of_besselLength_le {T : ℝ} (hT : besselLength y ≤ T) :
@@ -150,6 +154,8 @@ lemma RealPlace.exists_norm_le_of_besselLength_le {T : ℝ} (hT : besselLength y
   rw [← h_inv, mul_assoc, norm_embedH_mul]
   linarith
 
+/-- The length `besselLength` is left invariant under the Bessel subgroup: `besselLength (s * y)` is
+`besselLength y` for `s` in `besselS`. -/
 lemma besselLength_besselS_mul (hs : s ∈ besselS) : besselLength (s * y) = besselLength y :=
   (Equiv.mulRight ⟨s, hs⟩).iInf_congr (by simp [mul_assoc])
 
@@ -312,29 +318,22 @@ lemma gramSchmidt_eq_of_sub_mem_span {ι V : Type*} [LinearOrder ι] [LocallyFin
     [WellFoundedLT ι] [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
     (h_sub : ∀ a : ι, v a - w a ∈ Submodule.span ℂ (w '' Set.Iio a)) :
     gramSchmidt ℂ v = gramSchmidt ℂ w := by
-  -- The difference `d` of the two vectors of index `a` lies in the span `B` of the earlier ones,
-  -- which agree by induction, and is orthogonal to `B`.
   funext a
   induction a using WellFoundedLT.induction with | ind a ih
-  let B : Submodule ℂ V := .span ℂ (gramSchmidt ℂ w '' Set.Iio a)
-  have h_proj (x : ι → V) (hx : ∀ b < a, gramSchmidt ℂ x b = gramSchmidt ℂ w b) :
-      x a - gramSchmidt ℂ x a ∈ B ∧ gramSchmidt ℂ x a ∈ Bᗮ := by
-    constructor
-    · rw [gramSchmidt_def'' ℂ x a, add_sub_cancel_left]
-      exact B.sum_mem fun b hb ↦ B.smul_mem _
-        (Submodule.subset_span ⟨b, mem_Iio.1 hb, (hx b (mem_Iio.1 hb)).symm⟩)
-    · suffices h_perp : B ⟂ ℂ ∙ gramSchmidt ℂ x a from
-        h_perp.ge (Submodule.mem_span_singleton_self _)
-      refine Submodule.isOrtho_span.2 ?_
-      rintro _ ⟨b, hb, rfl⟩ _ rfl
-      simpa only [hx b hb] using gramSchmidt_orthogonal ℂ x (ne_of_lt hb)
-  obtain ⟨hv_span, hv_orth⟩ := h_proj v ih
-  obtain ⟨hw_span, hw_orth⟩ := h_proj w fun _ _ ↦ rfl
-  have h_diff : v a - w a ∈ B := (span_gramSchmidt_Iio ℂ w a).ge (h_sub a)
-  have h_span : gramSchmidt ℂ v a - gramSchmidt ℂ w a ∈ B := by
-    simpa [sub_sub_sub_comm] using B.sub_mem h_diff (B.sub_mem hv_span hw_span)
-  exact sub_eq_zero.1 (inner_self_eq_zero.1
-    (B.inner_right_of_mem_orthogonal h_span (Bᗮ.sub_mem hv_orth hw_orth)))
+  let line (i : Iio a) : Submodule ℂ V := ℂ ∙ gramSchmidt ℂ w i
+  have h_orth : Pairwise fun i j ↦ line i ⟂ line j := fun i j hij ↦ by
+    simpa [line] using gramSchmidt_orthogonal ℂ w (Subtype.coe_injective.ne hij)
+  have h_mem : v a - w a ∈ ⨆ i, line i := by
+    apply (Submodule.span_le.mpr ?_) ((span_gramSchmidt_Iio ℂ w a).ge (h_sub a))
+    rintro _ ⟨i, hi, rfl⟩
+    exact (le_iSup line ⟨i, mem_Iio.mpr hi⟩) (Submodule.mem_span_singleton_self _)
+  -- Subtracting the projections onto the earlier lines removes the entire difference.
+  have h_proj := (OrthogonalFamily.of_pairwise h_orth).sum_projection_of_mem_iSup _ h_mem
+  simp only [map_sub, sum_sub_distrib] at h_proj
+  have h_prev (i : Iio a) : gramSchmidt ℂ v i = gramSchmidt ℂ w i := ih i (mem_Iio.1 i.2)
+  rw [gramSchmidt, gramSchmidt]
+  simp_rw [h_prev]
+  exact sub_eq_sub_iff_sub_eq_sub.mpr h_proj.symm
 
 /-- The vectors obtained from the frame `y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z` by the Gram–Schmidt process for
 the Euclidean product; they are pairwise orthogonal and are not normalised. -/
@@ -346,6 +345,8 @@ vectors `orthoFrame y`. -/
 noncomputable def gramSchmidtMatrix : 𝔰.FrameMatrix :=
   unitriangularMatrix fun p ↦ ⟪orthoFrame y p.1.1, frameVector y p.1.2⟫_ℂ / ‖orthoFrame y p.1.1‖ ^ 2
 
+/-- Gram–Schmidt vectors `orthoFrame y a` and `orthoFrame y b` with `a ≠ b` are orthogonal for the
+Euclidean product. -/
 lemma inner_orthoFrame_eq_zero_of_ne {a b : Fin (𝔰.ϱ + 1)} (hab : a ≠ b) :
     ⟪orthoFrame y a, orthoFrame y b⟫_ℂ = 0 := gramSchmidt_orthogonal ℂ _ hab
 
@@ -391,17 +392,19 @@ theorem orthoFrame_besselS_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s ∈ besse
   · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b, hba, rfl⟩)
   · simp [frameMatrix_unitriangular hu b a hab.le, hab.ne']
 
+/-- The vectors of the moved frame are linearly independent because they are distinct columns
+of the invertible matrix `y⁻¹`. -/
+lemma linearIndependent_frameVector : LinearIndependent ℂ (frameVector y) := by
+  have h := (linearIndependent_col_iff_isUnit.2 y⁻¹.val.isUnit).comp 𝔰.besselFrame
+    besselFrame_injective
+  let e := (WithLp.linearEquiv 2 ℂ (𝔰.BesselIndex → ℂ)).symm
+  exact h.map' e.toLinearMap e.ker
+
 /-- A Gram–Schmidt vector `orthoFrame y a` is not longer than the vector `frameVector y a` of the
 moved frame (y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z) from which it comes. -/
 lemma norm_orthoFrame_le : ‖orthoFrame y a‖ ≤ ‖frameVector y a‖ := by
-  -- `‖f‖ ^ 2 = ⟪f, y⁻¹ f_a⟫` for `f = orthoFrame y a`, by orthogonality
-  have h_inner : ⟪orthoFrame y a, frameVector y a⟫_ℂ = ‖orthoFrame y a‖ ^ 2 := by
-    rw [frameVector_eq_sum_orthoFrame, inner_sum, sum_eq_single a _ (by simp)]
-    · simp [gramSchmidtMatrix, unitriangularMatrix]
-    · simp +contextual [inner_smul_right, inner_orthoFrame_eq_zero_of_ne y (Ne.symm _)]
-  have h_sq : ‖orthoFrame y a‖ * ‖orthoFrame y a‖ ≤ ‖orthoFrame y a‖ * ‖frameVector y a‖ := by
-    simpa [h_inner, sq] using norm_inner_le_norm (𝕜 := ℂ) (orthoFrame y a) (frameVector y a)
-  nlinarith [norm_nonneg (orthoFrame y a), norm_nonneg (frameVector y a)]
+  simpa [orthoFrame, gramSchmidtNormed_unit_length a (linearIndependent_frameVector y)] using
+    norm_inner_le_norm (𝕜 := ℂ) (gramSchmidtNormed ℂ (frameVector y) a) (frameVector y a)
 
 /-- The Gram–Schmidt vectors `orthoFrame y a` of the moved frame (y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z) have
 length at least `‖y‖⁻¹`, with the operator norm of `y`. -/
@@ -418,8 +421,9 @@ lemma one_le_norm_mul_norm_orthoFrame : 1 ≤ ‖y.val.val‖ * ‖orthoFrame y 
         (𝔰.besselFrame a)
   simpa [frameMatrix_unitriangular (inv_mem hu) a a le_rfl] using h_entry
 
-lemma orthoFrame_ne_zero : orthoFrame y a ≠ 0 := fun h_zero ↦
-  zero_lt_one.not_ge (by simpa [h_zero] using one_le_norm_mul_norm_orthoFrame y a)
+/-- The Gram–Schmidt vectors `orthoFrame y a` of the moved frame are nonzero. -/
+lemma orthoFrame_ne_zero : orthoFrame y a ≠ 0 :=
+  gramSchmidt_ne_zero a (linearIndependent_frameVector y)
 
 /-- If `besselLength y`, the infimum of ‖s y‖ + 1 over `s` in the Bessel subgroup `besselS`, is at
 most `M`, the Gram–Schmidt vectors `orthoFrame y a` of the moved frame (y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z)
@@ -433,6 +437,10 @@ theorem norm_orthoFrame_mem_Icc (h_size : besselLength y ≤ M) :
   constructor
   · grw [inv_le_iff_one_le_mul₀' hM, ← h_norm, ← one_le_norm_mul_norm_orthoFrame]
   · grw [norm_orthoFrame_le, norm_frameVector_le, h_norm]
+
+/-- The Gram–Schmidt vectors `orthoFrame y` of the moved frame are linearly independent. -/
+lemma linearIndependent_orthoFrame : LinearIndependent ℂ (orthoFrame y) :=
+  gramSchmidt_linearIndependent (linearIndependent_frameVector y)
 
 /-- For `y` in the unitary group `𝔰.G₁`, let `gramSchmidtMatrix y` be the unitriangular matrix of
 the moved frame in its Gram–Schmidt vectors. Let `s` lie in the Bessel subgroup `besselS`, the group
@@ -457,29 +465,25 @@ theorem gramSchmidtMatrix_besselS_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s �
       smul_smul]
     exact sum_comm.trans (sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by rw [mul_comm])
   ext a b
-  exact Fintype.linearIndependent_iffₛ.1
-    (linearIndependent_of_ne_zero_of_inner_eq_zero (orthoFrame_ne_zero y)
-      fun _ _ ↦ inner_orthoFrame_eq_zero_of_ne y) (C · b)
+  exact Fintype.linearIndependent_iffₛ.1 (linearIndependent_orthoFrame y) (C · b)
     (gramSchmidtMatrix y · b) (h_same_expansion b) a
 
 /-- The Gram–Schmidt vectors `orthoFrame y a` of the moved frame (y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z) depend
 continuously on `y` in the unitary group `𝔰.G₁`. -/
 lemma continuous_orthoFrame : Continuous fun y : 𝔰.G₁ ↦ orthoFrame y a := by
-  -- Induction along the Gram–Schmidt recursion, which divides only by nonzero lengths.
-  induction a using WellFoundedLT.induction with | ind a ih
-  have h_step (y : 𝔰.G₁) : orthoFrame y a = frameVector y a - ∑ i ∈ Iio a,
-      (⟪orthoFrame y i, frameVector y a⟫_ℂ / ‖orthoFrame y i‖ ^ 2) • orthoFrame y i :=
-    eq_sub_of_add_eq (gramSchmidt_def'' ℂ (frameVector y) a).symm
-  rw [funext h_step]
-  refine (continuous_frameVector a).sub (continuous_finsetSum _ fun i hi ↦ ?_)
-  have := ih i (mem_Iio.1 hi)
-  fun_prop (disch := simp [orthoFrame_ne_zero])
+  rw [← continuousOn_univ]
+  intro y _
+  exact ContinuousWithinAt.gramSchmidt a (fun i _ ↦ (continuous_frameVector i).continuousWithinAt)
+    ((linearIndependent_frameVector y).linearIndepOn _)
 
+/-- The unitriangular matrix `gramSchmidtMatrix y` of the moved frame in its Gram–Schmidt vectors
+depends continuously on `y` in the unitary group `𝔰.G₁`. -/
 lemma continuous_gramSchmidtMatrix : Continuous (gramSchmidtMatrix : 𝔰.G₁ → 𝔰.FrameMatrix) := by
   refine continuous_unitriangularMatrix.comp (continuous_pi fun p ↦ ?_)
   have := continuous_orthoFrame (𝔰 := 𝔰) p.val.1
   fun_prop (disch := simp [orthoFrame_ne_zero])
 
+/-- Each entry `gramSchmidtMatrix y a b` is a measurable function of `y` in `𝔰.G₁`. -/
 lemma measurable_gramSchmidtMatrix : Measurable fun y : 𝔰.G₁ ↦ gramSchmidtMatrix y a b :=
   (continuous_gramSchmidtMatrix.matrix_elem a b).measurable
 
@@ -652,25 +656,20 @@ lemma fromBlocks_one_mul_eq_one {X Y : Matrix (𝔰.κ ⊕ Unit) (𝔰.κ ⊕ Un
 
 /-- The invertible matrix whose columns are the lattice basis (e_a; x_i for i ≠ k₀, v, z; e*_a),
 v = x_{k₀}/p̄ + z/(p p̄), in the standard basis. -/
-def besselLatticeBasis : GL 𝔰.BesselIndex R where
+def besselLatticeBasis : GL 𝔰.BesselIndex R :=
   -- Both matrices are the identity on the `e_a` and `e*_a`; only the middle block is not trivial.
-  val :=
-    fromBlocks 1 0 0
+  delta% Units.mkOfMulEqOne
+    (fromBlocks 1 0 0
       (fromBlocks
         (fromBlocks (scaleAt (star p⁻¹.val) 𝔰.k₀) 0
           (of fun _ j ↦ if j = 𝔰.k₀ then ↑(p * star p)⁻¹ else 0) 1)
-        0 0 1)
-  inv := fromBlocks 1 0 0 (fromBlocks (fromCols (middleInclusionMatrix 𝔰 p) (fromRows 0 1)) 0 0 1)
-  val_inv := by
-    rw [fromCols_middleInclusionMatrix]
-    refine fromBlocks_one_mul_eq_one 𝔰 (fromBlocks_scaleAt_mul_eq_one 𝔰 ?_ ?_)
-    · simp [← star_mul]
-    · simp [mul_right_comm _ (↑p⁻¹ : R), ← star_mul]
-  inv_val := by
-    rw [fromCols_middleInclusionMatrix]
-    refine fromBlocks_one_mul_eq_one 𝔰 (fromBlocks_scaleAt_mul_eq_one 𝔰 ?_ ?_)
-    · simp [← star_mul]
-    · simp [mul_comm (star (↑p⁻¹ : R))]
+        0 0 1))
+    (fromBlocks 1 0 0 (fromBlocks (fromCols (middleInclusionMatrix 𝔰 p) (fromRows 0 1)) 0 0 1))
+    (by
+      rw [fromCols_middleInclusionMatrix]
+      refine fromBlocks_one_mul_eq_one 𝔰 (fromBlocks_scaleAt_mul_eq_one 𝔰 ?_ ?_)
+      · simp [← star_mul]
+      · simp [mul_right_comm _ (↑p⁻¹ : R), ← star_mul])
 
 variable {𝔰} {T : 𝔰.Form R} (γ : T.G)
 
@@ -709,6 +708,15 @@ abbrev isotropicFramePair : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ
 
 /-! ### The Gram determinant of two frames -/
 
+omit [StarRing R] in
+/-- On the Bessel frame the split form has only the last diagonal entry `-N`. -/
+lemma middleGram_submatrix_besselFrame (N : R) :
+    (𝔰.middleGram N).splitGram.submatrix 𝔰.besselFrame 𝔰.besselFrame = single 𝔰.top 𝔰.top (-N) := by
+  ext a b
+  cases a using lastCases <;> cases b using lastCases <;>
+    simp [Shape.besselFrame, Shape.Form.splitGram, Shape.middleGram,
+      (castSucc_ne_last _).symm]
+
 /-- Let `N` be self-adjoint in the commutative star ring `R`, let h be the form of ϱ hyperbolic
 planes and the middle block diag(1, …, 1, −N), and let `γ` be an isometry of h. The Gram matrix of
 the frame f = (e₁, …, e_ϱ, z) and its image γf, side by side in `framePair γ`, has both diagonal
@@ -718,12 +726,6 @@ lemma gram_framePair (N : R) (hN : star N = N) (γ : (𝔰.middleGram N).G) :
     (framePair γ)ᴴ * (𝔰.middleGram N).splitGram * framePair γ =
       fromBlocks (single 𝔰.top 𝔰.top (-N)) ((𝔰.middleGram N).frameGram γ)
         ((𝔰.middleGram N).frameGram γ)ᴴ (single 𝔰.top 𝔰.top (-N)) := by
-  have h_frame : (𝔰.middleGram N).splitGram.submatrix 𝔰.besselFrame 𝔰.besselFrame =
-      single 𝔰.top 𝔰.top (-N) := by
-    ext a b
-    cases a using lastCases <;> cases b using lastCases <;>
-      simp [Shape.besselFrame, Shape.Form.splitGram, Shape.middleGram,
-        (castSucc_ne_last _).symm]
   have h_herm : (𝔰.middleGram N).splitGramᴴ = (𝔰.middleGram N).splitGram := by
     simp [Shape.Form.splitGram, Shape.middleGram, ← Matrix.ext_iff, hN, Matrix.one_apply,
       apply_ite star, @eq_comm (Fin 𝔰.ϱ), @eq_comm 𝔰.κ]
@@ -733,7 +735,7 @@ lemma gram_framePair (N : R) (hN : star N = N) (γ : (𝔰.middleGram N).G) :
   rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mul_fromCols,
     h_block, h_block, h_block, h_block,
     show γ.val.valᴴ * _ * _ = _ from mem_unitaryGroupOf_iff.1 γ.property]
-  simp [h_frame, h_herm, Shape.Form.frameGram]
+  simp [middleGram_submatrix_besselFrame, h_herm, Shape.Form.frameGram]
 
 /-- Let `N` be self-adjoint in the commutative star ring `R`, let h be the form of ϱ hyperbolic
 planes and the middle block diag(1, …, 1, −N), and let `γ` be an isometry of h. The columns of
@@ -786,6 +788,7 @@ k ≥ 1 the middle factor is vol U(k)/vol U(k−1), so that c_G = vol U(k)² / (
 U(k−1)). -/
 def Shape.openCellConst : ℝ := volU 𝔰.k / volU 𝔰.r * sphereDensity 𝔰.k 1
 
+/-- The constant c_G = `𝔰.openCellConst` is positive. -/
 lemma Shape.openCellConst_pos (𝔰 : Shape) : 0 < 𝔰.openCellConst := by
   refine mul_pos (div_pos (volU_pos _) (volU_pos _)) ?_
   rw [sphereDensity]
@@ -801,6 +804,7 @@ variable {𝔰} (y : 𝔰.G₁) {I : Type} [Fintype I] [DecidableEq I] (W : 𝔰
 /-- The length `besselLength y` in units of `b ^ (6 n)`, and at least one; here n = ϱ + 1. -/
 def scaledBesselLength (y : 𝔰.G₁) (b : ℝ) : ℝ := max 1 (besselLength y / b ^ (6 * 𝔰.n))
 
+/-- The scaled length `scaledBesselLength y b` is at least one. -/
 lemma one_le_scaledBesselLength (y : 𝔰.G₁) (b : ℝ) : 1 ≤ scaledBesselLength y b := le_max_left _ _
 
 /-- If `2 ≤ b` and the length `besselLength y` exceeds half of `b ^ (6 n + 2)`, with n = ϱ + 1, then

@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import Lib.CM.FormalGroup.FormalParameter
 import Lib.General.Algebra.SeriesBounds
 import New.Derivatives.FormalGroup.ThetaProducts
@@ -143,6 +144,12 @@ lemma exists_isGreatest_norm_deriv (n : ℕ) : ∃ i : ℕ, IsGreatest
     Set.forall_mem_image.2 fun g hg ↦ ?_⟩
   simpa [norm_mul] using mul_le_mul_of_nonneg_left (h_max g hg) (norm_nonneg _)
 
+/-- The greatest norm `C.maxDerivNorm n` of `g⁽ⁿ⁾(0) = n! · coeff n g` is attained by some `g` in
+`𝒪[[y]] = C.integralSeriesRing`. -/
+lemma exists_norm_deriv_eq_maxDerivNorm (n : ℕ) :
+    ∃ g ∈ C.integralSeriesRing, ‖n ! * coeff n g‖ = C.maxDerivNorm (p := p) n :=
+  (C.exists_isGreatest_norm_deriv n).elim fun _i hi ↦ hi.csSup_mem
+
 variable {C} in
 /-- For `g` in `𝒪[[y]] = C.integralSeriesRing`, the norm of `g⁽ⁿ⁾(0) = n! · coeff n g` is at most
 `C.maxDerivNorm n`. -/
@@ -250,11 +257,14 @@ lemma pow_le_maxDerivNorm_of_eq_primeNorm_pow {n j : ℕ} (hn : n + 1 = primeNor
     ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤ C.maxDerivNorm (p := p) (n + 1) := by
   have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
   calc ((p : ℝ) ^ (-gammaPrime d p)) ^ n
-      = ((p : ℝ) ^ (-(1 / (p - 1)) : ℝ)) ^ n * ((p : ℝ) ^ varpiValuation d p) ^ n := by
-        rw [← mul_pow, ← Real.rpow_add hp, neg_add_eq_sub, gammaPrime, neg_sub]
+      = TauCeti.amiceRadius p 0 ^ n * ((p : ℝ) ^ varpiValuation d p) ^ n := by
+        rw [TauCeti.amiceRadius_def, pow_zero, mul_one, ← mul_pow, ← Real.rpow_add hp,
+          neg_add_eq_sub, gammaPrime, neg_sub]
     _ ≤ ‖(n + 1)! * coeff (n + 1) C.formalParam‖ := by
-        grw [norm_mul, C.norm_coeff_formalParam_of_eq_primeNorm_pow hn,
-          rpow_pow_le_norm_factorial_succ]
+        rw [norm_mul, C.norm_coeff_formalParam_of_eq_primeNorm_pow hn]
+        exact mul_le_mul_of_nonneg_right (by simpa using
+          TauCeti.amiceRadius_zero_pow_sub_one_le_norm_factorial (L := ℂ_[p]) n.succ_ne_zero)
+          (by positivity)
     _ ≤ C.maxDerivNorm (n + 1) :=
         norm_deriv_le_maxDerivNorm C.isSeriesGenerator_formalParam.generator_mem _
 
@@ -281,7 +291,7 @@ lemma katz_divisibility_limit (n : ℕ) : ∃ f ∈ C.integralSeriesRing (p := p
   have h_le : b ^ n ≤ C.maxDerivNorm n :=
     pow_le_of_submultiplicative hb_pos C.maxDerivNorm_nonneg C.maxDerivNorm_add_le h_large n
   obtain ⟨f, hf, h_eq⟩ : ∃ f ∈ C.integralSeriesRing (p := p),
-      ‖n ! * coeff n f‖ = C.maxDerivNorm n := (C.exists_isGreatest_norm_deriv n).elim fun _i hi ↦ hi.csSup_mem
+      ‖n ! * coeff n f‖ = C.maxDerivNorm n := C.exists_norm_deriv_eq_maxDerivNorm n
   exact ⟨f, hf, h_le.trans h_eq.ge⟩
 
 end CMLattice

@@ -56,8 +56,8 @@ lemma New.hasDerivAt_det_of_eq_one {n : Type*} [Fintype n] [DecidableEq n] {γ :
 
 The main results are the bound `‖tr (X Y)‖ ≤ ‖X‖ ‖Y‖`, invariance under unitary left factors, the
 inverse of `1 + X` for small `X`, the formula `det (exp M) = exp (tr M)`, and the logarithm of
-`1 + X`, written as the integral of `(1 + s X)⁻¹ X` over `[0, 1]`. A matrix at distance less than `1` from the identity
-is accretive.
+`1 + X`, written as the integral of `(1 + s X)⁻¹ X` over `[0, 1]`. A matrix at distance less than
+`1` from the identity is accretive.
 -/
 
 section FrobeniusNormTools
@@ -83,11 +83,13 @@ lemma norm_trace_mul_le_norm_mul_norm (X Y : Matrix n n ℂ) : ‖(X * Y).trace�
         simp [vec, inner, trace, Matrix.mul_apply]
     _ ≤ ‖X‖ * ‖Y‖ := by grw [norm_inner_le_norm, h_vec, h_vec, norm_star]
 
+/-- If `‖X‖ ≤ ρ` and `‖Y‖ ≤ σ`, then `‖(X * Y).trace‖ ≤ ρ * σ`. -/
 lemma norm_trace_mul_le {X Y : Matrix n n ℂ} {ρ σ : ℝ} (hX : ‖X‖ ≤ ρ) (hY : ‖Y‖ ≤ σ) :
     ‖(X * Y).trace‖ ≤ ρ * σ := by
   grw [norm_trace_mul_le_norm_mul_norm, hX, hY]
   exact (norm_nonneg X).trans hX
 
+/-- The trace of `Xᴴ * X` equals the squared Hilbert–Schmidt norm of `X`. -/
 lemma trace_star_mul_self_eq_norm_sq : (Xᴴ * X).trace = ((‖X‖ ^ 2 : ℝ) : ℂ) := by
   rw [frobenius_norm_sq_eq_sum_norm_sq, Finset.sum_comm]
   simp [trace, Matrix.mul_apply, conj_mul']
@@ -98,10 +100,12 @@ lemma frobenius_norm_mul_of_unitary (hX : Xᴴ * X = 1) (Y : Matrix n n ℂ) : �
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← ofReal_inj, ← trace_star_mul_self_eq_norm_sq,
     h_gram, trace_star_mul_self_eq_norm_sq]
 
+/-- If `‖X‖ ≤ σ` and `ρ ∈ [0, 1]`, then `‖ρ • X‖ ≤ σ`. -/
 lemma norm_smul_le_of_le_one {X : Matrix n n ℂ} {σ : ℝ} (ρ : ℝ) (hX : ‖X‖ ≤ σ)
     (hρ : ρ ∈ Set.Icc (0 : ℝ) 1) : ‖ρ • X‖ ≤ σ := by
   grw [norm_smul_of_nonneg hρ.1, hρ.2, one_mul, hX]
 
+/-- If `‖X‖ < 1`, then the determinant of `1 + X` is nonzero. -/
 lemma det_one_add_ne_zero (hX : ‖X‖ < 1) : (1 + X).det ≠ 0 := by
   have h_unit : IsUnit (1 - -X) := isUnit_one_sub_of_norm_lt_one (by rwa [norm_neg])
   simpa [isUnit_iff_isUnit_det] using h_unit
@@ -126,6 +130,7 @@ lemma norm_inv_one_add_sub_one_le (hX : ‖X‖ ≤ 2⁻¹) : ‖(1 + X)⁻¹ - 
 /-- The logarithm of `1 + X`, as the integral of `(1 + s • X)⁻¹ * X` over `[0, 1]`. -/
 def logOneAdd (X : Matrix n n ℂ) : Matrix n n ℂ := ∫ s : ℝ in 0..1, (1 + s • X)⁻¹ * X
 
+/-- For `‖X‖ ≤ 1 / 2` and `s ∈ [0, 1]`, `(1 + s • X).det` is nonzero. -/
 lemma det_one_add_smul_ne_zero (hX : ‖X‖ ≤ 2⁻¹) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
     (1 + s • X).det ≠ 0 :=
   det_one_add_ne_zero ((norm_smul_le_of_le_one s hX hs).trans_lt two_inv_lt_one)

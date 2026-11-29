@@ -17,7 +17,6 @@ The radius lemma for a chart (`New.Lift.Chart`): a subring S of A_inf, the image
 an associate of ξ. Further A = `New.Period.Amax`, B⁺ = A[1/p] = `New.Period.BPlus`, φ is the
 Frobenius, and t is a Galois element with `c.FixesThetaZ t`.
 
-* `New.Lift.Chart.exists_E_pow_mul_eq_tau_pow_mul_iff`: A_inf[1/τ] ∩ S_B[1/E] = S.
 * `New.Lift.Chart.tau_mul_z_dvd_smul_sub`: τz divides ty − y in B⁺ for every y in S_B.
 * `New.Lift.Chart.radius_lemma`: if tz = [ε]z, Z has entries in S_B with Z'·Z = E^h and tZ = Z·G for
   some G over A_inf, and 3e ≤ p^l, then φ^l(Z) = φ^l(E)^b·C·V with C constant and V invertible over
@@ -28,8 +27,7 @@ Notions from other files:
   and ξ of A_inf, with ξτ = μ; `New.Period.theta` is Fontaine's map θ : A_inf → O_C.
 * `New.Lift.Chart.ainfToBPlus`: the structure ring homomorphism from A_inf to B⁺.
 * `New.Lift.Chart.bicommutant`: the S-subalgebra S_B of the y in B⁺ whose multiplication commutes
-  with every S-linear endomorphism of B⁺ that preserves the image of A. It contains p⁻¹ and is the
-  p-adic closure of S[E/p] with p inverted (`New.Lift.Chart.adjoinEDivPClosure_eq_bicommutant`).
+  with every S-linear endomorphism of B⁺ that preserves the image of A. It contains p⁻¹.
 * `New.Lift.Chart.FixesThetaZ`: `c.FixesThetaZ t` says that t fixes the constants Λ and θ(z).
 
 ## Relation to the literature
@@ -115,6 +113,33 @@ lemma frobEnd_pow_ainfToBPlus_z (l : ℕ) :
 
 /-! ### The action of t and the radius lemma -/
 
+/-- Let t ∈ G_p fix Λ and θ(z) (`c.FixesThetaZ t`), and let y lie in S_B = `c.bicommutant`. If
+t•y − y = z·b in `BPlus`, then τ = [ε^{1/p}] − 1 divides b. This is tested by `θ ∘ φ ^ (i + 1)`,
+which kills t•y − y but not z. -/
+private lemma tau_dvd_of_smul_sub_eq_z_mul (ht_fixes : c.FixesThetaZ t) {y : BPlus}
+    (hy : y ∈ c.bicommutant) {b : BPlus} (hb : t • y - y = ainfToBPlus c.z * b) :
+    ainfToBPlus tau ∣ b := by
+  refine dvd_of_thetaBPlus_frobEnd_eq_zero b tau_dvd_of_theta_frobEnd fun i ↦ ?_
+  -- Up to a power of `p`, `φ ^ (i + 1) y` lies in `S + E * S_B`; `θ` kills `E`, and `t` fixes
+  -- `θ S`.
+  have h_theta_eq_zero : thetaBPlus (frobEnd^[i + 1] (t • y - y)) = 0 := by
+    -- Stated with `algebraMap`, the form that `hs` uses.
+    obtain ⟨k, a, ha⟩ : ∃ k : ℕ, ∃ a : Amax, p ^ k * frobEnd^[i + 1] y = algebraMap _ BPlus a :=
+      exists_p_pow_mul_eq_amax
+    obtain ⟨s, v, -, hs⟩ :=
+      c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul a 1
+    have h_iterate_mem : frobEnd^[i + 1] y ∈ c.bicommutant :=
+      Set.MapsTo.iterate (fun _ ↦ c.frobEnd_mem_bicommutant) _ hy
+    rw [← ha, map_p_pow_mul, c.extendedCoord_oneIndex_eq_self h_iterate_mem] at hs
+    -- Apply `x ↦ θ (t • x - x)` to `p ^ (k + 1) * φ ^ (i + 1) y = s + E * v`.
+    simpa [c.smul_theta_of_fixesThetaZ ht_fixes, NeZero.ne, theta_E, sub_eq_zero,
+      ← Commute.iterate_right (smul_frobEnd t) _ _] using
+        congrArg (fun x : BPlus ↦ thetaBPlus (t • x - x)) hs
+  -- The factor `θ (φ ^ (i + 1) z)` is a power of `θ z ≠ 0`.
+  have h_untilt : PreTilt.untilt c.varpiFlat ≠ 0 := by
+    simpa [z_eq_teichmuller] using c.theta_z_ne_zero
+  simpa [hb, z_eq_teichmuller, h_untilt] using h_theta_eq_zero
+
 /-- Let `c` be a chart with z = `c.z` and S_B = `c.bicommutant`, let τ = [ε^{1/p}] − 1, and let
 t ∈ G_p fix Λ and θ(z) (`c.FixesThetaZ t`). Then τ·z divides t•y − y in `BPlus` for every y in
 S_B. -/
@@ -122,27 +147,7 @@ lemma tau_mul_z_dvd_smul_sub (ht_fixes : c.FixesThetaZ t) {y : BPlus} (hy : y �
     ainfToBPlus (tau * c.z) ∣ t • y - y := by
   -- Write `t • y - y = z * b`; it remains to see `tau ∣ b`, which is tested by `θ ∘ φ ^ (i + 1)`.
   obtain ⟨b, hb⟩ : ainfToBPlus c.z ∣ t • y - y := c.z_dvd_sub ht_fixes.left hy
-  have tau_dvd_b : ainfToBPlus tau ∣ b := by
-    refine dvd_of_thetaBPlus_frobEnd_eq_zero b tau_dvd_of_theta_frobEnd fun i ↦ ?_
-    -- Up to a power of `p`, `φ ^ (i + 1) y` lies in `S + E * S_B`; `θ` kills `E`, and `t` fixes
-    -- `θ S`.
-    have h_theta_eq_zero : thetaBPlus (frobEnd^[i + 1] (t • y - y)) = 0 := by
-      -- Stated with `algebraMap`, the form that `hs` uses.
-      obtain ⟨k, a, ha⟩ : ∃ k : ℕ, ∃ a : Amax, p ^ k * frobEnd^[i + 1] y = algebraMap _ BPlus a :=
-        exists_p_pow_mul_eq_amax
-      obtain ⟨s, v, -, hs⟩ :=
-        c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul a 1
-      have h_iterate_mem : frobEnd^[i + 1] y ∈ c.bicommutant :=
-        Set.MapsTo.iterate (fun _ ↦ c.frobEnd_mem_bicommutant) _ hy
-      rw [← ha, map_p_pow_mul, c.extendedCoord_oneIndex_eq_self h_iterate_mem] at hs
-      -- Apply `x ↦ θ (t • x - x)` to `p ^ (k + 1) * φ ^ (i + 1) y = s + E * v`.
-      simpa [c.smul_theta_of_fixesThetaZ ht_fixes, NeZero.ne, theta_E, sub_eq_zero,
-        ← Commute.iterate_right (smul_frobEnd t) _ _] using
-          congrArg (fun x : BPlus ↦ thetaBPlus (t • x - x)) hs
-    -- The factor `θ (φ ^ (i + 1) z)` is a power of `θ z ≠ 0`.
-    have h_untilt : PreTilt.untilt c.varpiFlat ≠ 0 := by
-      simpa [z_eq_teichmuller] using c.theta_z_ne_zero
-    simpa [hb, z_eq_teichmuller, h_untilt] using h_theta_eq_zero
+  have tau_dvd_b : ainfToBPlus tau ∣ b := tau_dvd_of_smul_sub_eq_z_mul ht_fixes hy hb
   grw [hb, map_mul, mul_comm, tau_dvd_b]
 
 /-- `p` divides `xi`, hence `E` and `z ^ e`, in `Amax`; so `p ^ n` divides `z ^ N` there for

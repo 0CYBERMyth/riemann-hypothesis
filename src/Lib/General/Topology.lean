@@ -20,6 +20,9 @@ principal ideal `(a)` by divisibility of the difference by `a`.
 
 ## Main definitions and results
 
+* `New.exists_openNormalSubgroup_apply_eq`: a continuous map on a product of a compact
+  topological group and a compact space is constant in the first variable on some open
+  normal subgroup, when the target is discrete.
 * `IsCompact.eventually_forall_mem`: a form of the tube lemma for a jointly continuous map of two
   variables, with the continuity hypothesis discharged by `fun_prop` by default.
 * `New.Selmer.exists_procyclic_generator`: a continuous character of a compact group with values in
@@ -30,6 +33,16 @@ principal ideal `(a)` by divisibility of the difference by `a`.
 -/
 
 @[expose] public section
+
+open Set Topology in
+/-- The image of a closed discrete set under a closed map is discrete. -/
+lemma New.isDiscrete_image_of_isClosedMap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {f : X → Y} {S : Set X} (hS : IsDiscrete S) (h_closed : IsClosed S) (hf : IsClosedMap f) :
+    IsDiscrete (f '' S) := by
+  -- Each subset of the image is the image of a closed subset of S.
+  refine isDiscrete_iff_forall_mem_exists_isClosed.2 fun t ht ↦ ⟨t, ?_, inter_eq_left.2 ht⟩
+  rw [← inter_eq_right.mpr ht, ← image_inter_preimage]
+  exact hf _ (isClosed_of_subset_discrete_closed inter_subset_left hS h_closed)
 
 /-! ## Open subgroups, a tube lemma, and congruence modulo a principal ideal -/
 
@@ -46,6 +59,23 @@ lemma IsCompact.eventually_forall_mem {X Y Z : Type*} [TopologicalSpace X] [Topo
     ∀ᶠ x : X in nhds x₀, ∀ y ∈ K, f x y ∈ W :=
   hK.eventually_forall_of_forall_eventually fun y hy ↦ hf.continuousAt (h_nhds y hy)
 
+/-- For a compact topological group `Γ`, a compact space `Y`, and a discrete space `X`,
+a continuous map `f : Γ × Y → X` satisfies `f (u, y) = f (1, y)` for all `y` on some open
+normal subgroup of `Γ`. -/
+lemma New.exists_openNormalSubgroup_apply_eq {Γ Y X : Type*} [Group Γ] [TopologicalSpace Γ]
+    [IsTopologicalGroup Γ] [CompactSpace Γ] [TopologicalSpace Y]
+    [CompactSpace Y] [TopologicalSpace X] [DiscreteTopology X] {f : Γ × Y → X} (hf : Continuous f) :
+    ∃ U : OpenNormalSubgroup Γ, ∀ u ∈ U, ∀ y : Y, f (u, y) = f (1, y) := by
+  -- Project the clopen set of failures to `Γ`. The projection is open and, since `Y` is compact,
+  -- closed, so its complement is a clopen neighbourhood of `1`.
+  have h_bad : IsClopen {p : Γ × Y | f p ≠ f (1, p.snd)} :=
+    (isClopen_discrete {x : X × X | x.fst ≠ x.snd}).preimage (hf.prodMk (by fun_prop))
+  have h_good : IsClopen (Prod.fst '' {p : Γ × Y | f p ≠ f (1, p.snd)})ᶜ :=
+    ⟨(isOpenMap_fst _ h_bad.isOpen).isClosed_compl,
+      (isClosedMap_fst_of_compactSpace _ h_bad.isClosed).isOpen_compl⟩
+  simpa [Set.subset_def] using
+    IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one h_good (by simp)
+
 /-- Two elements x and y have the same class modulo the principal ideal (a) if and only if a divides
 x − y. -/
 lemma Ideal.mk_span_eq_iff_dvd_sub {R : Type*} [CommRing R] {a x y : R} :
@@ -58,40 +88,41 @@ section ProcyclicImage
 
 open PadicInt Filter Subgroup ZMod Nat Units
 
-/-- The powers of 5 form a subgroup of index 2 in (ℤ/2^(k+2))ˣ. -/
-lemma ZMod.index_zpowers_unitOfCoprime_five (k : ℕ) (h_coprime : Nat.Coprime 5 (2 ^ (k + 2))) :
-    (zpowers (unitOfCoprime 5 h_coprime)).index = 2 := by
-  have card_units : Nat.card (ZMod (2 ^ (k + 2)))ˣ = 2 * 2 ^ k := by
-    simp [card_units_eq_totient, totient_prime_pow_succ Nat.prime_two (k + 1), ← pow_succ']
-  have card_powers : Nat.card (zpowers (unitOfCoprime 5 h_coprime)) = 2 ^ k := by
-    rw [Nat.card_zpowers, ← orderOf_units, coe_unitOfCoprime, Nat.cast_ofNat, orderOf_five]
-  exact Nat.mul_right_cancel card_pos <| by rw [index_mul_card, card_units, card_powers]
+/-- A unit modulo `2^(k+2)` that is `1` modulo `4` is a power of `5`. -/
+private lemma mem_zpowers_unitFive_of_reduction_eq_one {k : ℕ}
+    {u : (ZMod (2 ^ (k + 2)))ˣ}
+    (hu : ZMod.unitsMap (pow_dvd_pow 2 (Nat.le_add_left 2 k)) u = 1) :
+    u ∈ zpowers ZMod.unitFive := by
+  obtain ⟨⟨v, ⟨_, m, rfl⟩⟩, rfl⟩ := (isComplement'_zpowers_unitFive_neg_one (k + 2)).2 u
+  have hv : ZMod.unitsMap (pow_dvd_pow 2 (Nat.le_add_left 2 k)) v.val = 1 := by
+    obtain ⟨t, ht⟩ := mem_zpowers_iff.mp v.property
+    rw [← ht, map_zpow, unitsMap_unitFive, unitFive_eq_one le_rfl, one_zpow]
+  -- Reducing modulo four rules out the negative sign.
+  have h_neg : (-1 : (ZMod (2 ^ 2))ˣ) ≠ 1 := by decide
+  rw [map_mul, hv, one_mul, map_zpow, unitsMap_def, Units.map_neg_one, neg_one_zpow_eq_ite,
+    ite_eq_left_iff] at hu
+  have hm : Even m := by_contra fun hm ↦ h_neg (hu hm)
+  simp [neg_one_zpow_eq_ite, hm]
 
-/-- A continuous character κ of Γ with values in 1 + 4ℤ_ℓ admits a continuous character μ with
-ker μ ≤ ker κ whose image modulo every ℓ^(k+2) is cyclic: κ itself for odd ℓ, κ² for ℓ = 2. -/
-lemma New.Selmer.exists_isCyclic_range_toZModPow {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Prime] [Group Γ]
-    [TopologicalSpace Γ] (κ : Γ →* ℤ_[ℓ]ˣ) (hκ : Continuous κ)
-    (hκ_four : ∀ g : Γ, 4 ∣ (κ g).val - 1) :
-    ∃ μ : Γ →* ℤ_[ℓ]ˣ,
-      (∀ k : ℕ, IsCyclic ((Units.map
-        (toZModPow (k + 2) : ℤ_[ℓ] →+* ZMod (ℓ ^ (k + 2))).toMonoidHom).comp μ).range) ∧
-      Continuous μ ∧ μ.ker ≤ κ.ker := by
+/-- A character with values in `1 + 4ℤ_ℓ` has cyclic image modulo every `ℓ^(k+2)`. -/
+lemma New.Selmer.isCyclic_range_toZModPow {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Prime] [Group Γ]
+    (κ : Γ →* ℤ_[ℓ]ˣ) (hκ_four : ∀ g : Γ, 4 ∣ (κ g).val - 1) (k : ℕ) :
+    IsCyclic ((Units.map
+      (toZModPow (k + 2) : ℤ_[ℓ] →+* ZMod (ℓ ^ (k + 2))).toMonoidHom).comp κ).range := by
   obtain hℓ | rfl := em' (ℓ = 2)
-  · -- A subgroup of the cyclic group (ℤ/ℓ^(k+2))ˣ is cyclic.
-    have (n : ℕ) : IsCyclic (ZMod (ℓ ^ n))ˣ := isCyclic_units_of_prime_pow ℓ Fact.out hℓ n
-    exact ⟨κ, fun k ↦ inferInstance, hκ, le_rfl⟩
-  refine ⟨κ ^ 2, fun k ↦ ?_, by fun_prop, fun g hg ↦ ?_⟩
-  · -- The powers of 5 have index 2 in (ℤ/2^(k+2))ˣ, so they contain all squares.
-    have h_five : Nat.Coprime 5 (2 ^ (k + 2)) := by bound
-    refine isCyclic_of_le (H' := zpowers (unitOfCoprime 5 h_five)) ?_
-    rintro _ ⟨g, rfl⟩
-    simp [sq_mem_of_index_two (index_zpowers_unitOfCoprime_five k h_five)]
-  · -- κ(g) = ±1, and κ(g) = −1 would give 4 ∣ −2.
-    have h_sq : (κ g).val ^ 2 = 1 := by simpa [← Units.val_pow_eq_pow_val] using hg
-    have h_not_four : ¬(4 : ℤ_[2]) ∣ -1 - 1 :=
-      mod_cast (pow_p_dvd_int_iff (p := 2) 2 (-2)).not.mpr (by norm_num)
-    have h_ne : (κ g).val ≠ -1 := fun h ↦ h_not_four (by simpa only [h] using hκ_four g)
-    exact Units.val_eq_one.mp ((sq_eq_one_iff.mp h_sq).resolve_right h_ne)
+  · have : IsCyclic (ZMod (ℓ ^ (k + 2)))ˣ := isCyclic_units_of_prime_pow ℓ Fact.out hℓ _
+    infer_instance
+  refine isCyclic_of_le (H' := zpowers (unitFive (n := k + 2))) ?_
+  rintro _ ⟨g, rfl⟩
+  apply mem_zpowers_unitFive_of_reduction_eq_one
+  apply Units.ext
+  rw [ZMod.unitsMap_val]
+  change ZMod.cast (toZModPow (k + 2) (κ g : ℤ_[2])) = 1
+  rw [cast_toZModPow 2 (k + 2) (Nat.le_add_left 2 k)]
+  have h_mem : (κ g : ℤ_[2]) - 1 ∈ RingHom.ker (toZModPow 2) := by
+    rw [ker_toZModPow, Ideal.mem_span_singleton]
+    norm_num [hκ_four g]
+  simpa [RingHom.mem_ker, map_sub, sub_eq_zero] using h_mem
 
 /-- Let ℓ be a prime and κ a continuous homomorphism from a compact group Γ to ℤ_ℓ^× with values in
 1 + 4ℤ_ℓ (for odd ℓ this is no condition, as 4 is a unit of ℤ_ℓ; for ℓ = 2 it keeps κ away from
@@ -101,32 +132,31 @@ lemma New.Selmer.exists_procyclic_generator {ℓ : ℕ} {Γ : Type*} [Fact ℓ.P
     [TopologicalSpace Γ] [CompactSpace Γ] (κ : Γ →* ℤ_[ℓ]ˣ) (hκ : Continuous κ)
     (hκ_four : ∀ g : Γ, 4 ∣ (κ g).val - 1) :
     ∃ γ : Γ, ∀ S : Subgroup Γ, κ.ker ≤ S → S.IsOpen → γ ∈ S → ∀ g : Γ, g ∈ S := by
-  -- Replace κ by a μ with ker μ ≤ ker κ and cyclic image modulo every ℓ^(k+2), generated by
-  -- μ(γ k). A cluster point δ of the γ k works: an open S ∋ δ holds γ k for arbitrarily large k,
-  -- and an open S ≥ ker κ holds the kernel of μ modulo ℓ^(k+2) for large k.
+  -- The image of κ modulo every ℓ^(k+2) is cyclic, generated by
+  -- κ(γ k). A cluster point δ of the γ k works: an open S ∋ δ holds γ k for arbitrarily large k,
+  -- and an open S ≥ ker κ holds the kernel of κ modulo ℓ^(k+2) for large k.
   let red (k : ℕ) : ℤ_[ℓ]ˣ →* (ZMod (ℓ ^ (k + 2)))ˣ :=
     Units.map (toZModPow (k + 2) : ℤ_[ℓ] →+* ZMod (ℓ ^ (k + 2))).toMonoidHom
-  obtain ⟨μ, μ_cyclic, μ_cont, μ_ker⟩ := exists_isCyclic_range_toZModPow κ hκ hκ_four
   have exists_gen (k : ℕ) : ∃ γ : Γ, ∀ g : Γ,
-      ∃ n : ℤ, (red k).comp μ γ ^ n = (red k).comp μ g := by
-    obtain ⟨⟨_, γ, rfl⟩, hγ⟩ := (μ_cyclic k).exists_generator
+      ∃ n : ℤ, (red k).comp κ γ ^ n = (red k).comp κ g := by
+    obtain ⟨⟨_, γ, rfl⟩, hγ⟩ := (isCyclic_range_toZModPow κ hκ_four k).exists_generator
     exact ⟨γ, fun g ↦ (mem_zpowers_iff.mp (hγ ⟨_, g, rfl⟩)).imp fun n hn ↦ Subtype.ext_iff.mp hn⟩
   choose γ hγ using exists_gen
   obtain ⟨δ, hδ⟩ : ∃ δ : Γ, ClusterPt δ (atTop.map γ) := exists_clusterPt_of_compactSpace _
   refine ⟨δ, fun S S_ker S_open hδS g ↦ ?_⟩
-  -- As Γ is compact, μ is a closed map, so S contains all x with μ(x) close to 1.
-  have near_one : ∀ᶠ y : ℤ_[ℓ] in nhds 1, ∀ x ∈ (Units.val ∘ μ) ⁻¹' {y}, x ∈ S :=
-    (Units.continuous_val.comp μ_cont).isClosedMap.eventually_nhds_fiber 1 fun x hx ↦
-      S_open.mem_nhds (S_ker (μ_ker (Units.ext hx)))
+  -- As Γ is compact, κ is a closed map, so S contains all x with κ(x) close to 1.
+  have near_one : ∀ᶠ y : ℤ_[ℓ] in nhds 1, ∀ x ∈ (Units.val ∘ κ) ⁻¹' {y}, x ∈ S :=
+    (Units.continuous_val.comp hκ).isClosedMap.eventually_nhds_fiber 1 fun x hx ↦
+      S_open.mem_nhds (S_ker (Units.ext hx))
   obtain ⟨ε, ε_pos, hε⟩ := Metric.eventually_nhds_iff.mp near_one
   obtain ⟨j, hj⟩ : ∃ j : ℕ, (ℓ : ℝ) ^ (-(j : ℤ)) < ε := exists_pow_neg_lt ℓ ε_pos
   obtain ⟨k, hjk, hγS⟩ : ∃ k : ℕ, j ≤ k ∧ γ k ∈ S :=
     frequently_atTop.mp (hδ.frequently (S_open.mem_nhds hδS)) j
-  -- μ(x) ≡ 1 modulo ℓ^(k+2), with j ≤ k, gives |μ(x) − 1| ≤ ℓ^(−j) < ε.
-  have ker_le : ((red k).comp μ).ker ≤ S := fun x hx ↦ by
-    have hx_one : toZModPow (k + 2) (μ x : ℤ_[ℓ]) = 1 := by simpa [red, Units.ext_iff] using hx
+  -- κ(x) ≡ 1 modulo ℓ^(k+2), with j ≤ k, gives |κ(x) − 1| ≤ ℓ^(−j) < ε.
+  have ker_le : ((red k).comp κ).ker ≤ S := fun x hx ↦ by
+    have hx_one : toZModPow (k + 2) (κ x : ℤ_[ℓ]) = 1 := by simpa [red, Units.ext_iff] using hx
     have hle : j ≤ k + 2 := le_add_right hjk
-    have hx_mem : (μ x : ℤ_[ℓ]) - 1 ∈ RingHom.ker (toZModPow j) := by
+    have hx_mem : (κ x : ℤ_[ℓ]) - 1 ∈ RingHom.ker (toZModPow j) := by
       simp [← cast_toZModPow j (k + 2) hle, hx_one]
     rw [ker_toZModPow, ← norm_le_pow_iff_mem_span_pow, ← dist_eq_norm] at hx_mem
     exact hε (hx_mem.trans_lt hj) x rfl

@@ -5,6 +5,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.ZMod.UnitsCyclic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
 public import Lib.PadicHodge.Crystalline.HodgeTateJumps
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.PadicHodge.Kisin.Bicommutant
@@ -347,14 +348,14 @@ structure IsPeriodBasis (c : Chart) (U : Matrix d d BPlus) (h : ℕ) (Q : Matrix
 
 namespace IsPeriodMatrix
 
-/-- A period matrix acts injectively on vectors over `B⁺`, since `U W` is a nonzero scalar
-matrix. -/
+/-- A period matrix acts injectively on vectors over `B⁺`, since it has a right inverse up to a
+nonzero scalar. -/
 lemma mulVec_injective (hU : c.IsPeriodMatrix U h v) : Injective U.mulVec := by
   obtain ⟨W, hW⟩ := hU.exists_mul_eq_smul_one
-  refine mulVec_injective_of_det_ne_zero fun h_det ↦ ?_
-  have h_det_eq : ((c.E * tau) ^ h • (1 : Matrix d d BPlus)).det = 0 := by
-    rw [← hW, det_mul, h_det, zero_mul]
-  simp [smul_def (A := BPlus), c.E_ne_zero'] at h_det_eq
+  have h_scalar : ainfToBPlus ((c.E.val * tau) ^ h) ≠ 0 := by
+    simp [c.E_ne_zero, tau_ne_zero]
+  rw [← algebraMap_smul BPlus ((c.E.val * tau) ^ h)] at hW
+  exact Matrix.mulVec_injective_of_mul_eq_smul_one (IsRegular.of_ne_zero h_scalar).left hW
 
 /-- The field `exists_mul_eq_smul_one` read on vectors: there is a matrix `W` over `B⁺` with
 `U (W x) = (E τ) ^ h x` for every vector `x`. -/
@@ -484,9 +485,9 @@ lemma exists_ainfToBPlus_eq_pow_mul (hU : c.IsPeriodMatrix U h v) :
   exact ⟨a, fun i ↦ by rw [ha, pow_add _ _ m, mul_assoc]⟩
 
 /-- Let `U` over `B⁺` be a period matrix of height `h` with Frobenius factor `v`. The `x` over
-`A_inf` for which `U y = E ^ h x` has a solution `y` with entries in `S_B` (`c.bicommutant`, the
-closure of `S[E/p]` in `B⁺` with `p` inverted) form an `S`-module spanned by the columns of a square
-matrix `Q` over `A_inf`; moreover `U Z = E ^ h Q` for a matrix `Z` with entries in `S_B`. -/
+`A_inf` for which `U y = E ^ h x` has a solution `y` with entries in `S_B` (`c.bicommutant`) form
+an `S`-module spanned by the columns of a square matrix `Q` over `A_inf`; moreover `U Z = E ^ h Q`
+for a matrix `Z` with entries in `S_B`. -/
 lemma exists_spanning_matrix (hU : c.IsPeriodMatrix U h v) :
     ∃ (Q : Matrix d d Ainf) (Z : Matrix d d BPlus),
       (∀ i j : d, Z i j ∈ c.bicommutant) ∧
@@ -868,6 +869,49 @@ lemma IsChartOf.exists_transition_matrix (hc : IsChartOf c 𝒥.toGp) {e : Basis
     fun i l ↦ hc.exists_mem_bicommutant_of_fixed fun g ↦ congrFun₂ (h_fix g) i l
   exact ⟨of X, hX_mem, ext hX⟩
 
+/-- Let `M Y = W diag (t ^ k i)` be a Hodge frame of `M` over `BdR`, and let `U` over `BPlus` have
+image `(c.E * tau) ^ a • M` in `Bmax`. Suppose that, for each row `l` of `Y⁻¹`, its product with
+`c.extendToBPlus f ∘ y` is `s l` times its product with `y` (`hs`). Then over `BdRPlus` the vector
+`U (c.extendToBPlus f ∘ y)` is `W diag(s) W⁻¹ (U y)`. -/
+private lemma mulVec_extendToBPlus_eq_of_hodge_frame {M : GL ι Bmax}
+    {U : Matrix ι ι BPlus} (hU : U.map (algebraMap BPlus Bmax) = (c.E * tau) ^ a • M.val)
+    {Y : SpecialLinearGroup ι (PadicAlgCl p)} {W : GL ι BdRPlus} {k : ι → ℤ}
+    (h_hodge : M.val.map (algebraMap Bmax BdR) * Y.val.map (algebraMap (PadicAlgCl p) BdR) =
+      hodgeMatrix W.val k)
+    (f : Ainf →ₗ[c.S] Ainf) {y : ι → BPlus} {s : ι → BdRPlus}
+    (hs : ∀ l : ι, ∑ i : ι, (Y⁻¹.val l i : BdRPlus) * c.extendToBPlus f (y i) =
+      (∑ i : ι, Y⁻¹.val l i * algebraMap BPlus BdRPlus (y i)) * s l) (i : ι) :
+    ((W.val * diagonal s * W.inv) *ᵥ algebraMap BPlus BdRPlus ∘ (U *ᵥ y)) i =
+      algebraMap BPlus BdRPlus ((U *ᵥ c.extendToBPlus f ∘ y) i) := by
+  have hU_dR : U.map (fun x ↦ algebraMap BPlus BdR x) =
+      (c.E * tau) ^ a • M.val.map (algebraMap Bmax BdR) := by
+    simpa [ofId, comp_def, ← IsScalarTower.algebraMap_apply, AlgHom.map_smul_of_tower] using
+      congrArg (ofId Bmax BdR).mapMatrix hU
+  have hM_dR : M.val.map (algebraMap Bmax BdR) =
+      hodgeMatrix W.val k * Y.val.adjugate.map (algebraMap (PadicAlgCl p) BdR) := by
+    simpa [← map_inv] using (Y.toGL.map _).eq_mul_inv_iff_mul_eq.mpr h_hodge
+  -- Row by row (`hs`), `adj(Y)` times the extended vector is `diag(s)` times `adj(Y) y`.
+  have h_rows : Y.val.adjugate.map (algebraMap (PadicAlgCl p) BdR) *ᵥ
+        (fun j ↦ algebraMap BPlus BdR (c.extendToBPlus f (y j))) =
+      (diagonal fun l ↦ algebraMap BdRPlus BdR (s l)) *ᵥ
+        (Y.val.adjugate.map (algebraMap (PadicAlgCl p) BdR) *ᵥ
+          fun j ↦ algebraMap BPlus BdR (y j)) := by
+    ext l
+    rw [mulVec_diagonal]
+    simpa [mulVec, dotProduct, mul_comm, ← IsScalarTower.algebraMap_apply] using
+      congrArg (algebraMap BdRPlus BdR) (hs l)
+  simp [RingHom.map_mulVec, ← coe_inj _ BdR, mul_assoc, comp_def,
+    ← IsScalarTower.algebraMap_apply]
+  simp [hU_dR, hM_dR, ← mul_assoc, hodgeMatrix, smul_mulVec]
+  -- Both sides have the outer factor (E τ)^a W. Commute the diagonal factors on the left,
+  -- then use h_rows to identify the two vectors.
+  have h_diag : (diagonal fun j ↦ algebraMap BdRPlus BdR (s j) * (tUnit : BdR) ^ k j) =
+      (diagonal fun j ↦ (tUnit : BdR) ^ k j) * diagonal fun j ↦ algebraMap BdRPlus BdR (s j) := by
+    rw [diagonal_mul_diagonal]
+    exact congrArg diagonal (funext fun j ↦ mul_comm _ _)
+  rw [h_diag]
+  simp only [← mulVec_mulVec, h_rows]
+
 /-- Let `c` be a chart of `𝒥.toGp : Γ →* G_p` (`hc`), let `M` be invertible over `Bmax` with columns
 `Γ`-invariant for `ρ` in the basis `e`, and let `U` over `BPlus` have image `(c.E * tau) ^ a • M` in
 `Bmax`. If `U y = E ^ n w` for some `w` over `BPlus`, then `U (c.extendToBPlus f ∘ y) = E ^ n w'`
@@ -901,50 +945,10 @@ lemma IsChartOf.exists_mulVec_extendToBPlus_eq_smul (hc : IsChartOf c 𝒥.toGp)
       (c.associated_E_xi.map _).pow_pow.dvd_iff_dvd_left]
   rw [h_dvd_iff] at hy ⊢
   intro i
-  have hU_dR : U.map (fun x ↦ algebraMap BPlus BdR x) =
-      (c.E * tau) ^ a • M.val.map (algebraMap Bmax BdR) := by
-    simpa [ofId, comp_def, ← IsScalarTower.algebraMap_apply, AlgHom.map_smul_of_tower] using
-      congrArg (ofId Bmax BdR).mapMatrix hU
-  have hM_dR : M.val.map (algebraMap Bmax BdR) =
-      hodgeMatrix W.val k * Y.val.adjugate.map (algebraMap (PadicAlgCl p) BdR) := by
-    simpa [← map_inv] using (Y.toGL.map _).eq_mul_inv_iff_mul_eq.mpr h_hodge
-  have hs_dR (l : ι) :
-      ∑ j, algebraMap (PadicAlgCl p) BdR (Y.val.adjugate l j) *
-          algebraMap BPlus BdR (c.extendToBPlus f (y j)) =
-        (∑ j, algebraMap (PadicAlgCl p) BdR (Y.val.adjugate l j) * algebraMap BPlus BdR (y j)) *
-          algebraMap BdRPlus BdR (s l) := by
-    simpa [← IsScalarTower.algebraMap_apply] using congrArg (algebraMap BdRPlus BdR) (hs l)
   -- As `U = (E τ) ^ a W t ^ k Y⁻¹` over `BdR`, `U (c.extendToBPlus f ∘ y) = W diag(s) W⁻¹ (U y)`.
   have h_mulVec_extend : ((W.val * diagonal s * W.inv) *ᵥ algebraMap BPlus BdRPlus ∘ (U *ᵥ y)) i =
-      algebraMap BPlus BdRPlus ((U *ᵥ c.extendToBPlus f ∘ y) i) := by
-    simp [RingHom.map_mulVec, ← coe_inj _ BdR, mul_assoc, comp_def,
-      ← IsScalarTower.algebraMap_apply]
-    simp [hU_dR, hM_dR, ← mul_assoc, hodgeMatrix, smul_mulVec]
-    -- As `U = (E τ) ^ a W t ^ k adj(Y)` over `BdR`, both sides are `(E τ) ^ a W` times a vector.
-    change (c.E.val * tau) ^ a •
-        (((W.val.map (algebraMap BdRPlus BdR) *
-            diagonal fun j ↦ algebraMap BdRPlus BdR (s j) * (tUnit : BdR) ^ k j) *
-          Y.val.adjugate.map (algebraMap (PadicAlgCl p) BdR)) *ᵥ
-          fun j ↦ algebraMap BPlus BdR (y j)) i =
-      (c.E.val * tau) ^ a •
-        (((W.val.map (algebraMap BdRPlus BdR) * diagonal fun j ↦ (tUnit : BdR) ^ k j) *
-          Y.val.adjugate.map (algebraMap (PadicAlgCl p) BdR)) *ᵥ
-          fun j ↦ algebraMap BPlus BdR (c.extendToBPlus f (y j))) i
-    -- Row by row (`hs_dR`), `adj(Y)` times the extended vector is `diag(s)` times `adj(Y) y`.
-    have h_rows : Y.val.adjugate.map (algebraMap (PadicAlgCl p) BdR) *ᵥ
-          (fun j ↦ algebraMap BPlus BdR (c.extendToBPlus f (y j))) =
-        (diagonal fun l ↦ algebraMap BdRPlus BdR (s l)) *ᵥ
-          (Y.val.adjugate.map (algebraMap (PadicAlgCl p) BdR) *ᵥ
-            fun j ↦ algebraMap BPlus BdR (y j)) := by
-      ext l
-      rw [mulVec_diagonal]
-      simpa [mulVec, dotProduct, mul_comm] using hs_dR l
-    have h_diag : (diagonal fun j ↦ algebraMap BdRPlus BdR (s j) * (tUnit : BdR) ^ k j) =
-        (diagonal fun j ↦ (tUnit : BdR) ^ k j) * diagonal fun j ↦ algebraMap BdRPlus BdR (s j) := by
-      rw [diagonal_mul_diagonal]
-      exact congrArg diagonal (funext fun j ↦ mul_comm _ _)
-    rw [h_diag]
-    simp only [← mulVec_mulVec, h_rows]
+      algebraMap BPlus BdRPlus ((U *ᵥ c.extendToBPlus f ∘ y) i) :=
+    mulVec_extendToBPlus_eq_of_hodge_frame a hU h_hodge f hs i
   -- the left side of `h_mulVec_extend` combines the entries of `U y`, each divisible by `ξ ^ n`
   rw [← h_mulVec_extend]
   exact Finset.dvd_sum fun l _ ↦ (hy l).mul_left _

@@ -118,10 +118,14 @@ namespace Data
 
 variable {P : Parameters} (D : Data P)
 
+/-- The rank `D.n 0` is `D.k`. -/
 lemma n_zero : D.n 0 = D.k := by simp [n]
 
+/-- Consecutive ranks differ by `t + 1`:
+`D.n (j + 1) = D.n j + (D.t + 1)`. -/
 lemma n_succ (j : ℕ) : D.n (j + 1) = D.n j + (D.t + 1) := by grind [n]
 
+/-- Every rank `D.n j` is at least `D.k`. -/
 lemma k_le_n (j : ℕ) : D.k ≤ D.n j := by simp [n]
 
 lemma n_pos (j : ℕ) : 0 < D.n j := D.k_pos.trans_le (D.k_le_n j)
@@ -136,6 +140,9 @@ lemma liftWeight_add (j : ℕ) (τ : D.Φ) (i : ℕ) :
 
 lemma liftWeight_succ (j : ℕ) (τ : D.Φ) : D.liftWeight (j + 1) τ = D.liftWeight j τ + D.gap := by
   rw [liftWeight_add, one_mul]
+
+lemma halfGap_le_liftWeight (j : ℕ) (τ : D.Φ) :
+    D.halfGap ≤ D.liftWeight j τ := by simp [liftWeight_eq]
 
 /-! ### The parameters and weights of the spaces `X_j` -/
 
@@ -193,21 +200,14 @@ def liftDiagram (j : ℕ) (τ : D.Φ) (p : ℕ) : ℤ :=
 rank `D.n j` and `κ_{j+1}` is `D.liftWeight (j + 1) τ`. -/
 lemma weightX_succ (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n (j + 1)) :
     D.weightX (j + 1) τ p = D.liftDiagram j τ p + (D.n j / 2 - D.liftWeight (j + 1) τ) := by
-  obtain ⟨s, hs⟩ : Odd D.t := D.t_odd
-  have h_rank : D.n (j + 1) = D.n j + (D.t + 1) := D.n_succ j
+  obtain ⟨s, hs⟩ := D.t_odd
   rcases lt_or_ge p (D.n j) with h_old | h_new
   · -- The first `n_j` entries of `[n_{j+1}]` are `[n_j] + (t + 1) / 2`.
-    have h_shift : twiceBlockEntry (D.n (j + 1)) p = twiceBlockEntry (D.n j) p + (D.t + 1) := by
-      grind [twiceBlockEntry]
-    rw [liftDiagram, ite_eq_left h_old, weightX, weightX, h_shift]
-    omega
+    grind [liftDiagram, weightX, twiceBlockEntry, D.n_succ j]
   · -- The last `t + 1` entries of `[n_{j+1}]` are `[t + 1] - n_j / 2`.
-    obtain ⟨b, rfl⟩ : ∃ b, p = D.n j + b := Nat.exists_eq_add_of_le h_new
-    have h_shift :
-        twiceBlockEntry (D.n (j + 1)) (D.n j + b) = twiceBlockEntry (D.t + 1) b - D.n j := by
-      grind [twiceBlockEntry]
-    rw [liftDiagram, ite_eq_right h_new.not_gt, weightX, h_shift, D.paramX_block j τ (by omega)]
-    omega
+    obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le h_new
+    have hb : b < D.t + 1 := by grind [D.n_succ j]
+    grind [liftDiagram, weightX, twiceBlockEntry, D.n_succ j, D.paramX_block j τ hb]
 
 /-- For `p < k` the rows of the first diagram are given by
 `μ_1^+ = (a_τ, 0, …, 0) + κ_1 - n_1 / 2`, where `a_τ` is `D.firstRowExcess τ`, `κ_1` is
@@ -236,7 +236,7 @@ lemma one_lt_k : 1 < D.k := by grind [D.ten_thousand_le_m, D.hundred_mul_m_le_k]
 /-- There are `κ_1 - n_1 / 2` columns of height `k`; this number is not negative. -/
 lemma cast_columnCount_k (τ : D.Φ) : (D.columnCount τ D.k : ℤ) = D.liftWeight 1 τ - D.n 1 / 2 := by
   have h_le : D.k + D.t + 1 ≤ D.liftWeight 1 τ :=
-    D.k_add_t_add_one_le_halfGap.trans (by simp [liftWeight_eq])
+    D.k_add_t_add_one_le_halfGap.trans (D.halfGap_le_liftWeight 1 τ)
   rw [columnCount, ite_eq_right D.one_lt_k.ne', ite_eq_left rfl, n_succ, n_zero]
   omega
 
@@ -310,6 +310,25 @@ lemma liftDiagram_eq_sum_columnCount (j : ℕ) (τ : D.Φ) (p : ℕ) :
     · rw [D.liftDiagram_succ j τ hp, ih, D.sum_columnCount_Ioo_succ (j + 1) τ hp, Nat.cast_add,
         cast_columnCount_n_succ]
 
+/-- Row `p` of the diagram `D.liftDiagram i τ` of lift `i + 1` is at most `a_τ` (if `p = 0`) plus
+`κ_1` (if `p < D.k`) plus `i * Δ`: there are at most `κ_1` columns of height `k`, and each further
+lift adds at most `Δ` columns. -/
+private lemma liftDiagram_le_add_mul_gap (i : ℕ) (τ : D.Φ) (p : ℕ) :
+    D.liftDiagram i τ p ≤ (if p = 0 then (D.firstRowExcess τ : ℤ) else 0) +
+      (if p < D.k then (D.liftWeight 1 τ : ℤ) else 0) + i * D.gap := by
+  induction i with
+  | zero =>
+    rcases lt_or_ge p D.k with hp | hp
+    · rw [D.liftDiagram_zero τ hp, ite_eq_left hp]
+      omega
+    · rw [liftDiagram, n_zero, ite_eq_right hp.not_gt]
+      positivity
+  | succ i ih =>
+    rcases lt_or_ge p (D.n (i + 1)) with hp | hp
+    · grind [D.liftDiagram_succ i τ hp]
+    · rw [liftDiagram, ite_eq_right hp.not_gt]
+      positivity
+
 /-- Let `j < D.m`, where `D.m` is the number of lifts. Row `p` of the diagram
 `μ_{j+1}^+ = D.liftDiagram j τ` of lift `j + 1` has a bound that depends on `p`. For `p = 0` the row
 is at most `a_τ + κ_{j+1}`. For `0 < p < D.k` it is at most `κ_{j+1}`. Otherwise it is at most
@@ -320,19 +339,8 @@ lemma liftDiagram_le {j : ℕ} (τ : D.Φ) (hj : j < D.m) (p : ℕ) :
       else if p < D.k then (D.liftWeight (j + 1) τ : ℤ) else D.m * D.gap := by
   -- There are at most `κ_1` columns of height `k`, and each further lift adds at most `Δ` columns.
   have h_count (i : ℕ) : D.liftDiagram i τ p ≤ (if p = 0 then (D.firstRowExcess τ : ℤ) else 0) +
-      (if p < D.k then (D.liftWeight 1 τ : ℤ) else 0) + i * D.gap := by
-    induction i with
-    | zero =>
-      rcases lt_or_ge p D.k with hp | hp
-      · rw [D.liftDiagram_zero τ hp, ite_eq_left hp]
-        omega
-      · rw [liftDiagram, n_zero, ite_eq_right hp.not_gt]
-        positivity
-    | succ i ih =>
-      rcases lt_or_ge p (D.n (i + 1)) with hp | hp
-      · grind [D.liftDiagram_succ i τ hp]
-      · rw [liftDiagram, ite_eq_right hp.not_gt]
-        positivity
+      (if p < D.k then (D.liftWeight 1 τ : ℤ) else 0) + i * D.gap :=
+    D.liftDiagram_le_add_mul_gap i τ p
   have h_weight : D.liftWeight (j + 1) τ = D.liftWeight 1 τ + j * D.gap := by
     rw [add_comm j, liftWeight_add]
   have h_gap : (j * D.gap : ℤ) ≤ D.m * D.gap := by gcongr
@@ -562,19 +570,12 @@ lemma sum_paramX (j : ℕ) (τ : D.Φ) :
       2 * D.firstRowExcess τ - 2 * (D.t + 1) * ∑ i ∈ range j, (D.liftWeight (i + 1) τ : ℤ) := by
   induction j with
   | zero =>
-    have h_head (p : ℕ) (hp : p ∈ range D.k) : D.paramX τ p =
-        twiceBlockEntry D.k p + if p = 0 then 2 * (D.firstRowExcess τ : ℤ) else 0 :=
-      ite_eq_left (mem_range.1 hp)
-    simp [n_zero, sum_congr rfl h_head, sum_add_distrib, sum_twiceBlockEntry, D.k_pos]
+    simp [n_zero, paramX, sum_congr rfl fun p hp ↦ ite_eq_left (mem_range.1 hp),
+      sum_add_distrib, sum_twiceBlockEntry, D.k_pos]
   | succ j ih =>
-    have h_block : ∑ b ∈ range (D.t + 1), D.paramX τ (D.n j + b) =
-        -2 * (D.t + 1) * D.liftWeight (j + 1) τ := by
-      rw [sum_congr rfl fun b hb ↦ D.paramX_block j τ (mem_range.1 hb), sum_sub_distrib,
-        sum_twiceBlockEntry, sum_const, card_range, nsmul_eq_mul]
-      push_cast
-      ring
-    rw [n_succ, sum_range_add, ih, h_block, sum_range_succ]
-    ring
+    rw [n_succ, sum_range_add, ih, sum_congr rfl fun b hb ↦ D.paramX_block j τ (mem_range.1 hb),
+      sum_sub_distrib, sum_twiceBlockEntry, sum_const, card_range, nsmul_eq_mul, sum_range_succ]
+    grind
 
 /-- The first `n_m - 1` entries of `D.sortedParamY τ` are twice the Harish-Chandra parameter of the
 definite space `Y_m` at the place `τ`, in decreasing order. For each `j`, the sum of the first

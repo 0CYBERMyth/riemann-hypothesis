@@ -7,7 +7,6 @@ import Lib.DiscreteSeries.Bessel.SchurBound
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
-import Lib.Shimura.ComplexTheta.AppellHumbertData
 
 /-!
 # The Bessel function at a real place: decay and cut
@@ -58,14 +57,6 @@ variable {𝔰 : Shape} {I : Type} {ε : 𝔰.BesselIndex → ℤˣ} [Fintype I]
   [p : UnitarySignFrame 𝔰 ε] {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {l : HCParam ε}
   {A L : ℕ}
 
-private lemma continuousMul_G₁ {𝔰 : Shape} : ContinuousMul 𝔰.G₁ := inferInstance
-
-private lemma continuousSMul_real_euclidean {I : Type} [Fintype I] :
-    ContinuousSMul ℝ (EuclideanSpace ℂ I) := inferInstance
-
-private lemma sFinite_besselGraphMeasure {𝔰 : Shape} : SFinite 𝔰.besselGraphMeasure := by
-  unfold Shape.besselGraphMeasure
-  infer_instance
 
 private lemma measurable_norm_U {ι : Type*} [Fintype ι] [DecidableEq ι] {J : Matrix ι ι ℂ} :
     Measurable fun g : U J ↦ ‖g.val.val‖ :=
@@ -74,9 +65,7 @@ private lemma measurable_norm_U {ι : Type*} [Fintype ι] [DecidableEq ι] {J : 
 /-- The frame is unitary, so passing to it by `frameEquiv` (g ↦ p⁻¹ g p) keeps the operator
 norm. -/
 lemma norm_frameEquiv (g : 𝔰.G₁) : ‖(DiscreteSeries.frameEquiv g).val.val‖ = ‖g.val.val‖ := by
-  have hp : p.matrix.val ∈ unitary (Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) := p.mem_unitary
-  simp [DiscreteSeries.frameEquiv, U.conj, inv_eq_left_inv (Unitary.star_mul_self_of_mem hp), hp,
-    norm_mul_mem_unitary, norm_mem_unitary_mul]
+  exact p.norm_conj g.val.val
 
 /-- Let `G₁` be the unitary group of `r × r` matrices of the shape `𝔰`, and `l` a discrete series
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. For a natural
@@ -185,10 +174,9 @@ lemma formalDegree_mul_volume_ball_le (h_gap : l.HasLargeGap A)
     rw [mul_left_comm, ← mul_pow, div_mul_div_cancel₀ two_ne_zero]
     exact le_mul_of_one_le_right h_deg.le
       (one_le_pow₀ ((one_le_div (one_pos.trans_le (U.one_le_norm g))).2 hg_mem))
-  calc _ = ∫⁻ _ in {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T}, ENNReal.ofReal l.formalDegree :=
-        (setLIntegral_const _ _).symm
-    _ ≤ ∫⁻ g : 𝔰.G₁, .ofReal ((T / 2) ^ M) * φ g :=
-        (setLIntegral_mono h_meas h_point).trans (setLIntegral_le_lintegral _ _)
+  calc _ ≤ ∫⁻ g : 𝔰.G₁, .ofReal ((T / 2) ^ M) * φ g :=
+        (mul_le_mul_right (measure_mono fun g hg ↦ h_point g hg) _).trans
+          (mul_meas_ge_le_lintegral h_meas _)
     _ ≤ .ofReal ((T / 2) ^ M) * .ofReal (b ^ (99 * 𝔰.r ^ 2) * 2 ^ M) := by
         rw [lintegral_const_mul' _ _ ofReal_ne_top]
         exact mul_le_mul' le_rfl h_tail
@@ -267,7 +255,6 @@ lemma IsBesselFunction.smul_of_invariant {Y : 𝔰.G₁ → EuclideanSpace ℂ I
     {a : 𝔰.G₁ → ℝ} (ha_cont : Continuous a) {K : ℝ} (ha_le : ∀ y : 𝔰.G₁, |a y| ≤ K)
     (ha_inv : ∀ s ∈ besselS, ∀ y : 𝔰.G₁, a (s * y) = a y) :
     IsBesselFunction rep fun y : 𝔰.G₁ ↦ a y • Y y := by
-  have : ContinuousSMul ℝ (EuclideanSpace ℂ I) := continuousSMul_real_euclidean
   obtain ⟨K', hK'⟩ := hY.bounded
   have h_bound (y : 𝔰.G₁) : ‖a y • Y y‖ ≤ K * K' := by
     rw [norm_smul, Real.norm_eq_abs]
@@ -425,7 +412,6 @@ lemma lintegral_besselGraph_mul_eq {x : 𝔰.G₁} (φ : 𝔰.G₁ → ℝ≥0�
     (y : 𝔰.G₁) :
     ∫⁻ s : 𝔰.besselGraph, φ (x⁻¹ * (s.val.fst * (t * y))) ∂𝔰.besselGraphMeasure =
       ∫⁻ s : 𝔰.besselGraph, φ (x⁻¹ * (s.val.fst * y)) ∂𝔰.besselGraphMeasure := by
-  have : MeasurableMul ↥𝔰.besselGraph := inferInstance
   obtain ⟨u, hu, k, rfl⟩ := exists_besselU_mul_toBesselH ht isUnit_one
   have h_mem : (u * toBesselH 𝔰 1 k, k) ∈ 𝔰.besselGraph := by
     rw [Shape.mem_besselGraph_iff_mul_inv_mem]
@@ -435,6 +421,42 @@ lemma lintegral_besselGraph_mul_eq {x : 𝔰.G₁} (φ : 𝔰.G₁ → ℝ≥0�
     (fun s ↦ φ (x⁻¹ * (s.val.fst * y))) ⟨(u * toBesselH 𝔰 1 k, k), h_mem⟩
   refine (lintegral_congr fun s ↦ ?_).trans h_eq
   exact congrArg (fun g ↦ φ (x⁻¹ * g)) (mul_assoc s.val.fst (u * toBesselH 𝔰 1 k) y).symm
+
+/-- Unfolding the Bessel average majorant `‖c‖ₑ * ∫ φ (x⁻¹ s y) ds` over the quotient
+`besselQuotMeasure` bounds `‖c‖ₑ * (16 ^ M * besselBallVolume x) * ∫ ‖c‖ₑ * Φ` by
+`b ^ (400 * 𝔰.r ^ 2) * card I`, cancelling `besselBallVolume x` against the `L²` norm of
+`besselAverage l rep x v`. -/
+private lemma bound_mul_lintegral_besselAverage_majorant_le {m : ℕ} {b : ℝ} {x : 𝔰.G₁}
+    {v : EuclideanSpace ℂ I} (h_gap : l.HasLargeGap A) (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L)
+    (h_volume : besselBallVolume (ε := ε) x ≤ ENNReal.ofReal (b ^ m) *
+      (ENNReal.ofReal l.formalDegree *
+        ∫⁻ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure))
+    (hb_large : 2000 ≤ b) (hm : m + 99 * 𝔰.r ^ 2 ≤ 400 * 𝔰.r ^ 2)
+    (hL_le : 𝔰.r + L + 1 ≤ b ^ 4) {c : ℝ}
+    (hc : ‖c‖ₑ ^ 2 * ∫⁻ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure = card I) :
+    let M : ℕ := 9 * 𝔰.r ^ 2
+    let φ (g : 𝔰.G₁) : ℝ≥0∞ := .ofReal ((2 / ‖g.val.val‖) ^ M)
+    let Φ (y : 𝔰.G₁) : ℝ≥0∞ := ∫⁻ s, φ (x⁻¹ * (s.val.fst * y)) ∂𝔰.besselGraphMeasure
+    (hφ_meas : Measurable φ) →
+    (‖c‖ₑ * (.ofReal (16 ^ M) * besselBallVolume (ε := ε) x)) *
+        ∫⁻ y, ‖c‖ₑ * Φ y ∂besselQuotMeasure ≤
+      .ofReal (b ^ (400 * 𝔰.r ^ 2)) * card I := by
+  intro M φ Φ hφ_meas
+  have hb_one : 1 ≤ b := by linarith
+  calc _ = ‖c‖ₑ ^ 2 * (.ofReal (16 ^ M) * besselBallVolume (ε := ε) x) * ∫⁻ g, φ g := by
+        rw [lintegral_const_mul' _ _ eNorm_ne_top,
+          lintegral_unfold_besselGraphMeasure (x := x⁻¹) φ hφ_meas]
+        ring
+    _ ≤ .ofReal (b ^ m) * (.ofReal l.formalDegree * (∫⁻ g, φ g) * .ofReal (16 ^ M)) *
+          (‖c‖ₑ ^ 2 * ∫⁻ y, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure) := by
+        refine (mul_le_mul' (mul_le_mul' le_rfl (mul_le_mul' le_rfl h_volume)) le_rfl).trans_eq ?_
+        ring
+    _ ≤ .ofReal (b ^ (400 * 𝔰.r ^ 2)) * card I := by
+        rw [hc]
+        refine mul_le_mul' ((mul_le_mul' le_rfl
+          (formalDegree_mul_lintegral_decay_le h_gap hL hb_large hL_le rfl)).trans ?_) le_rfl
+        rw [← ofReal_mul (pow_nonneg (zero_le_one.trans hb_one) m), ← pow_add]
+        exact ofReal_le_ofReal (pow_le_pow_right₀ hb_one hm)
 
 /-- Let `r` be the size of the matrices of `G₁`, `n = ϱ + 1`, and `l = 2λ` a discrete series
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. Let
@@ -461,9 +483,7 @@ lemma exists_isDecayMajorant_besselAverage {f m : ℕ} {b : ℝ} {x : 𝔰.G₁}
   -- With `φ g = (2 / ‖g‖) ^ M` and `Φ y = ∫ φ (x⁻¹ s y) ds`, the majorant is `|c| Φ`. It is bounded
   -- by `lintegral_decay_le_besselBallVolume`, and unfolding gives its integral; the volume of the
   -- ball cancels against the norm of `W`.
-  have : ContinuousMul 𝔰.G₁ := continuousMul_G₁
-  have : SFinite 𝔰.besselGraphMeasure := sFinite_besselGraphMeasure
-  obtain ⟨hb_one, hb_two⟩ : 1 ≤ b ∧ 2 ≤ b := ⟨by linarith, by linarith⟩
+  have hb_two : 2 ≤ b := by linarith
   let M : ℕ := 9 * 𝔰.r ^ 2
   let φ (g : 𝔰.G₁) : ℝ≥0∞ := .ofReal ((2 / ‖g.val.val‖) ^ M)
   have hφ_meas : Measurable φ :=
@@ -485,21 +505,8 @@ lemma exists_isDecayMajorant_besselAverage {f m : ℕ} {b : ℝ} {x : 𝔰.G₁}
       (lintegral_decay_le_besselBallVolume x y)
   have h_integral : a * ∫⁻ y, ‖c‖ₑ * Φ y ∂besselQuotMeasure ≤
       .ofReal (b ^ (400 * 𝔰.r ^ 2)) * card I :=
-    calc _ = ‖c‖ₑ ^ 2 * (.ofReal (16 ^ M) * besselBallVolume (ε := ε) x) * ∫⁻ g, φ g := by
-          rw [lintegral_const_mul' _ _ eNorm_ne_top,
-            lintegral_unfold_besselGraphMeasure (x := x⁻¹) φ hφ_meas]
-          dsimp only [a]
-          ring
-      _ ≤ .ofReal (b ^ m) * (.ofReal l.formalDegree * (∫⁻ g, φ g) * .ofReal (16 ^ M)) *
-            (‖c‖ₑ ^ 2 * ∫⁻ y, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure) := by
-          refine (mul_le_mul' (mul_le_mul' le_rfl (mul_le_mul' le_rfl h_volume)) le_rfl).trans_eq ?_
-          ring
-      _ ≤ .ofReal (b ^ (400 * 𝔰.r ^ 2)) * card I := by
-          rw [hc]
-          refine mul_le_mul' ((mul_le_mul' le_rfl
-            (formalDegree_mul_lintegral_decay_le h_gap hL hb_large hL_le rfl)).trans ?_) le_rfl
-          rw [← ofReal_mul (pow_nonneg (zero_le_one.trans hb_one) m), ← pow_add]
-          exact ofReal_le_ofReal (pow_le_pow_right₀ hb_one hm)
+    bound_mul_lintegral_besselAverage_majorant_le h_gap hL h_volume hb_large hm hL_le hc
+      hφ_meas
   exact ⟨fun y ↦ ‖c‖ₑ * Φ y, a,
     { measurable := measurable_const.mul hΦ_meas
       fixesLeft s hs y := congrArg (‖c‖ₑ * ·) (lintegral_besselGraph_mul_eq φ hs y)
@@ -552,7 +559,6 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
   obtain ⟨c, hc⟩ : ∃ c : ℝ, ‖c‖ₑ ^ 2 * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure = card I :=
     exists_enorm_sq_mul_eq h_ne_zero
       ((lintegral_enorm_sq hW_int hW.memLp_top).trans_ne ofReal_ne_top) (card I)
-  have : ContinuousSMul ℝ (EuclideanSpace ℂ I) := continuousSMul_real_euclidean
   let F : C(𝔰.G₁, EuclideanSpace ℂ I) := ⟨fun y ↦ c • W y, hW_cont.const_smul c⟩
   have hF : IsBesselFunction rep F :=
     hW.smul_of_invariant hW_cont continuous_const (K := |c|) (fun _ ↦ le_rfl) fun _ _ _ ↦ rfl

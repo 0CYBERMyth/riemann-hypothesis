@@ -1,8 +1,10 @@
 module
 
+import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
+import TauCeti.AlgebraicGeometry.Group.Smooth
 public import Lib.Shimura.ThetaNormality.RiemannRelation
 public import Lib.Shimura.Uniformisation.TorusModel
 public import Lib.Adelic.Hecke.ClassSums
@@ -176,17 +178,6 @@ attribute [local instance low] Fintype.ofFinite
 variable {V ι κ : Type} [FinComplexSpace V] {S : Scheme} [IsReduced S] [IsLocallyNoetherian S]
   [Finite ι] {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
 
-omit [Finite ι] in
-/-- Homogeneous coordinates for a product of line bundles: if for each factor `l : K` the values
-`θ k (w l)`, `k : ι`, are homogeneous coordinates of `t` for `M l`, then the products
-`∏ l, θ (μ l) (w l)`, indexed by `μ : K → ι`, are homogeneous coordinates of `t` for the product
-bundle `LineBundle.pi M`. Here `V` is any type. -/
-lemma LineBundle.IsHomogeneousCoords.pi {K : Type} {X : Scheme} {t : Spec (CommRingCat.of ℂ) ⟶ X}
-    {V : Sort*} [Fintype K] {M : K → LineBundle X ι} {θ : ι → V → ℂ} {w : K → V}
-    (h : ∀ l : K, (M l).IsHomogeneousCoords t fun k : ι ↦ θ k (w l)) :
-    (LineBundle.pi M).IsHomogeneousCoords t fun μ : K → ι ↦ ∏ l : K, θ (μ l) (w l) := by
-  simp_all [IsHomogeneousCoords, landsIn_iInf, Finset.prod_ne_zero_iff, Finset.prod_mul_distrib]
-
 open HasRingHomProperty MorphismProperty Hom in
 omit [IsReduced S] in
 /-- A flat proper commutative group scheme A over a locally noetherian S is smooth if every point of
@@ -204,16 +195,14 @@ lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [
   obtain ⟨x, hyx, hx⟩ : ∃ x : A.left, y ⤳ x ∧ π x = t (closedPoint k) :=
     π.isClosedMap.specializingMap h_spec
   refine hyx.mem_open π.smoothLocus.is_open' ?_
-  -- The fibre along t is a reduced group over an algebraically closed field: its smooth locus is
-  -- dense, hence non-empty, and translations spread smoothness to the whole group.
+  -- The fibre is a reduced group scheme over an algebraically closed field.
   have h_geom : Smooth (pullback.snd π t) := by
-    have h_dense : Dense ((pullback.snd π t).smoothLocus : Set ↥(Limits.pullback π t)) :=
-      (pullback.snd π t).dense_smoothLocus_of_perfectField
-    -- The fibre is non-empty: it contains a point over `x`.
-    have h_nonempty : Nonempty (pullback.snd π t).smoothLocus :=
-      (h_dense.nonempty_iff.mpr (Pullback.exists_preimage_pullback x _ hx).nonempty).to_subtype
-    refine (pullbackAddObj t).property_of_isOpenImmersion _ (Opens.ι _) h_nonempty ?_
-    simp [π, ← smoothLocus_eq_top_iff, ← preimage_smoothLocus_eq]
+    let G := Over.mk (pullback.snd π t)
+    let : AddObj G := pullbackAddObj t
+    -- Write the group law multiplicatively on the same functor of points.
+    let : GrpObj G := GrpObj.ofRepresentableBy G (yonedaAddGrpObj G ⋙ AddGrpCat.toGrp)
+      (yonedaAddGrpObjRepresentableBy G)
+    exact TauCeti.AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed_of_isReduced _
   obtain ⟨U, hU, htU⟩ : ∃ V : S.Opens, IsAffineOpen V ∧ LandsIn t V := exists_isAffineOpen_landsIn t
   have hxU : π x ∈ U := by
     simpa only [hx] using landsIn_iff_mem.mp htU
@@ -253,9 +242,10 @@ lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [
           (Spec.map (π.appLE U W hWU) _))) h_fibre))
   exact h_alg_smooth.formallySmooth
 
+omit [IsReduced S] [Finite ι] in
 /-- Group and module laws by density. Let `V` be a finite-dimensional complex space, `O` a
-commutative ring and `S` reduced and locally noetherian with complex points `η i`, the finite
-subfamily `η ∘ j` being dense. Let `A` be flat and proper over `S` with a reduced geometric fibre at
+commutative ring and `S` locally noetherian with complex points `η i` and a dense subfamily
+`η ∘ j`. Let `A` be flat and proper over `S` with a reduced geometric fibre at
 a specialisation of every point, and let maps `e i : V → A(η i)` be such that all points `e i z`
 separate `A` and, for each `i`, the `e i v` separate the fibre of `A` over `η i`. If the addition,
 the zero and the action `F i` of `O` on `V` extend to morphisms `m`, `o` and `f c` of `A`, then `A`
@@ -286,8 +276,14 @@ lemma exists_isAbelianScheme (j : ι → κ) (hη : IsDenseFamily fun i : ι ↦
       (lift (e z.1.1.1 z.2) (lift (e z.1.1.1 z.1.2) (e z.1.1.1 z.1.1.2))).left :=
     h_pairs.prod (y := fun s : (κ × V) × V ↦ lift (e s.1.1 s.2) (e s.1.1 s.1.2))
       (e := fun s : (κ × V) × V ↦ e s.1.1) hη h_red fun s : (κ × V) × V ↦ (he_sep s.1.1).right
-  have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) := by aesop
-  have h_right : (ρ_ A).inv = lift (𝟙 A) (toUnit A) := by aesop
+  have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) := by
+    apply hom_ext
+    · simp only [leftUnitor_inv_fst, lift_fst]
+    · simp only [leftUnitor_inv_snd, lift_snd]
+  have h_right : (ρ_ A).inv = lift (𝟙 A) (toUnit A) := by
+    apply hom_ext
+    · simp only [rightUnitor_inv_fst, lift_fst]
+    · simp only [rightUnitor_inv_snd, lift_snd]
   let _ : AddGrpObj A :=
     { zero := o
       add := m
@@ -707,7 +703,11 @@ lemma Variety.exists_maps_of_riemann_relation
   obtain ⟨G, hG, hG_pull⟩ := he_pairs.exists_map_of_coords
     (p := fun s ↦ Pi.lift fun l ↦ e s.1.1 (comb s.1.1 (doubledCoeffs p q l) s.2 s.1.2))
     hM (isProjEmbedding_pi (Pi.π _) (fun _ ↦ hN) (Pi.hom_ext _ _)) hM_coords
-    fun s ↦ .pi fun l ↦ by simpa [← comp_left, IsHomogeneousCoords.pull_iff] using he_coords _ _
+    fun s ↦ by
+      let z (l : (Bool ⊕ K) ⊕ Bool ⊕ K) := comb s.1.1 (doubledCoeffs p q l) s.2 s.1.2
+      refine IsHomogeneousCoords.pi (A := .of ℂ)
+        (v := fun l k ↦ (x s.1.1).thetaCoord k (z l)) fun l ↦ ?_
+      simpa [← comp_left, IsHomogeneousCoords.pull_iff] using he_coords s.1.1 (z l)
   refine ⟨fun l ↦ G ≫ Pi.π _ l, fun l i y z ↦ ?_, ?_⟩
   · rw [← assoc, hG ((i, y), z), Pi.lift_comp_π]
   · rw [← hM_class, ← hG_pull]
@@ -813,15 +813,28 @@ lemma Variety.hasClassLaws_picClass
     (fun l ↦ ψ (doubledCoeffs (paddingTuple 1 0) (paddingTuple a d) l)) fun l ↦ hψ _
   have hGψ (l) : G l = ψ (doubledCoeffs (paddingTuple a d) (paddingTuple 1 0) l) :=
     he_pairs.hom_ext (by simp [hG, hψ])
-  -- Pull the identity of classes back along the point `(y, z)` of `A ⊗ A`.
-  let cl (u : T ⟶ A) : Pic T.left := N.picClass.atPoint u
-  have h_sum : ∑ l, cl (lift y z ≫ ψ (doubledCoeffs (paddingTuple a d) (paddingTuple 1 0) l)) =
-      ∑ l, cl (lift y z ≫ ψ (doubledCoeffs (paddingTuple 1 0) (paddingTuple a d) l)) := by
-    simpa [-lift_left, ← pull_comp, cl, Pic.atPoint, hGψ] using
-      congrArg (Pic.pull (lift y z).left) hG_class
-  -- Term by term this is the required relation, with the same extra terms on both sides.
-  simp [cl, ψ, doubledCoeffs, paddingTuple, comp_add, ← sub_eq_add_neg] at h_sum
-  linear_combination (norm := abel) h_sum
+  -- Pull the identity of classes back along the point `(y, z)` of `A ⊗ A`, keeping the relation
+  -- in terms of `(q.1 • y + q.2 • z)` so cancellation runs over an abstract additive group.
+  have h_lift_ψ (q : 𝓞 E × 𝓞 E) : lift y z ≫ ψ q = q.1 • y + q.2 • z := by
+    simp [ψ, comp_add]
+  have h_pi {ι : Type} [Fintype ι] (g : ι → (A ⊗ A ⟶ A)) :
+      Pic.pull (lift y z).left (pi fun l : ι ↦ N.pull (g l).left).picClass =
+        ∑ l : ι, N.picClass.atPoint (lift y z ≫ g l) := by
+    simp [-lift_left, ← pull_comp, Pic.atPoint]
+  let f (q : 𝓞 E × 𝓞 E) : Pic T.left := N.picClass.atPoint (q.1 • y + q.2 • z)
+  have h_sum := congrArg (Pic.pull (lift y z).left) hG_class
+  rw [h_pi, h_pi] at h_sum
+  simp_rw [hGψ, h_lift_ψ] at h_sum
+  have h_cancel {G : Type 1} [AddCommGroup G] (g : 𝓞 E × 𝓞 E → G)
+      (h : ∑ l, g (doubledCoeffs (paddingTuple a d) (paddingTuple 1 0) l) =
+           ∑ l, g (doubledCoeffs (paddingTuple 1 0) (paddingTuple a d) l)) :
+      g (d, 1) + g (1, -star d) + ∑ l : Fin (D.paddedNorm - 3), g (a l, 0) + g (0, 0) =
+        g (0, 1) + g (0, -star d) + g (1, 0) + (D.paddedNorm - 3) • g (1, 0) := by
+    simp [doubledCoeffs, paddingTuple] at h
+    linear_combination (norm := abel) h
+  simpa only [f, one_smul, zero_smul, add_zero, zero_add, neg_smul, ← sub_eq_add_neg,
+    zero_sub] using
+    h_cancel f h_sum
 
 /-- The theta law on base changes to local rings. Assume the following: the linear systems `c ω` on
 `S` have, at the separating complex points `η i`, the theta coordinates of `x i` at lifts of `ω`;
@@ -874,8 +887,9 @@ lemma Variety.exists_isThetaStructure
   · exact h_ext (hr s _) (hr m s) (by simp +contextual [hr_val, bicharacter_neg_eq_swap])
   · refine exists_isSectionLift_coordSection _ _ fun l m _ y hl hm ↦
       ⟨⟨(ε : ℤ) • l - s, ?_⟩, fun k ↦ ?_⟩
-    · simp [N.transition_self, landsIn_preimage.1 hl, ↓H0_smul, smul_smul, AddChar.val_isUnit,
-        IsUnit.map, -AddChar.coe_mk, coordSection]
+    · simp only [↓H0_smul, map_obj_left, coordSection, add_sub_cancel, smul_smul,
+        Int.units_coe_mul_self, one_smul, pull_transition, PointFn.pull, landsIn_preimage.1 hl,
+        N.transition_self, mul_one, AddChar.val_isUnit, IsUnit.map]
     -- The map `y ↦ ε y + σ s` of `T` is the base change of `(ε • 𝟙 A) ≫ tr`.
     let s' : D.levelTorsion := ⟨s, D.dualTorsion_le_levelTorsion s.property⟩
     let tr : A ⟶ A := translation (σ s')

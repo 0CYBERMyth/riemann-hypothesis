@@ -12,7 +12,7 @@ import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.Analysis.GaussianIntegral
-import Lib.Shimura.ComplexTheta.AppellHumbertData
+import New.Spanning.Bessel.MeanValue
 import New.Spanning.Unfolding.Link
 
 /-!
@@ -81,6 +81,12 @@ lemma l2_opNorm_le_pow_four {l : ℕ} {M : ℝ} (hl : l ≤ M) {A : Matrix (Fin 
     _ ≤ M * M * M ^ 2 := mul_le_mul_of_nonneg_right (mul_le_mul hl hl hl0 hM0) (sq_nonneg M)
     _ = M ^ 4 := by rw [← sq, ← pow_add]
 
+private lemma norm_det_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : l ≤ M) {A : Matrix (Fin l) (Fin l) ℂ}
+    (hA : ∀ a b, ‖A a b‖ ≤ M ^ 2) : ‖A.det‖ ≤ (M ^ 4) ^ l := by
+  refine norm_det_le_norm_pow.trans ?_
+  rw [card_fin]
+  exact pow_le_pow_left₀ (norm_nonneg A) (l2_opNorm_le_pow_four hl hA) l
+
 lemma oneSubNormSqInvCorner_le_one {𝔰 : Shape} (Z : 𝔰.FrameMatrix) : oneSubNormSqInvCorner Z ≤ 1 :=
   sub_le_self 1 (sq_nonneg _)
 
@@ -94,12 +100,6 @@ lemma isBoundedInCell_of_inv_le_gramDiscReal {𝔰 : Shape} {M T : ℝ} {Z : �
   have hM_one : 1 ≤ M := (Nat.one_le_cast.2 𝔰.ϱ.succ_pos).trans hM
   have hM_pos : 0 < M := one_pos.trans_le hM_one
   have h_pow (k : ℕ) (hk : k ≤ 8 * 𝔰.n) : M ^ k ≤ T := (pow_le_pow_right₀ hM_one hk).trans hT
-  have h_det_le {l : ℕ} (hl : l ≤ 𝔰.n) {A : Matrix (Fin l) (Fin l) ℂ}
-      (hA : ∀ a b : Fin l, ‖A a b‖ ≤ M ^ 2) : ‖A.det‖ ≤ (M ^ 4) ^ l := by
-    refine norm_det_le_norm_pow.trans ?_
-    rw [card_fin]
-    exact pow_le_pow_left₀ (norm_nonneg A)
-      (l2_opNorm_le_pow_four ((Nat.cast_le.2 hl).trans hM) hA) l
   have h_mem : Z ∈ 𝔰.openCell := mem_openCell_iff.2 (h_disc.trans_lt' (inv_pos.2 hM_pos))
   have h_det_pos : 0 < ‖Z.det‖ := norm_pos_iff.2 h_mem.1
   have h_defect_pos : 0 < oneSubNormSqInvCorner Z := oneSubNormSqInvCorner_pos h_mem
@@ -122,7 +122,8 @@ lemma isBoundedInCell_of_inv_le_gramDiscReal {𝔰 : Shape} {M T : ℝ} {Z : �
     have h_adj (a b : Fin (𝔰.ϱ + 1)) : ‖Z.adjugate a b‖ ≤ (M ^ 4) ^ 𝔰.ϱ := by
       rw [adjugate_fin_succ_eq_det_submatrix, norm_mul, norm_pow, norm_neg, norm_one, one_pow,
         one_mul]
-      exact h_det_le (A := Z.submatrix b.succAbove a.succAbove) 𝔰.ϱ.le_succ fun i j ↦ hZ _ _
+      exact norm_det_le_of_entry_bound (A := Z.submatrix b.succAbove a.succAbove)
+        ((Nat.cast_le.2 𝔰.ϱ.le_succ).trans hM) fun i j ↦ hZ _ _
     have h_adj_norm : ‖Z.adjugate‖ ≤ M ^ 2 * (M ^ 4) ^ 𝔰.ϱ := by
       calc ‖Z.adjugate‖ ≤ (card (Fin (𝔰.ϱ + 1)) : ℝ) * card (Fin (𝔰.ϱ + 1)) * (M ^ 4) ^ 𝔰.ϱ :=
             l2_opNorm_le_of_apply h_adj
@@ -142,7 +143,7 @@ lemma isBoundedInCell_of_inv_le_gramDiscReal {𝔰 : Shape} {M T : ℝ} {Z : �
           rwa [mul_inv, inv_mul_le_iff₀ h_det_pos] at h_inv
       _ ≤ M ^ (4 * 𝔰.n + 1) := by
           rw [pow_succ, pow_mul]
-          exact mul_le_mul_of_nonneg_right (h_det_le le_rfl hZ) hM_pos.le
+          exact mul_le_mul_of_nonneg_right (norm_det_le_of_entry_bound hM hZ) hM_pos.le
       _ ≤ T := h_pow _ (by dsimp only [Shape.n]; omega)
 
 /-- Sizes near a point of Ω. Let `Z` be a complex matrix of size `n = ϱ + 1` and `M ≥ 8 n`, with
@@ -196,12 +197,6 @@ section OpenCellBound
 open Finset Fintype Subgroup Matrix New.RealPlace MeasureTheory Norms.L2Operator ProbabilityTheory
   ENNReal Metric IdemSemiring Measure ComplexConjugate Fin
 
-private lemma continuousMul_G₁ {𝔰 : New.Shape} : ContinuousMul 𝔰.G₁ := inferInstance
-
-private lemma continuousInv_G₁ {𝔰 : New.Shape} : ContinuousInv 𝔰.G₁ := inferInstance
-
-private lemma measurableMul₂_G₁ {𝔰 : New.Shape} : MeasurableMul₂ 𝔰.G₁ := inferInstance
-
 private lemma mul_conjTranspose_inclMatrix_apply {l m n : Type*} [Fintype m] [DecidableEq n]
     (M : Matrix l m ℂ) (u : m → n) (x : l) (j : n) :
     (M * (New.inclMatrix ℂ u)ᴴ) x j = ∑ k : m, if j = u k then M x k else 0 := by
@@ -226,42 +221,21 @@ private lemma mul_dualFrameCols_conjTranspose_eStar {𝔰 : New.Shape} {l : Type
   simp only [snoc_castSucc, snoc_last, Sum.inr.injEq, reduceCtorEq, ↓reduceIte, add_zero,
     Finset.sum_ite_eq, mem_univ]
 
-/-- The matrix `sectionCoeff Zᴴ Z` is a coefficient matrix in the formula `sectionMatrix Z Zᴴ` for
-the section `γ_Z`. Outside the last row and column its entry at `(i, a)` is
-`-(Z⁻¹)_{i,last} (Zᴴ⁻¹)_{last,a} / 2`. -/
-lemma New.RealPlace.sectionCoeff_castSucc_castSucc {𝔰 : Shape} (Z : 𝔰.FrameMatrix) (i a : Fin 𝔰.ϱ) :
-    sectionCoeff Zᴴ Z i.castSucc a.castSucc =
-      -(2⁻¹ * Z⁻¹ i.castSucc (.last 𝔰.ϱ) * Zᴴ⁻¹ (.last 𝔰.ϱ) a.castSucc) := by
-  rw [sectionCoeff, Matrix.sub_apply, Matrix.sub_apply]
-  have h0 : (diagLast (𝔰 := 𝔰) 0) i.castSucc a.castSucc -
-      (1 : 𝔰.FrameMatrix) i.castSucc a.castSucc = 0 := by
-    simp only [diagLast, diagonal_apply, Matrix.one_apply, snoc_castSucc, Pi.one_apply, sub_self]
-  rw [h0, zero_sub, neg_inj]
-  dsimp only [diagLast]
-  rw [Matrix.mul_diagonal]
-  simp only [snoc_castSucc, Pi.one_apply, mul_one]
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.diagonal_mul]
-  simp only [snoc_castSucc, Pi.one_apply, one_mul]
-  rw [Matrix.mul_apply, sum_univ_castSucc, Finset.sum_eq_zero]
-  · rw [zero_add, Matrix.sub_mul, Matrix.one_mul, Matrix.sub_apply, Matrix.diagonal_mul]
-    simp only [snoc_last]
-    ring
-  · intro k _
-    rw [Matrix.sub_mul, Matrix.one_mul, Matrix.sub_apply, Matrix.diagonal_mul]
-    simp only [snoc_castSucc, Pi.one_apply, one_mul, sub_self, mul_zero]
-
-/-- The last row of `sectionCoeff Zᴴ Z`, a coefficient matrix in the formula `sectionMatrix Z Zᴴ`
-for the section `γ_Z`, vanishes outside the last column. -/
-lemma New.RealPlace.sectionCoeff_last_castSucc {𝔰 : Shape} (Z : 𝔰.FrameMatrix) (a : Fin 𝔰.ϱ) :
-    sectionCoeff Zᴴ Z (.last 𝔰.ϱ) a.castSucc = 0 := by
-  rw [sectionCoeff, Matrix.sub_apply, Matrix.sub_apply]
-  have h_ne : Fin.last 𝔰.ϱ ≠ a.castSucc := (castSucc_lt_last a).ne'
-  have h0 : (diagLast (𝔰 := 𝔰) 0) (.last 𝔰.ϱ) a.castSucc -
-      (1 : 𝔰.FrameMatrix) (.last 𝔰.ϱ) a.castSucc = 0 := by
-    simp only [diagLast, diagonal_apply_ne _ h_ne, Matrix.one_apply_ne h_ne, sub_self]
-  rw [h0, zero_sub, neg_eq_zero, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc,
-    diagLast, Matrix.diagonal_mul]
-  simp only [snoc_last, zero_mul]
+/-- In the columns before the last, the ordinary rows of `sectionCoeff Zᴴ Z` have coefficient
+`-1/2` and its last row vanishes. -/
+private lemma sectionCoeff_apply_castSucc {𝔰 : New.Shape} (Z : 𝔰.FrameMatrix)
+    (i : Fin (𝔰.ϱ + 1)) (a : Fin 𝔰.ϱ) :
+    sectionCoeff Zᴴ Z i a.castSucc =
+      -(snoc (α := fun _ ↦ ℂ) 1 0 i * (2⁻¹ * Z⁻¹ i 𝔰.top * Zᴴ⁻¹ 𝔰.top a.castSucc)) := by
+  induction i using Fin.lastCases with
+  | last =>
+    simpa [castSucc_ne_last] using sectionCoeff_conjTranspose_top_apply Zᴴ a.castSucc
+  | cast i =>
+    have h_conj : starRingEnd ℂ (Zᴴ⁻¹ 𝔰.top i.castSucc) = Z⁻¹ i.castSucc 𝔰.top := by
+      rw [← conjTranspose_nonsing_inv]
+      simp
+    simpa [castSucc_ne_last, h_conj, mul_neg, mul_assoc] using
+      sectionCoeff_conjTranspose_castSucc_apply Zᴴ i a.castSucc
 
 /-- Let `Z` lie in the open cell `𝔰.openCell`: `Z` is invertible and the last diagonal entry of
 `Z⁻¹` has absolute value less than 1. Let `γ_Z = gramSection Z`, an element of the unitary group
@@ -332,10 +306,11 @@ lemma New.inv_apply_eStar_eq_sum_frameVector {𝔰 : Shape} {Z : 𝔰.FrameMatri
   rw [h_col, mul_inclMatrix, mul_inclMatrix, Matrix.mul_apply, Matrix.mul_apply, sub_eq_add_neg]
   congr 1
   · exact sum_congr rfl fun i _ ↦ by rw [submatrix_apply, id_eq, mul_comm]
-  · rw [sum_univ_castSucc, sectionCoeff_last_castSucc, mul_zero, add_zero, ← sum_neg_distrib]
+  · rw [sum_univ_castSucc, sectionCoeff_apply_castSucc, snoc_last, zero_mul, neg_zero, mul_zero,
+      add_zero, ← sum_neg_distrib]
     refine sum_congr rfl fun i _ ↦ ?_
-    rw [submatrix_apply, id_eq, Shape.besselFrame, snoc_castSucc, sectionCoeff_castSucc_castSucc,
-      mul_neg, neg_neg, mul_comm]
+    rw [submatrix_apply, id_eq, Shape.besselFrame, snoc_castSucc, sectionCoeff_apply_castSucc,
+      snoc_castSucc, Pi.one_apply, one_mul, mul_neg, neg_neg, mul_comm]
 
 /-- A bound for `‖z‖` from the length of `γ_Z z`. Let `n = 𝔰.n = ϱ + 1`, `8 n ≤ M` and
 `M ^ (9 n) ≤ R`. Let `M⁻¹ ≤ gramDiscReal Z`, the number |det Z|² − |D_ϱ|² with D_ϱ the leading
@@ -470,17 +445,21 @@ the size of `Z`, then `𝗀(Z) ≤ ρ ^ (8 n)`. -/
 lemma New.gramDiscReal_le_pow {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameMatrix} (hZ : 0 < gramDiscReal Z)
     (hρ_n : 𝔰.n ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
     gramDiscReal Z ≤ ρ ^ (8 * 𝔰.n) := by
-  have h_det : ‖Z.det‖ ≤ (ρ ^ 4) ^ 𝔰.n := by
-    refine norm_det_le_norm_pow.trans ?_
-    rw [Fintype.card_fin]
-    exact pow_le_pow_left₀ (norm_nonneg Z) (l2_opNorm_le_pow_four hρ_n hZρ) 𝔰.n
   calc gramDiscReal Z = ‖Z.det‖ ^ 2 * oneSubNormSqInvCorner Z :=
          gramDiscReal_eq_norm_det_sq_mul (mem_openCell_iff.2 hZ).1
     _ ≤ ((ρ ^ 4) ^ 𝔰.n) ^ 2 * 1 :=
-        mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) h_det 2) (oneSubNormSqInvCorner_le_one Z)
+        mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (norm_det_le_of_entry_bound hρ_n hZρ) 2)
+          (oneSubNormSqInvCorner_le_one Z)
           (oneSubNormSqInvCorner_pos (mem_openCell_iff.2 hZ)).le (sq_nonneg _)
     _ = ρ ^ (8 * 𝔰.n) := by
         rw [mul_one, ← pow_mul, ← pow_mul, show 4 * (𝔰.n * 2) = 8 * 𝔰.n by omega]
+
+/-- If `0 < 𝗀(Z)` and `1 ≤ ρ`, then `(ρ ^ N / 𝗀(Z))⁻¹ ≤ 𝗀(Z)`; here 𝗀(Z) is `gramDiscReal Z`, the
+number |det Z|² − |D_ϱ|² with D_ϱ the leading principal minor of order ϱ. -/
+lemma New.inv_pow_div_gramDiscReal_le {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameMatrix}
+    (hZ : 0 < gramDiscReal Z) (hρ_one : 1 ≤ ρ) (N : ℕ) :
+    (ρ ^ N / gramDiscReal Z)⁻¹ ≤ gramDiscReal Z :=
+  (inv_div _ _).trans_le (div_le_self hZ.le (one_le_pow₀ hρ_one))
 
 /-- Let `0 < 𝗀(Z)`, where 𝗀(Z) = |det Z|² − |D_ϱ|² is `gramDiscReal`, D_ϱ the leading principal
 minor of order ϱ. Let `n ≤ ρ` and `1 ≤ ρ` with `n = ϱ + 1`, and let the entries of `Z` have norm at
@@ -540,7 +519,6 @@ lemma New.isL2Contraction_of_columns {𝔰 : Shape} {I : Type*} [Fintype I] [Dec
       (((μ S)⁻¹ * K) • volume.withDensity fun y : 𝔰.G₁ ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2)
       fun (i : I × I) (x : T) (y : 𝔰.G₁) ↦ W (s * g x * y) i.1 * conj (W (t x * y) i.2) := by
   -- Apply `h_bound` column by column, to the weights `β j`.
-  have : MeasurableMul₂ 𝔰.G₁ := measurableMul₂_G₁
   intro φ C hφ hC
   have hA_meas : MeasurableSet A := hA.measurableSet
   have hψ : Integrable (A.indicator φ) := (volume.integrableOn_of_bounded hA.measure_ne_top
@@ -636,8 +614,6 @@ lemma New.BesselSystem.isL2Contraction_gramSection {𝔰 : Shape} {B P c : ℝ} 
       fun (i : X.Index × X.Index) (x : 𝔰.FixerFactors) (y : 𝔰.G₁) ↦
         X.besselFn .full (s * (gramSection Z * (x.2 * embedH x.1)⁻¹) * y) i.1 *
           conj (X.besselFn .full (t x * y) i.2) := by
-  have : ContinuousMul 𝔰.G₁ := continuousMul_G₁
-  have : ContinuousInv 𝔰.G₁ := continuousInv_G₁
   let g₀ (x : 𝔰.FixerFactors) : 𝔰.G₁ := gramSection Z * (x.2 * embedH x.1)⁻¹
   have hg₀_meas : Measurable g₀ :=
     (continuous_const.fun_mul
@@ -659,8 +635,8 @@ lemma New.BesselSystem.isL2Contraction_gramSection {𝔰 : Shape} {B P c : ℝ} 
 /-- For `1 ≤ M`, `M₀ = M ^ (9 n)` and `P = (M₀ ^ 5) ^ n`, the product `P ^ (2000 n²) · M₀ ^
 5 · (M · P ^ 20 · P ^ 20) ^ (2 n²)` equals `M ^ (93600 n⁴ + 2 n² + 45 n)`, hence is at most
 `M ^ (10⁵ n⁴)`. -/
-lemma New.scale_mul_le_pow {M M₀ P : ℝ} {n : ℕ} (hM : 1 ≤ M) (hM₀ : M₀ = M ^ (9 * n))
-    (hP : P = (M₀ ^ 5) ^ n) :
+lemma New.scale_mul_le_pow {R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+    {M M₀ P : R} {n : ℕ} (hM : 1 ≤ M) (hM₀ : M₀ = M ^ (9 * n)) (hP : P = (M₀ ^ 5) ^ n) :
     P ^ (2000 * n ^ 2) * (M₀ ^ 5 * (M * (P ^ 20 * P ^ 20)) ^ (2 * n ^ 2)) ≤
       M ^ (10 ^ 5 * n ^ 4) := by
   have h_le_pow_four : n ≤ n ^ 4 := Nat.le_self_pow four_ne_zero n
@@ -676,21 +652,13 @@ lemma New.toReal_inv_mul_mul_le {m ω : ℝ≥0∞} {a b c p δ : ℝ} {d : ℕ}
     (hm : m ≤ .ofReal a * ω * .ofReal b * d) :
     ((.ofReal c * ω)⁻¹ * (.ofReal p * (.ofReal δ⁻¹ * d)) * m).toReal ≤
       p * (a * b) * (d ^ 2 / (δ * c)) := by
-  have hcω_ne_zero : ENNReal.ofReal c * ω ≠ 0 :=
-    mul_ne_zero (ENNReal.ofReal_pos.2 hc).ne' hω_zero
-  have h_ne_top : (.ofReal c * ω)⁻¹ * (.ofReal p * (.ofReal δ⁻¹ * d)) *
-      (.ofReal a * ω * .ofReal b * d) ≠ ∞ :=
-    ENNReal.mul_ne_top
-      (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hcω_ne_zero)
-        (ENNReal.mul_ne_top ofReal_ne_top (ENNReal.mul_ne_top ofReal_ne_top (natCast_ne_top d))))
-      (ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top ofReal_ne_top hω_top)
-        ofReal_ne_top) (natCast_ne_top d))
-  have h_le : ((.ofReal c * ω)⁻¹ * (.ofReal p * (.ofReal δ⁻¹ * d)) * m).toReal ≤
-      ((.ofReal c * ω)⁻¹ * (.ofReal p * (.ofReal δ⁻¹ * d)) *
-        (.ofReal a * ω * .ofReal b * d)).toReal :=
-    ENNReal.toReal_mono h_ne_top (mul_le_mul' le_rfl hm)
+  have h_ne_top : .ofReal a * ω * .ofReal b * d ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top ofReal_ne_top hω_top)
+      ofReal_ne_top) (natCast_ne_top d)
+  rw [ENNReal.toReal_mul]
+  refine (mul_le_mul_of_nonneg_left (ENNReal.toReal_mono h_ne_top hm)
+    ENNReal.toReal_nonneg).trans_eq ?_
   have hω_pos : 0 < ω.toReal := toReal_pos hω_zero hω_top
-  refine h_le.trans_eq ?_
   simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, toReal_ofReal ha, toReal_ofReal hb,
     toReal_ofReal hc.le, toReal_ofReal hp, toReal_ofReal (inv_nonneg.2 hδ.le), toReal_natCast]
   field_simp [hc.ne', hδ.ne', hω_pos.ne']
@@ -732,8 +700,6 @@ lemma New.exists_mul_eq_mul_gramSection_mul {𝔰 : Shape} {γ : 𝔰.G₁}
       ∀ x : 𝔰.FixerFactors,
         γ * t x = s * (gramSection (realFrameGram γ) * (x.2 * embedH x.1)⁻¹) := by
   -- Write `γ = u k γ_Z (u' k')⁻¹`, and take `s = u k` and `t(h, v) = u' k' h⁻¹ v⁻¹`.
-  have : ContinuousMul 𝔰.G₁ := continuousMul_G₁
-  have : ContinuousInv 𝔰.G₁ := continuousInv_G₁
   obtain ⟨u, k, u', k', hγ_eq⟩ := exists_eq_mul_gramSection_mul (Z := realFrameGram γ) hγ rfl
   have ht_meas : Measurable fun x : 𝔰.FixerFactors ↦
       unipotentOf u' * embedH (k' * x.1⁻¹) * (x.2⁻¹ : besselU0) :=
@@ -965,8 +931,7 @@ lemma New.BesselSystem.exists_isOpenCellBound {𝔰 : Shape} {B : ℝ} {f : ℕ}
     exists_mul_eq_mul_gramSection_mul (mem_openCell_iff.2 hγ)
   obtain ⟨A, ν, m, h_bound⟩ : ∃ (A : Set 𝔰.G₁) (ν : Measure 𝔰.G₁) (m : Measure 𝔰.FixerFactors),
       X.IsKernelBound (fun x ↦ γ * t x) t M (pairingBoundSq γ X.deg ρ (card X.Index)) A ν m :=
-    X.exists_isKernelBound_gramSection (hρ.trans hρM)
-      ((inv_div _ _).trans_le (div_le_self hγ.le (one_le_pow₀ hρ_one)))
+    X.exists_isKernelBound_gramSection (hρ.trans hρM) (inv_pow_div_gramDiscReal_le hγ hρ_one _)
       hZM hs (fun x ↦ mem_besselS_of_mem_besselFixer (h_fixer x)) h_shift
   exact ⟨A, ν, m, t, { h_bound with
     measurable := h_meas

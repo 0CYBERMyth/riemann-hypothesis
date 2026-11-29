@@ -25,8 +25,7 @@ import New.UpperBound.ElementaryDivisors.DefectCount
 The main result `New.FrobeniusCycle.elementary_divisors` bounds the mean exponent of the elementary
 divisors of an edge Hecke operator `A`, outside a small proportion of them, under the size
 conditions `New.FrobeniusCycle.IsLargeDegree`. Colengths in the sense of `New.ColengthDvd` take
-the place of lengths, because the ring of coefficients need not be discrete;
-`New.FrobeniusCycle.elementary_divisors_length` is the statement in lengths.
+the place of lengths, because the ring of coefficients need not be discrete.
 
 Let `w ^ 2 = p`, let `N` be the number of letters of the Frobenius cycle `T` and
 `c₀ = T.multinomialExponent k`. Write `M` for the integral functions on lattices, `M_all` for the
@@ -171,6 +170,27 @@ lemma smul_top_le_of_le_sup_smul_top {a u w : O} {G : Submodule O (E → O)}
   exact le_of_le_smul_of_le_jacobson (Module.Finite.fg_top.map _)
     (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge (h_le.trans (sup_le_sup_left h_small G))
 
+omit [IsDomain O] [ValuationRing O] in
+/-- Let `B` be a near inverse of `A`: `A * B ≡ a` modulo `u`. If `A` maps the span of the images
+of `Q` and `B` into `G + u • O ^ E`, then `a • O ^ E` lies in `G + u • O ^ E`. -/
+lemma smul_top_le_sup_smul_top_of_map_le [Fintype X] [Fintype I] {Q B : Matrix (X × I) E O}
+    {A : Matrix E (X × I) O} {a u : O} {G : Submodule O (E → O)}
+    (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)
+    (h_map : Submodule.map A.mulVecLin (Q.mulVecLin.range ⊔ B.mulVecLin.range) ≤ G ⊔ u • ⊤) :
+    a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ := by
+  rintro _ ⟨η, -, rfl⟩
+  choose Y hY using h_near
+  have h_matrix : u • of Y = A * B - a • (1 : Matrix E E O) :=
+    Matrix.ext fun i j ↦ (hY i j).symm
+  have h_eq : a • η = A *ᵥ B *ᵥ η - u • of Y *ᵥ η := by
+    rw [mulVec_mulVec, ← smul_mulVec, ← sub_mulVec, h_matrix, sub_sub_cancel, smul_mulVec,
+      one_mulVec]
+  change a • η ∈ G ⊔ u • ⊤
+  rw [h_eq]
+  have h_image : A *ᵥ B *ᵥ η ∈ G ⊔ u • ⊤ :=
+    h_map (mem_map_of_mem (mem_sup_right (LinearMap.mem_range_self _ η)))
+  exact sub_mem h_image (mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top))
+
 /-- Let `O` be a valuation domain. Let the matrix `Q` have the left inverse `R`, so that its columns
 are a basis of a direct summand of `O ^ (X × I)`, and let `B` be a near inverse of `A`: `A * B ≡ a`
 modulo `u`, where `u` is a multiple of `a` times a non-unit `w`. Let every vector `φ` in the images
@@ -229,19 +249,8 @@ lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I] [Decida
       · obtain ⟨v, hv : t j = u * v⟩ := h_dvd j hj
         rw [hv, mul_smul]
         exact mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top)
-    have h_mod : a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ := by
-      rintro _ ⟨η, -, rfl⟩
-      choose Y hY using h_near
-      have h_matrix : u • of Y = A * B - a • (1 : Matrix E E O) :=
-        Matrix.ext fun i j ↦ (hY i j).symm
-      have h_eq : a • η = A *ᵥ B *ᵥ η - u • of Y *ᵥ η := by
-        rw [mulVec_mulVec, ← smul_mulVec, ← sub_mulVec, h_matrix, sub_sub_cancel, smul_mulVec,
-          one_mulVec]
-      change a • η ∈ G ⊔ u • ⊤
-      rw [h_eq]
-      have h_image : A *ᵥ B *ᵥ η ∈ G ⊔ u • ⊤ :=
-        h_map (mem_map_of_mem (mem_sup_right (LinearMap.mem_range_self _ η)))
-      exact sub_mem h_image (mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top))
+    have h_mod : a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ :=
+      smul_top_le_sup_smul_top_of_map_le h_near h_map
     exact smul_top_le_of_le_sup_smul_top hw hu h_mod
 
 /-- The colengths add along a product. If `a • O ^ E` lies in the span of the image of `A` and of a
@@ -254,8 +263,8 @@ lemma colengthDvd_mul_mul_of_smul_top_le (d' A d : Matrix E E O) {a : O} {s : Fi
   set G : Submodule O (E → O) := span O (s : Set (E → O))
   have h_det (B : Matrix E E O) : ColengthDvd ⊤ B.mulVecLin.range B.det :=
     .of_det_dvd dvd_rfl le_rfl
-  have h_middle : ColengthDvd ⊤ (A.mulVecLin.range ⊔ G) (a ^ Fintype.card E) := by
-    simpa only [mul_one] using (colengthDvd_top_smul_top a).trans (ColengthDvd.of_le (z := 1) h_le)
+  have h_middle : ColengthDvd ⊤ (A.mulVecLin.range ⊔ G) (a ^ Fintype.card E) :=
+    (colengthDvd_top_smul_top a).mono_right h_le
   have h_origin : ColengthDvd (A.mulVecLin.range ⊔ G) ((A * d).mulVecLin.range ⊔ G) d.det :=
     (h_det d).map A.mulVecLin (by simp [le_sup_of_le_right]) (by simp [LinearMap.range_comp])
   have h_chain : ColengthDvd ⊤ ((A * d).mulVecLin.range ⊔ z • ⊤)
@@ -921,7 +930,7 @@ lemma IsLargeDegree.exists_basis_det_dvd {r : ℕ} {θ : ℝ} (h_large : T.IsLar
     Nat.le_floor <| by
       simpa only [Nat.cast_sum, Fintype.card_fun, ZMod.card, Nat.cast_pow, divisorConstant_map]
         using
-        (T.map (residue O)).sum_finrank_deepForms_le n h_large.block_pos h_large.two_mul_block_le x
+        (T.map (residue O)).sum_finrank_deepForms_le n h_large.two_mul_block_le x
   have h_range : Q.mulVecLin.range = T.originFunctions n r src g :=
     le_antisymm (Set.range_subset_iff.2 hQ)
       fun ψ hψ ↦ ⟨R *ᵥ ψ, T.mulVec_mulVec_eq_self_of_mem_originFunctions hR hQd hψ⟩

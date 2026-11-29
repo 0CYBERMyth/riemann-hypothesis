@@ -8,7 +8,6 @@ import Lib.DiscreteSeries.Bessel.SchurBound
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.Rigidity.HighestVectorsAndFiltration
-import Lib.Shimura.ComplexTheta.AppellHumbertData
 
 /-!
 # Schur's bound for a Bessel function and its derivatives
@@ -71,9 +70,7 @@ lemma isBoundedMeasurable_formalDegree_mul_dsCoeffInFrame (h_gap : l.HasLargeGap
 `p.matrix⁻¹ * Matrix.single i j 1 * p.matrix`, has norm one. -/
 lemma norm_frame_conj_single (i j : 𝔰.BesselIndex) :
     ‖p.matrix⁻¹.val * Matrix.single i j (1 : ℂ) * p.matrix.val‖ = 1 := by
-  rw [Units.inv_eq_of_mul_eq_one_left (Unitary.star_mul_self_of_mem p.mem_unitary),
-    norm_mul_mem_unitary _ p.mem_unitary,
-    norm_mem_unitary_mul _ (Unitary.star_mem p.mem_unitary)]
+  rw [p.norm_conj]
   simp [l2_opNorm_single]
 
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter with `l.HasLargeGap A` (gap `500 r³ + A`) and
@@ -117,13 +114,9 @@ lemma convolve_formalDegree_mul_dsCoeffInFrame_self (h_gap : l.HasLargeGap A) :
     convolve (fun g : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame g)
         (fun g : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame g) =
       fun g : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame g := by
-  set idem : 𝔰.G₁ → ℂ := fun g ↦ l.formalDegree * l.dsCoeffInFrame g
-  have idem_ker : IsIdempotentKernel idem := isIdempotentKernel_dsCoeffInFrame h_gap
-  ext y
-  have h_repro : ∫ a : 𝔰.G₁, idem a⁻¹ * idem (y * (a * 1)) = idem y / idem 1 * idem 1 :=
-    idem_ker.integral_inv_mul_translate y 1
-  rw [div_mul_cancel₀ _ idem_ker.apply_one_ne_zero] at h_repro
-  simpa only [mul_one, convolve, smul_eq_mul] using h_repro
+  funext y
+  conv_rhs => rw [← integral_formalDegree_mul_dsCoeffInFrame_mul h_gap y, ← integral_const_mul]
+  exact integral_congr_ae (.of_forall fun a ↦ mul_left_comm _ (l.formalDegree : ℂ) _)
 
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter, `c_λ = l.dsCoeff` its coefficient on
 `U(diag ε)`, `deg = l.formalDegree` the inverse of `∫ |c_λ| ^ 2`, and `β` a bump function on

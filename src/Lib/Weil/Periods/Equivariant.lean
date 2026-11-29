@@ -129,50 +129,6 @@ lemma leviPart_snd_eq_one {r : Y.besselGroup} (hr : (r : G E ε).2 = 1) :
 
 /-! ### The character `ψ_U` -/
 
-/-- The part of degree `d` of a matrix on the basis of `V`: it keeps the entries `(b, a)` with
-`gradeOf b = gradeOf a + d` and replaces the others by `0`. -/
-def degreePart (d : ℤ) : Matrix ι ι (𝔸 E) →+ Matrix ι ι (𝔸 E) where
-  toFun A := of fun b a ↦ if Y.gradeOf b = Y.gradeOf a + d then A b a else 0
-  map_zero' := Matrix.ext fun b a ↦ by simp
-  map_add' A B := Matrix.ext fun b a ↦ by
-    by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
-
-omit [Fintype X] in
-lemma degreePart_apply (d : ℤ) (A : Matrix ι ι (𝔸 E)) (b a : ι) :
-    Y.degreePart d A b a = if Y.gradeOf b = Y.gradeOf a + d then A b a else 0 := rfl
-
-omit [Fintype X] in
-/-- A matrix that raises grades by at least `d'` has no part of degree `d < d'`. -/
-lemma degreePart_eq_zero {d d' : ℤ} {A : Matrix ι ι (𝔸 E)}
-    (hA : HasDegreeGe Y.gradeOf Y.gradeOf d' A) (hd : d < d') : Y.degreePart d A = 0 := by
-  refine Matrix.ext fun b a ↦ ?_
-  rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ hA b a (by omega)
-
-omit [Fintype X] in
-lemma degreePart_one {d : ℤ} (hd : d ≠ 0) : Y.degreePart d 1 = 0 := by
-  refine Matrix.ext fun b a ↦ ?_
-  rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ one_apply_ne (by rintro rfl; omega)
-
-omit [Fintype X] in
-/-- On `U^{≥2}` the part of degree `2` of the matrix in rational coordinates is additive:
-`(u u')₂ = u₂ + u'₂`, because `(u - 1) (u' - 1)` raises grades by at least `4`. -/
-lemma degreePart_two_ratCoordMatrix_mul {u u' : G E ε}
-    (hu : HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix u - 1))
-    (hu' : HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix u' - 1)) :
-    Y.degreePart 2 (V.ratCoordMatrix (u * u')) =
-      Y.degreePart 2 (V.ratCoordMatrix u) + Y.degreePart 2 (V.ratCoordMatrix u') := by
-  have h_high : HasDegreeGe Y.gradeOf Y.gradeOf 4
-      ((V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1)) := hu.mul hu' le_rfl
-  have h_expand : V.ratCoordMatrix (u * u') =
-      (V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1) +
-        (V.ratCoordMatrix u + V.ratCoordMatrix u') - 1 := by
-    rw [map_mul]
-    noncomm_ring
-  rw [h_expand, map_sub, map_add, map_add, Y.degreePart_eq_zero h_high (by norm_num),
-    Y.degreePart_one two_ne_zero, zero_add, sub_zero]
-
 omit [Fintype X] in
 /-- The shift `𝔢` lowers grades by `2`: its entry `(a, b)` vanishes unless
 `gradeOf b = gradeOf a + 2`. -/
@@ -246,7 +202,7 @@ lemma unipotentChar_mul {u u' : G E ε}
     Y.unipotentChar (u * u') = Y.unipotentChar u * Y.unipotentChar u' := by
   have h_trace : (Y.shift * V.ratCoordMatrix (u * u')).trace =
       (Y.shift * V.ratCoordMatrix u).trace + (Y.shift * V.ratCoordMatrix u').trace := by
-    rw [trace_shift_mul, Y.degreePart_two_ratCoordMatrix_mul hu hu', mul_add, trace_add,
+    rw [trace_shift_mul, Y.degreePart_ratCoordMatrix_mul (by decide) hu hu', mul_add, trace_add,
       ← trace_shift_mul,
       ← trace_shift_mul]
   rw [unipotentChar, h_trace, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul, unipotentChar,
@@ -301,6 +257,18 @@ which is `algFormCoeff 1 t φ h`. -/
 def sourceFn (t : (WeylIndex X κ → ℂ) →ₗ[ℂ] ℂ) (φ : AlgForm (E := E) X κ e)
     (r : Y.besselGroup) : ℂ :=
   Y.unipotentChar (r * (Y.inclX (Y.leviPart r))⁻¹) * algFormCoeff 1 t φ (Y.leviPart r)
+
+/-- Let `u` lie in the unipotent subgroup `U = Y.unipotent`, and let `a` lie in `H`, the adelic
+unitary group of the standard definite space on `X`, embedded by `inclX`. Then the source function
+`𝒲_φ = Y.sourceFn t φ` of the algebraic form `φ` satisfies
+`𝒲_φ (u a) = ψ_U (u) · algFormCoeff 1 t φ a`, where `ψ_U = Y.unipotentChar` and the second factor is
+`t (ρ(a_∞⁻¹) φ(a_fin))` with `ρ = conjWeylRep`. For `t = (·, v_*)` this is the formula
+`𝒲_φ (u a) = ψ_U (u) (φ (a_fin), π_X (a_∞) v_*)`. -/
+lemma sourceFn_mul {u : G E ε} (hu : u ∈ Y.unipotent) (a : G E (1 : X → ℤˣ)) :
+    Y.sourceFn t φ ⟨u * Y.inclX a,
+        mul_mem (Y.unipotent_le_besselGroup hu) (Y.inclX_mem_besselGroup a)⟩ =
+      Y.unipotentChar u * algFormCoeff 1 t φ a := by
+  rw [sourceFn, Y.leviPart_mul_inclX hu a, mul_inv_cancel_right]
 
 /-- On `H`, the function `𝒲_φ` is the coefficient function `algFormCoeff 1 t φ` of `φ`. -/
 lemma sourceFn_inclX (a : G E (1 : X → ℤˣ)) :
@@ -379,7 +347,7 @@ lemma IsEquivariant.eq_sourceFn {W : Y.besselGroup → ℂ} (hW : Y.IsEquivarian
   -- Write `r = u a` with `u` in `U` and `a` in `H`.
   obtain ⟨u, hu, a, rfl⟩ : ∃ u ∈ Y.unipotent, ∃ a : G E (1 : X → ℤˣ), r = u * Y.inclX a :=
     Y.exists_unipotent_mul_inclX hr
-  rw [sourceFn, Y.leviPart_mul_inclX hu a, mul_inv_cancel_right, ← h_levi]
+  rw [Y.sourceFn_mul t φ hu, ← h_levi]
   exact hW.unipotent_mul ⟨u, Y.unipotent_le_besselGroup hu⟩ (Y.hasDegreeGe_two_of_odd hs hu)
     ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩
 

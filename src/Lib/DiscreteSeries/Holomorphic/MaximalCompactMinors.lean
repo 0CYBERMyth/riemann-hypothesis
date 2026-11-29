@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -50,10 +51,12 @@ open Matrix MeasureTheory Measure DiscreteSeries NormedSpace Norms.L2Operator
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
 
+/-- A matrix lies in `blockDiagAlg ε` iff it commutes with the signature matrix. -/
 theorem DiscreteSeries.mem_blockDiagAlg_iff_commute {x : Matrix n n ℂ} :
     x ∈ blockDiagAlg ε ↔ Commute (signMatrix ε) x := by
   simp [blockDiagAlg, Subalgebra.mem_centralizer_iff, commute_iff_eq]
 
+/-- Every diagonal matrix with entries in `ℂ` belongs to the block diagonal algebra. -/
 theorem DiscreteSeries.diagonal_mem_blockDiagAlg (d : n → ℂ) : diagonal d ∈ blockDiagAlg ε :=
   mem_blockDiagAlg_iff_commute.mpr (commute_diagonal _ d)
 
@@ -81,6 +84,7 @@ theorem mem_blockDiagAlg {x : Matrix n n ℂ} :
 @[simp]
 theorem mem_blockDiagAlg_one {x : Matrix n n ℂ} : x ∈ blockDiagAlg 1 := by simp
 
+/-- The block diagonal projection `blockDiagPart ε x` lies in `blockDiagAlg ε`. -/
 theorem blockDiagPart_mem (x : Matrix n n ℂ) : blockDiagPart ε x ∈ blockDiagAlg ε :=
   mem_blockDiagAlg.mpr fun i j h_sign ↦ by simp [blockDiagPart, h_sign]
 
@@ -119,6 +123,28 @@ theorem mem_maxCompactU {g : U (signMatrix ε)} :
       mem_blockDiagAlg_iff_commute]
   exact conjTranspose_mul_self_eq_one_iff_commute (signMatrix_mul_self ε)
       (mem_unitaryGroupOf_iff.mp g.property)
+
+/-- Given unitary matrices `g τ` on the blocks `{i | ε i = τ}`, there is an element `y` of `K` whose
+matrix is the block diagonal matrix of the `g τ`, reindexed by `n`. Its diagonal blocks are the
+`g τ`. -/
+lemma Orbital.exists_maxCompactU_of_blocks
+    (g : ∀ τ : ℤˣ, Matrix {i : n // ε i = τ} {i : n // ε i = τ} ℂ)
+    (h : ∀ τ : ℤˣ, (g τ)ᴴ * g τ = 1) :
+    ∃ y : maxCompactU ε,
+      (y : Matrix n n ℂ) = reindex (Equiv.sigmaFiberEquiv ε)
+        (Equiv.sigmaFiberEquiv ε) (blockDiagonal' g) ∧
+        (y : Matrix n n ℂ).toSquareBlock ε = g := by
+  let e : (Σ τ : ℤˣ, {i : n // ε i = τ}) ≃ n := Equiv.sigmaFiberEquiv ε
+  let y : Matrix n n ℂ := reindex e e (blockDiagonal' g)
+  have h_block : y ∈ blockDiagAlg ε :=
+    mem_blockDiagAlg.2 (by simp +contextual [y, e, Equiv.sigmaFiberEquiv, blockDiagonal'_apply_ne])
+  -- `y` is unitary and commutes with `signMatrix ε`, so it preserves the form
+  have h_unitary : yᴴ * y = 1 := by simp [y, ← blockDiagonal'_mul, h, ← Pi.one_def]
+  have h_form : yᴴ * signMatrix ε * y = signMatrix ε := by
+    rw [Commute.right_comm (h_block _ rfl), h_unitary, one_mul]
+  refine ⟨⟨U.of IsHermitianInvolution.isUnit y h_form, mem_maxCompactU.2 h_block⟩, rfl, ?_⟩
+  change (y.submatrix e e).blockDiag' = g
+  simp [y]
 
 /-- Let `Φ` have the complex derivative `D` at `1`, and let `φ` be a complex linear form. If for
 every `Y` in the Lie algebra `unitaryLie (signMatrix ε)` of `U(diag ε)` whose one-parameter group
@@ -197,9 +223,7 @@ theorem blockDiagPart_mul_right {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε
 
 @[simp]
 theorem blockDiagAlg.inv_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
-    x⁻¹ ∈ blockDiagAlg ε := by
-  rw [mem_blockDiagAlg_iff_commute, ← x.zpow_neg_one]
-  exact Matrix.Commute.zpow_right (mem_blockDiagAlg_iff_commute.mp hx) (-1)
+    x⁻¹ ∈ blockDiagAlg ε := Matrix.nonsing_inv_mem hx
 
 end MaximalCompact
 
@@ -253,8 +277,8 @@ theorem IsHolOfWeight.mul {Φ : Type} [Fintype Φ] {u v : Φ → n → ℤ} {F G
   obtain ⟨hG_an, hG_eq⟩ := hG' h b hb_borel hb_mem
   refine ⟨hF_an.mul hG_an, ?_⟩
   have h_char (τ : Φ) :
-      diagChar ((u + v) τ) (b τ) = diagChar (u τ) (b τ) * diagChar (v τ) (b τ) := by
-    simp [diagChar, zpow_add₀, (hb_borel τ).diag_ne_zero ho, prod_mul_distrib]
+      diagChar ((u + v) τ) (b τ) = diagChar (u τ) (b τ) * diagChar (v τ) (b τ) :=
+    diagChar_add _ _ ((hb_borel τ).diag_ne_zero ho)
   simp_rw [Pi.mul_apply, hF_eq, hG_eq, h_char, prod_mul_distrib]
   ring
 

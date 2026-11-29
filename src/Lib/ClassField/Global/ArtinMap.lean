@@ -4,6 +4,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.ClassField.Local.ArtinMap
+import TauCeti.NumberTheory.RamificationInertia.Galois
 
 /-!
 # The global Artin map: product of local symbols, continuity, splitting and norms
@@ -41,6 +42,16 @@ namespace New
 
 open Module QZChar Set FinPlace IsGalois
 
+open scoped Pointwise in
+/-- Pulling back a finite place applies the inverse pointwise action to its prime ideal. -/
+private lemma inverse_smul_asIdeal {K L : Type*} [Field K] [Field L] [Algebra K L]
+    (u : FinPlace L) (σ : Gal(L/K)) :
+    σ⁻¹ • u.asIdeal = (u.comap σ).asIdeal := by
+  rw [Ideal.pointwise_smul_eq_comap]
+  let ρ := MulSemiringAction.toRingAut Gal(L/K) (NumberField.RingOfIntegers L)
+  change u.asIdeal.comap (ρ σ⁻¹)⁻¹ = u.asIdeal.comap (ρ σ)
+  rw [map_inv, inv_inv]
+
 variable {Γ K : Type} [Group Γ] [TopologicalSpace Γ] [Field K] [EmbeddedNumberField K]
 
 /-- g lies in the kernel of χ exactly when `abelianLift χ` kills the class of g. -/
@@ -76,34 +87,33 @@ lemma ncard_above_mul_relIndex_eq_finrank :
 
 variable {U}
 
+open scoped Pointwise in
 /-- Let `L / K` be Galois with `U = Gal(Ω/L)`, and let `A` be a place of `Ω` over `v` whose
 decomposition group lies in `U`. Then `v` splits completely: a place `u` of `L` over `v` has the
 residue cardinality of `v`, and no nontrivial element of `Gal(L/K)` fixes `u`. -/
 lemma q_eq_and_comap_ne_self_of_decompGroup_le (h_dec : decompGroup Γ A ≤ U) (u : FinPlace L)
     (hu : u.below K = v) :
     u.q = v.q ∧ ∀ σ : Gal(L/K), σ ≠ 1 → u.comap σ ≠ u := by
-  -- The index in `ncard_above_mul_relIndex_eq_finrank` is `1`, so there are `n = [L : K]` places
-  -- over `v`.
-  have h_card : {u : FinPlace L | u.below K = v}.ncard = finrank K L := by
+  -- A trivial relative decomposition group means there are as many primes as automorphisms.
+  have h_card :
+      (v.asIdeal.primesOver (NumberField.RingOfIntegers L)).ncard = Nat.card Gal(L/K) := by
+    rw [← FinPlace.ncard_above_eq_ncard_primesOver, IsGaloisGroup.card_eq_finrank Gal(L/K) K L]
     simp [← h.ncard_above_mul_relIndex_eq_finrank (L := L) U, Subgroup.relIndex_eq_one.mpr h_dec]
+  have : u.asIdeal.LiesOver v.asIdeal := by
+    rw [← hu]
+    infer_instance
   refine ⟨?_, fun σ hσ h_fix ↦ hσ ?_⟩
-  · -- In `e f g = n` (`ncard_mul_ramificationIdx_mul_inertiaDeg`) we have `g = n`, so the residue
-    -- degree `f` is `1`, and the norm of `u` is the norm of `v` to the power `f`.
-    have h_efg := u.ncard_mul_ramificationIdx_mul_inertiaDeg (K := K)
-    have h_ef : u.asIdeal.ramificationIdx (NumberField.RingOfIntegers K) *
-        u.asIdeal.inertiaDeg (NumberField.RingOfIntegers K) = 1 := by
-      rw [hu, h_card] at h_efg
-      simpa [finrank_pos.ne'] using h_efg
-    obtain ⟨-, h_f⟩ := mul_eq_one.mp h_ef
+  · have h_f := ((Ideal.ncard_primesOver_eq_natCard_iff_of_isGaloisGroup Gal(L/K)
+        v.asIdeal).mp h_card).2
+    rw [Ideal.inertiaDegIn_eq_inertiaDeg _ u Gal(L/K)] at h_f
     simp [← hu, ← (u.below K).asIdeal.absNorm_pow_inertiaDeg, h_f]
-  · -- The orbit of `u` contains all `[L : K]` places over `v`, so the orbit map is injective.
-    let orbit (σ : Gal(L/K)) : FinPlace L := u.comap σ
-    have h_le : Nat.card Gal(L/K) ≤ (range orbit).ncard := by
-      rw [card_aut_eq_finrank, ← h_card]
-      exact ncard_le_ncard fun u' hu' ↦ exists_gal_comap_eq (hu.trans hu'.symm)
-    have h_inj : Function.Injective (rangeFactorization orbit) :=
-      (rangeFactorization_surjective.bijective_of_nat_card_le h_le).injective
-    exact h_inj (Subtype.ext h_fix)
+  · have h_bot : MulAction.stabilizer Gal(L/K) u.asIdeal = ⊥ :=
+      (Ideal.ncard_primesOver_eq_natCard_iff_stabilizer_eq_bot
+        Gal(L/K) v.asIdeal u.asIdeal).mp h_card
+    have h_mem : σ⁻¹ ∈ MulAction.stabilizer Gal(L/K) u.asIdeal := by
+      rw [MulAction.mem_stabilizer_iff, inverse_smul_asIdeal]
+      exact congrArg IsDedekindDomain.HeightOneSpectrum.asIdeal h_fix
+    simpa [h_bot] using h_mem
 
 /-- Let `A` be a place of `Ω` over `v`. The values of a character `χ` on the local symbols at `v`
 are its values on the decomposition group of `A`. -/
@@ -113,18 +123,17 @@ lemma range_abelianLift_comp_artinAt :
   · -- The local symbol of `x` is the class of some `g` in the decomposition group.
     rintro _ ⟨x, rfl⟩
     obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (localArtin Γ A v x)
-    refine ⟨g, g.2, ?_⟩
+    refine ⟨g, g.property, ?_⟩
     rw [MonoidHom.comp_apply, h.artinAt_eq_of_localArtin_eq hg.symm]
     rfl
-  · -- `localArtin` has dense range, so it meets the open fibre of `χ` through `g`.
+  · -- Match the character value at `g` by a local Artin symbol.
     rintro _ ⟨g, hg, rfl⟩
-    let ψ := comap (subgroupIncl (decompGroup Γ A)) χ
-    obtain ⟨x, hx⟩ := h.denseRange_localArtin.exists_mem_open
-      ((continuous_abelianLift ψ).isOpen_preimage {toHom χ g} trivial)
-      ⟨⟦⟨g, hg⟩⟧, by
-        simp [ψ, QZChar.comap, subgroupIncl]
-        rfl⟩
-    exact ⟨x, (h.abelianLift_artinAt χ x).trans hx⟩
+    obtain ⟨x, s, hx, h_val⟩ :=
+      h.exists_localArtin_eq_of_isLocallyConstant
+        ((IsLocallyConstant.iff_continuous _).2 (QZChar.continuous_val χ)) hg
+    refine ⟨x, ?_⟩
+    rw [MonoidHom.comp_apply, h.artinAt_eq_of_localArtin_eq hx]
+    exact congrArg Multiplicative.ofAdd h_val
 
 /-- Let `A` be a place of `Ω` over `v`. A character `χ` kills all local symbols at `v` exactly when
 it is trivial on the decomposition group of `A`. -/
@@ -161,21 +170,11 @@ lemma abelianLift_artinAt_of_inertiaGroup_le_ker (h_unr : inertiaGroup Γ A ≤ 
     (hφ : IsFrob A v.q φ) (x : Kˣ) :
     abelianLift χ (New.artinAt Γ v (ideleAt v (principalIdele x))) =
       Multiplicative.ofAdd ((v.valuation K x).log • χ.val φ) := by
-  -- A uniformiser `π` of the completion whose local symbol is the class of `φ⁻¹`.
-  obtain ⟨π, hπ_val, hπ_art⟩ := h.exists_localArtin_eq_of_isFrob (by rwa [inv_inv] :
-    IsFrob A v.q φ⁻¹⁻¹)
-  have h_art_π : New.artinAt Γ v π = ((φ⁻¹ : Γ) : TopologicalAbelianization Γ) :=
-    h.artinAt_eq_of_localArtin_eq hπ_art
-  -- Multiplying `x` by the power of `π` that cancels its valuation gives a unit, and an
-  -- unramified `χ` kills the symbol of a unit.
-  let u : (LocField v)ˣ := ideleAt v (principalIdele x) * π ^ (v.valuation K x).log
-  have hu : Valued.v u.val = 1 := by
-    have h_cancel : v.valuation K x * WithZero.exp (-(v.valuation K x).log) = 1 := by
-      rw [WithZero.exp_neg, WithZero.exp_log (by simp), mul_inv_cancel₀ (by simp)]
-    simpa [u, ideleAt, hπ_val] using h_cancel
-  have h_unit_symbol : abelianLift χ (New.artinAt Γ v u) = 1 :=
-    (h.artinAt_units_trivial_iff_inertiaGroup_le χ).mpr h_unr u hu
-  simpa [u, h_art_π, mul_inv_eq_one] using h_unit_symbol
+  let ψ := comap (subgroupIncl (decompGroup Γ A)) χ
+  rw [h.abelianLift_artinAt]
+  simpa [ideleAt, ψ, QZChar.comap, subgroupIncl] using
+    h.abelianLift_localArtin_of_unramified ψ (fun g hg ↦ h_unr hg)
+      (φ := ⟨φ, hφ.left⟩) hφ (ideleAt v (principalIdele x))
 
 end IsPlaceOver
 
@@ -293,5 +292,29 @@ lemma artinMap_map_adeleNorm {Γ' : Type} [Group Γ'] [TopologicalSpace Γ'] [Mu
   calc abelianLift χ (artinMap Γ (y.map (adeleNorm K L)))
       = abelianLift (comap φ χ) (artinMap Γ' y) := hy_mem
     _ = abelianLift χ (φ g') := congrArg (abelianLift (comap φ χ)) hy
+
+omit [Algebra K L] in
+/-- Let `e : L ≃+* K`. Suppose `j` extends `e.symm` and `j (g • z) = h • j z` for every `z`.
+If the Artin symbol of `x` over `L` is the class of `h`, then the Artin symbol over `K` of
+`x.map (adeleMap e.toRingHom).toMonoidHom` is the class of `g`. -/
+lemma artinMap_map_equiv {Δ : Type} [Group Δ] [TopologicalSpace Δ]
+    [MulSemiringAction Δ Ω] [IsProGalois Δ L Ω] (e : L ≃+* K)
+    {x : (𝔸f L)ˣ} {g : Γ} {h : Δ} (hx : artinMap Δ x = h) (j : Ω →+* Ω)
+    (hj : ∀ a : K, j (algebraMap K Ω a) = algebraMap L Ω (e.symm a))
+    (hg : ∀ z : Ω, j (g • z) = h • j z) :
+    artinMap Γ (x.map (adeleMap e.toRingHom).toMonoidHom) = g := by
+  let : Algebra K L := e.symm.toRingHom.toAlgebra
+  -- The degree-one norm inverts the inclusion induced by the inverse isomorphism.
+  have back : finAdeleIncl K L (adeleMap e.toRingHom x.val) = x.val := by
+    change adeleMap e.symm.toRingHom (adeleMap e.toRingHom x.val) = x.val
+    rw [adeleMap_adeleMap, show e.symm.toRingHom.comp e.toRingHom = RingHom.id L by
+      ext a; exact e.symm_apply_apply a, adeleMap_id]
+  have norm : x.map (adeleNorm K L) = x.map (adeleMap e.toRingHom).toMonoidHom := by
+    apply Units.ext
+    change adeleNorm K L x.val = adeleMap e.toRingHom x.val
+    conv_lhs => rw [← back, adeleNorm_finAdeleIncl]
+    rw [finrank_of_bijective_algebraMap e.symm.bijective, pow_one]
+  rw [← norm]
+  exact artinMap_map_adeleNorm hx j hj hg
 
 end New

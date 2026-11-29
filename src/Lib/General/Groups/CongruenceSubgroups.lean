@@ -2,10 +2,13 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.CStarAlgebra.Classes
+public import TauCeti.Data.Matrix.Countable
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.MeasureTheory.Constructions.Polish.Units
+public import TauCeti.Topology.Instances.Matrix
+public import TauCeti.Topology.MetricSpace.Polish.Matrix
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
-import TauCeti.Topology.Algebra.Group.Units
 public import Lib.Speed
 
 /-!
@@ -23,9 +26,10 @@ integrability.
   bound on the entries of a unitary matrix, the complex unitary group of the identity matrix is
   compact.
 
-The file also supplies the Polish and Borel instances on units, the measurable and measure space
-structures on matrices, the Polish instance on unitary groups and the Borel instance on complex
-ones, local compactness of unitary groups, and the additive Haar measure on matrices.
+The file also supplies the measure space structure on matrices with its additive Haar measure, the
+Polish instance on unitary groups and the Borel instance on complex ones, and local compactness of
+unitary groups. The Polish, countability, local compactness and Borel instances on matrices and
+units come from Mathlib and Tau Ceti.
 -/
 
 @[expose] public section
@@ -110,30 +114,6 @@ section Matrices
 
 variable {m n R S : Type*} [DecidableEq n]
 
-section
-
-variable [Countable m] [Countable n] [Monoid R] [TopologicalSpace R] [ContinuousMul R]
-  [PolishSpace R]
-
-deriving instance PolishSpace for Matrix m n R
-
-variable [MeasurableSpace R] [BorelSpace R]
-
-instance : BorelSpace Rˣ := by
-  borelize Rˣ
-  use (continuous_val.measurableEmbedding val_injective).comap_eq
-
-end
-
-section
-
-variable [Countable m] [Countable n] [TopologicalSpace R] [SecondCountableTopology R]
-  [MeasurableSpace R] [BorelSpace R] [Finite m] [Finite n] [Countable R] [LocallyCompactSpace R]
-
-deriving instance Countable, LocallyCompactSpace, BorelSpace for Matrix m n R
-
-end
-
 /-- The product measure on matrices, over Mathlib's `σ`-algebra `Matrix.instMeasurableSpace`. -/
 instance [Fintype m] [Fintype n] [MeasureSpace R] : MeasureSpace (Matrix m n R) where
   volume := (volume : Measure (m → n → R))
@@ -155,11 +135,40 @@ lemma signMatrix_one : signMatrix (n := n) 1 = 1 := by simp [signMatrix]
 lemma conjTranspose_signMatrix {ε : n → ℤˣ} : (signMatrix ε)ᴴ = signMatrix ε := by
   simp [signMatrix]
 
+/-- Pairing two one-column matrices under a form gives a one-by-one matrix whose entry
+is the pairing of the corresponding vectors. -/
+lemma gram_replicateCol {ι A : Type*} [Fintype ι] [Semiring A] [Star A]
+    (J : Matrix ι ι A) (x y : ι → A) :
+    (replicateCol Unit x)ᴴ * J * replicateCol Unit y =
+      Matrix.scalar Unit (star x ⬝ᵥ J *ᵥ y) := by
+  ext ⟨⟩ ⟨⟩
+  exact (dotProduct_mulVec (star x) J y).symm
+
 variable [Fintype n] [CommRing R] [CommRing S] {O : Subring R}
 
 /-- Multiplying M on the right by the inclusion matrix of u selects the columns u(j) of M. -/
 lemma mul_inclMatrix {l : Type*} (M : Matrix l n R) (u : m → n) :
     M * inclMatrix R u = M.submatrix id u := mul_submatrix_one (Equiv.refl n) u M
+
+/-- Multiplying on the left by the adjoint of an inclusion matrix selects rows. -/
+lemma conjTranspose_inclMatrix_mul [StarRing R] {l : Type*} (u : l → n) (M : Matrix n m R) :
+    (inclMatrix R u)ᴴ * M = M.submatrix u id := by
+  rw [inclMatrix, conjTranspose_submatrix, conjTranspose_one]
+  exact one_submatrix_mul u (Equiv.refl n) M
+
+/-- The basis columns selected by an injective map are orthonormal. -/
+lemma inclMatrix_gram_eq_one [StarRing R] [DecidableEq m] {e : m → n}
+    (he : ∀ i j, e i = e j → i = j) :
+    (inclMatrix R e)ᴴ * inclMatrix R e = 1 := by
+  rw [conjTranspose_inclMatrix_mul]
+  exact Matrix.submatrix_one e he
+
+/-- Multiplying by inclusion matrices on both sides selects a submatrix. -/
+lemma conjTranspose_inclMatrix_mul_mul_inclMatrix [StarRing R] {l p : Type*} [Fintype m]
+    [DecidableEq m] (M : Matrix n m R) (u : l → n) (v : p → m) :
+    (inclMatrix R u)ᴴ * M * inclMatrix R v = M.submatrix u v := by
+  simp only [conjTranspose_inclMatrix_mul, mul_inclMatrix, submatrix_submatrix,
+    Function.comp_id, Function.id_comp]
 
 omit [Fintype n] in
 lemma one_map_ringHom (f : R →+* S) : (1 : Matrix n n R).map f = 1 :=
@@ -275,9 +284,11 @@ section Unitary
 
 variable {m n R S : Type*} [Fintype n] [CommRing R] [CommRing S] [StarRing R] [StarRing S]
 
-/-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z). -/
+/-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z),
+including for a rectangular matrix z. -/
 lemma map_conjTranspose_mul_mul (f : R →+* S) (hf : ∀ x : R, f (star x) = star (f x))
-    (z B : Matrix n n R) : (zᴴ * B * z).map f = (z.map f)ᴴ * B.map f * z.map f := by
+    (z : Matrix n m R) (B : Matrix n n R) :
+    (zᴴ * B * z).map f = (z.map f)ᴴ * B.map f * z.map f := by
   simp [conjTranspose_map _ hf]
 
 /-- The Gram matrix of XY for the form J is Yᴴ (Xᴴ J X) Y. -/
@@ -427,14 +438,10 @@ lemma U_one_mem_unitaryGroup (g : U (1 : Matrix n n ℂ)) :
   simpa [mem_unitaryGroup_iff', star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.prop
 
 instance : CompactSpace (U (1 : Matrix n n ℂ)) := by
-  -- The entries of a unitary matrix lie in the closed unit disc, so the group is the preimage of
-  -- a compact set of matrices under a closed embedding.
-  have h_compact : IsCompact
-      {g : U (1 : Matrix n n ℂ) | (g : Matrix n n ℂ) ∈ (Metric.closedBall 0 1).matrix} :=
+  -- Pull back Tau Ceti's compact set of unitary matrices along the closed embedding.
+  simpa [← isCompact_univ_iff, Set.preimage, U_one_mem_unitaryGroup] using
     (Matrix.unitaryGroupOf.isClosedEmbedding_val isUnit_one).isCompact_preimage
-        (isCompact_closedBall 0 1).matrix
-  simpa [← isCompact_univ_iff, mem_matrix, entry_norm_bound_of_unitary, U_one_mem_unitaryGroup]
-    using h_compact
+      (TauCeti.Matrix.isCompact_unitaryGroup (n := n) (𝕜 := ℂ))
 
 instance : CompactSpace (U (signMatrix (n := n) 1)) := signMatrix_one.substr inferInstance
 

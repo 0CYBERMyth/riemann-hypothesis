@@ -1,7 +1,6 @@
 module
 
 public import Lib.SiegelWeil.RallisInner.Doubling
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # The dual datum of a vacuum
@@ -27,6 +26,8 @@ of `Ô` (`New.stdLattice.forall_selfDualAddChar_mul_eq_one_iff`) then forces `g�
 
 @[expose] public section
 
+open IsDedekindDomain (FiniteAdeleRing)
+
 noncomputable section
 
 open Matrix Kronecker
@@ -43,17 +44,8 @@ omit [CMType E] in
 at `w` and `0` elsewhere is integral if and only if `v (y w) ≤ v μ`. -/
 lemma mul_singleAdele_inv_mem_Ô [NumberField E] {w : FinPlace E} {μ : LocField w} (hμ : μ ≠ 0)
     (y : 𝔸f E) : y * singleAdele w μ⁻¹ ∈ Ô E ↔ v (y w) ≤ v μ := by
-  rw [mem_Ô]
-  refine ⟨fun h ↦ ?_, fun h u ↦ ?_⟩
-  · have h_w := h w
-    rwa [show (y * singleAdele w μ⁻¹) w = y w * μ⁻¹ from by simp, map_mul, map_inv₀,
-      mul_inv_le_iff₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hμ)), one_mul] at h_w
-  · by_cases hu : u = w
-    · subst hu
-      rw [show (y * singleAdele u μ⁻¹) u = y u * μ⁻¹ from by simp, map_mul, map_inv₀,
-        mul_inv_le_iff₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hμ)), one_mul]
-      exact h
-    · simp [hu]
+  rw [mul_singleAdele_mem_Ô, mul_comm μ⁻¹, map_mul, map_inv₀,
+    mul_inv_le_iff₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hμ)), one_mul]
 
 /-- Let `A` be a finite set of places. There is a finite adele `z` with `z̄ = -z`, zero outside `A`
 and its conjugate, and with `v (z w) > 1` at every place `w` of `A` and its conjugate: `j / N`
@@ -66,7 +58,7 @@ lemma exists_skew_adele {A : Set (FinPlace E)} (hA : A.Finite) :
   -- `N` carries the adeles `ϖ_w⁻¹ j⁻¹`, for `w` in `A` and its conjugate, into `Ô E`; then
   -- `v (N) ≤ v (ϖ_w j) < v (j)` at `w`, so `j / N` is large there.
   obtain ⟨N, hN, h_int⟩ := exists_forall_mul_mem_Ô fun w : A.conjClosure ↦
-    singleAdele w.1 (uniformizer w.1).val⁻¹ * algebraMap E (𝔸f E) j⁻¹
+    singleAdele w.val ((uniformizer w.val).val * algebraMap E (LocField w.val) j)⁻¹
   refine ⟨idem A.conjClosure * algebraMap E (𝔸f E) (j / N), ?_, ?_, fun w hw ↦ ?_⟩
   · rw [star_mul', star_idem_conjClosure, star_algebraMap_finAdele, star_div₀, WeilData.star_j,
       star_natCast, neg_div, map_neg, mul_neg]
@@ -74,15 +66,13 @@ lemma exists_skew_adele {A : Set (FinPlace E)} (hA : A.Finite) :
   · -- Read everything in `E_w`, through `φ : E → E_w`.
     let φ : E →+* LocField w := algebraMap E (LocField w)
     have h_coe (y : E) : (algebraMap E (𝔸f E) y) w = φ y := rfl
-    have h_w := mem_Ô.1 (h_int ⟨w, hw⟩) w
-    rw [finAdele_mul_apply, finAdele_mul_apply, finAdele_natCast_apply, singleAdele_same, h_coe,
-      map_inv₀, map_mul, map_mul, map_inv₀, map_inv₀, ← mul_inv] at h_w
-    rw [finAdele_mul_apply, idem_of_mem hw, one_mul, h_coe, map_div₀, map_natCast]
+    have h_w := (mul_singleAdele_inv_mem_Ô (mul_ne_zero (uniformizer w).ne_zero
+      ((map_ne_zero φ).2 j_ne_zero)) (N : 𝔸f E)).1 (h_int ⟨w, hw⟩)
+    rw [finAdele_natCast_apply, map_mul, v_uniformizer] at h_w
+    rw [FiniteAdeleRing.mul_apply, idem_of_mem hw, one_mul, h_coe, map_div₀, map_natCast]
     have hJ : v (φ j) ≠ 0 := (Valuation.ne_zero_iff _).2 ((map_ne_zero φ).2 j_ne_zero)
     have hN' : v (N : LocField w) ≠ 0 := (Valuation.ne_zero_iff _).2 (by
       rw [← map_natCast φ]; exact (map_ne_zero φ).2 (Nat.cast_ne_zero.2 hN))
-    rw [mul_inv_le_iff₀ (pos_iff_ne_zero.2 (mul_ne_zero (by simp) hJ)), one_mul,
-      v_uniformizer] at h_w
     rw [map_div₀, lt_div_iff₀ (pos_iff_ne_zero.2 hN'), one_mul]
     exact h_w.trans_lt (mul_lt_of_lt_one_left (pos_iff_ne_zero.2 hJ) (by decide))
 
@@ -123,7 +113,7 @@ lemma isotropicShear_mem_supportedOn {A : Set (FinPlace E)} {z : 𝔸f E} (hz : 
   rw [Gf.mem_supportedOn]
   intro w hw hw_star
   have hzw : z w = 0 := by
-    rw [← hz_supp, finAdele_mul_apply, idem_apply,
+    rw [← hz_supp, FiniteAdeleRing.mul_apply, idem_apply,
       ite_eq_right (by simp [Set.conjClosure, hw, hw_star]), zero_mul]
   refine Units.ext (Matrix.ext fun i k ↦ ?_)
   simp [Gf.atPlace, coe_isotropicShear, hzw, Matrix.one_apply, apply_ite (fun y : 𝔸f E ↦ y w)]
@@ -356,7 +346,7 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
         at h_split
       exact h_split
     have h_le := (hσ _).1 h_mem
-    rw [finAdele_mul_apply, map_mul, hμ] at h_le
+    rw [FiniteAdeleRing.mul_apply, map_mul, hμ] at h_le
     exact (max_lt (lt_mul_of_one_lt_right (zero_lt_one.trans hz_w) h_il)
       (lt_mul_of_one_lt_left (zero_lt_one.trans h_il) hz_w)).not_ge h_le
 

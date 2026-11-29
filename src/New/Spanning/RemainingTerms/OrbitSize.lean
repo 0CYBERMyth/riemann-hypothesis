@@ -284,9 +284,7 @@ lemma two_pow_mul_pairCountScale_mul_le :
   set x : ℝ := 200 * (f * 𝔰.k) * rd with hx
   have h_discr : (1 : ℝ) ≤ |(NumberField.discr E : ℝ)| :=
     mod_cast Int.one_le_abs (NumberField.discr_ne_zero E)
-  have h_rd : 1 ≤ rd := by
-    rw [show rd = _ from NumberField.rootDiscr_def E, Int.cast_abs]
-    exact one_le_rpow h_discr (by positivity)
+  have h_rd : 1 ≤ rd := New.one_le_rootDiscr E
   have hf : (1 : ℝ) ≤ f := Nat.one_le_cast.2 NeZero.one_le
   have hk : (1 : ℝ) ≤ 𝔰.k := Nat.one_le_cast.2 (by grind [S.pow_le_k])
   have hN : (0 : ℝ) < S.N := Nat.cast_pos.2 S.N_prime.pos
@@ -362,7 +360,7 @@ lemma pairingBoundConst_le [S.IsAdmissible] :
         nlinarith only [S.thousand_le_b]
       rw [div_pow, mul_pow, pow_right_comm]
       gcongr
-      nlinarith [mul_le_mul_of_nonneg_left h_eight
+      linarith [mul_le_mul_of_nonneg_left h_eight
         (by positivity : 0 ≤ S.tailScale ^ 2 * S.unipotentCovolume ^ 2)]
 
 /-- Let the data be admissible (`S.IsAdmissible`), let `γ` be rational, and let `x = termDiscNorm γ`

@@ -135,6 +135,7 @@ vector of a weight.
 
 namespace New
 
+open MvPolynomial (jetPairing)
 open Matrix Fintype ComplexConjugate MeasureTheory Fock Complex SiegelWeil Rows Finset MulAction
   Space Subgroup
 
@@ -220,22 +221,11 @@ lemma LValueData.hasLiftHeckePolynomial_trivialLift [WeilData E] :
 
 /-! ### Indices, masses and the real integral -/
 
-/-- Let `F` be the residue field at `w` and `i : n` the index given by the embedding
-`X.descentPair.incl : Unit ↪ n`. The subgroup `rangeParabolic` of `GL n F`, the stabiliser of the
-hyperplane spanned by the basis vectors other than the `i`-th, has index
-`1 + q + ⋯ + q ^ (card n - 1)`, where `q = #F`. -/
-lemma LValueData.index_rangeParabolic_incl (w : FinPlace E) :
-    (rangeParabolic (R := ResField w) X.descentPair.incl).index =
-      ∑ j ∈ range (card n), Nat.card (ResField w) ^ j := by
-  -- The inverse transpose takes it to the block triangular group, the stabiliser of a line.
-  rw [index_rangeParabolic]
-  refine index_stabilizer_line (X.descentPair.incl ()) fun g ↦ forall_congr' fun j ↦ ?_
-  -- `False < True` in `Prop`, so the block condition concerns the entries in column `incl ()`.
-  have h_lt (k : n) : (k ∉ Set.range X.descentPair.incl) < (j ∉ Set.range X.descentPair.incl) ↔
-      k = X.descentPair.incl () ∧ j ≠ X.descentPair.incl () := by
-    simp only [Set.mem_range, lt_iff_le_not_ge, le_Prop_eq]
-    grind
-  simp only [h_lt, and_imp, forall_eq]
+/-- The group `GL Unit (ResField w)` of invertible 1×1 matrices over the residue field `ResField w`
+at `w` has as many elements as the unit group `(ResField w)ˣ` of this field. -/
+lemma natCard_GL_unit_resField (w : FinPlace E) :
+    Nat.card (GL Unit (ResField w)) = Nat.card (ResField w)ˣ :=
+  Nat.card_congr (Units.mapEquiv uniqueRingEquiv.toMulEquiv).toEquiv
 
 /-- Let `F` be the residue field at `w`. The matrix `inclMatrix F X.descentPair.incl` has one
 column, a standard basis vector of `F ^ n`. The index of its stabiliser in `GL n F` is the number
@@ -243,16 +233,27 @@ column, a standard basis vector of `F ^ n`. The index of its stabiliser in `GL n
 lemma LValueData.index_stabilizer_inclMatrix_col (w : FinPlace E) :
     (stabilizer (GL n (ResField w)) (inclMatrix (ResField w) X.descentPair.incl).col).index =
       Nat.card (ResField w) ^ Fintype.card n - 1 := by
-  set A : Matrix n Unit (ResField w) := inclMatrix (ResField w) X.descentPair.incl
-  have h_stab : stabilizer (GL n (ResField w)) A.col = stabilizer (GL n (ResField w)) (A.col ()) :=
-    ext fun _ ↦ funext_iff.trans Unique.forall_iff
-  rw [h_stab, index_stabilizer_GL_vector (by simp [A, inclMatrix, funext_iff, Matrix.one_apply])]
+  simpa using index_stabilizer_inclMatrix (k := ResField w) X.descentPair.incl
+
+/-- Let `F` be the residue field at `w` and `i : n` the index given by the embedding
+`X.descentPair.incl : Unit ↪ n`. The subgroup `rangeParabolic` of `GL n F`, the stabiliser of the
+hyperplane spanned by the basis vectors other than the `i`-th, has index
+`1 + q + ⋯ + q ^ (card n - 1)`, where `q = #F`. -/
+lemma LValueData.index_rangeParabolic_incl (w : FinPlace E) :
+    (rangeParabolic (R := ResField w) X.descentPair.incl).index =
+      ∑ j ∈ range (card n), Nat.card (ResField w) ^ j := by
+  -- Each line contains exactly `q - 1` nonzero vectors.
+  rw [card_ResField]
+  apply Nat.eq_of_mul_eq_mul_right w.q_sub_one_pos
+  rw [geom_sum_mul_of_one_le w.one_le_q]
+  simpa only [natCard_GL_unit_resField, Nat.card_units, X.index_stabilizer_inclMatrix_col,
+    card_ResField] using index_rangeParabolic_mul_card_GL (R := ResField w) X.descentPair.incl
 
 /-- The pairing `fockPairing ℂ P Q = P(∂) Q (0)` of two polynomials is unchanged when the variables
 are renamed along an injective map. -/
 lemma fockPairing_rename_rename {σ τ : Type} (e : σ ↪ τ) (P Q : MvPolynomial σ ℂ) :
     fockPairing ℂ (P.rename e) (Q.rename e) = fockPairing ℂ P Q := by
-  change jet ℂ (P.rename e) (Q.rename e : MvPolynomial τ ℂ) = jet ℂ P Q
+  change jetPairing (P.rename e) (Q.rename e : MvPolynomial τ ℂ) = jetPairing P Q
   rw [← MvPowerSeries.rename_coe, jet_rename e rfl]
 
 /-- Let `X` be lift data and `κ = X.descentPair.columnCount` the weight with one row of length
@@ -284,11 +285,6 @@ lemma LValueData.fockPairing_fockPoly_highestVector :
     X.toPoly_eq_rename_fockPoly η
   rwa [h_unit, mul_one, ← map_toPoly, h_rename, MvPolynomial.map_rename,
     fockPairing_rename_rename] at h_gram
-/-- The group `GL Unit (ResField w)` of invertible 1×1 matrices over the residue field `ResField w`
-at `w` has as many elements as the unit group `(ResField w)ˣ` of this field. -/
-lemma natCard_GL_unit_resField (w : FinPlace E) :
-    Nat.card (GL Unit (ResField w)) = Nat.card (ResField w)ˣ :=
-  Nat.card_congr (Units.mapEquiv uniqueRingEquiv.toMulEquiv).toEquiv
 
 omit [DecidableEq n] in
 /-- The index of the level `X.chosenLevel` in the integral points of `U(1)` is the product of the
@@ -498,6 +494,13 @@ theorem LValueData.inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fin
   rw [LevelPlaces.LevelForm.inner_eq_petersson (stdSpace E n) O.isHCParam_paramV, h_lift, h_rallis]
   ring
 
+/-- The Euler product `eulerProd placeSign` over the finite places of `E`, with the signs
+`placeSign`, does not vanish at `k` for natural `k > 1`. If `E` is unramified over its maximal real
+subfield `F` at the finite places, this product at `k` is `ζ_F(2 k)`. -/
+lemma eulerProd_placeSign_ne_zero {k : ℕ} (hk : 1 < k) :
+    eulerProd (K := E) placeSign k ≠ 0 := by
+  simp [eulerProd_eq_exp_neg_tsum_log_of_norm_le_one norm_placeSign_le (Nat.one_lt_cast.2 hk)]
+
 omit [DecidableEq n] in
 /-- For lift data `X` let the rank be `card n = 2 * k` with `1 < k`. The function `placeSign` gives
 `1` at a place fixed by complex conjugation and the two signs to the two places of a split pair, so
@@ -565,8 +568,7 @@ lemma LValueData.inner_trivialLift_self_eq_L [WeilData E]
     rw [show X.descentPair.charV = X.u1Char * WeilData.upsilonU1 ^ (card n / 2) from rfl,
       vacuumSum_eq_L_div_eulerProd X.hasWeight X.unramified h_rank.symm hk,
       X.eulerProd_indicator_placeSign h_rank hk, prod_inv_distrib, ← div_div, div_eq_mul_inv]
-  refine ⟨by simp [measureReal_univ_ne_zero,
-    eulerProd_eq_exp_neg_tsum_log_of_norm_le_one norm_placeSign_le (Nat.one_lt_cast.2 hk)], ?_⟩
+  refine ⟨by simp [measureReal_univ_ne_zero, eulerProd_placeSign_ne_zero hk], ?_⟩
   -- The mean square, the index and the omitted factors are collected into `N(Q) ^ (2 k - 1)`.
   rw [X.trivialLift_eq_smul_thetaLift, inner_smul_left, inner_smul_right, map_natCast,
     X.inner_thetaLift_constForm_self (by lia), h_euler, h_index,

@@ -165,27 +165,22 @@ lemma IsEigenform.of_mem_cyclicSpan {y : localFormRep V κ hw} {P : FinPlace E �
   intro u hu hx_at hq
   obtain ⟨hsplit, hx_hecke⟩ := hx_at hq
   obtain ⟨h_fixed, t, hP, h_hecke⟩ := (hasHeckePolyAt_iff hsplit).mp hx_hecke
+  have h_triv (g : GL (Fin (card n)) (LocField w)) : embedAtSplit hw g ∈ Gf.trivialOn n {u} := by
+    aesop (add simp atPlace_ofSplitPlace_of_ne)
   rw [mem_span] at hy
   refine ⟨hsplit, (hasHeckePolyAt_iff hsplit).mpr
     ⟨hy (sphericalAt (V.formTranslation κ) u) ?_, t, hP, fun j ↦ ?_⟩⟩
   · -- an element `k` of the compact subgroup at `u` moves past the translation and fixes `x`
     rintro _ ⟨g, rfl⟩
-    refine mem_levelSpace.mpr fun k ↦ ?_
-    obtain ⟨-, hk_supp⟩ := k.prop
-    have h_triv : embedAtSplit hw g ∈ Gf.trivialOn n {u} := by
-      aesop (add simp atPlace_ofSplitPlace_of_ne)
-    have h_comm : Commute k.val (embedAtSplit hw g) := commute_supportedOn_trivialOn hk_supp h_triv
-    have h_swap :
-        V.formTranslation κ k (V.formTranslation κ (embedAtSplit hw g) x) =
-          V.formTranslation κ (embedAtSplit hw g) (V.formTranslation κ k x) := by
-      rw [← mul_apply_eq_comp, ← map_mul, h_comm.eq, map_mul, mul_apply_eq_comp]
-    simpa [mem_levelSpace.mp h_fixed k] using h_swap
+    exact map_mem_levelSpace_of_commute h_fixed fun k ↦
+      (commute_supportedOn_trivialOn k.prop.2 (h_triv g)).map (V.formTranslation κ)
   · -- the Hecke operators at `u` commute with the translations at `w`, so each translate of `x`
     -- is an eigenvector with eigenvalue `t j`
-    have h_range : Set.range (fun g ↦ (localFormRep V κ hw).ρ g x) ⊆
-        eigenspace (heckeSplit (V.formTranslation κ) hsplit j) (t j) := by
-      simp_all [← heckeSplit_comm_of_trivialOn, range_subset_iff, atPlace_ofSplitPlace_of_ne]
-    simpa using hy _ h_range
+    apply End.mem_eigenspace_iff.mp (hy ((heckeSplit _ hsplit j).eigenspace (t j)) ?_)
+    rintro _ ⟨g, rfl⟩
+    apply End.mem_eigenspace_iff.mpr
+    simpa [h_hecke j] using
+      (heckeSplit_comm_of_trivialOn (π := V.formTranslation κ) (v := x) hsplit j (h_triv g)).symm
 
 /-- At a split place w, a form x has Hecke polynomial P if and only if, in the local
 representation of GL_n(E_w) on forms, GL_n(O_w) fixes x, the j-th Hecke operator scales x by
@@ -256,19 +251,6 @@ def HasProductLabel (f : Gf E n → M → ℂ) (hw : star w ≠ w) (T : MulChar 
   d + ∑ l : Fin s, t l = Fintype.card n ∧
   -- (d) `f` has the class function induced from `labelChar T c` and the `χ l ∘ det` in size `t l`
   HasLabel f hw (labelChar T c * ∏ l : Fin s, (detChar (χ l)).rankPart (t l)).evalGL
-
-omit [IsCMField E] in
-/-- Let block `0` of the blocks `b` be the image of `e` (`h_block`). Then the map from the
-parabolic subgroup of `b` to `GL ρ (ResField w)` that takes block `0`, renumbered along `e`, is
-onto: a matrix `x` extends by the identity matrix outside block `0`. -/
-private lemma surjective_reindexGL_comp_blockHom_zero {e : ρ ↪ n} {b : n → Fin (s + 1)}
-    (h_block : ∀ i : n, b i = 0 ↔ i ∈ Set.range e) :
-    Surjective
-      ((reindexGL ((Equiv.subtypeEquivRight h_block).trans e.toEquivRange.symm)).toMonoidHom.comp
-        (blockHom b 0) : parabolic b →* GL ρ (ResField w)) := by
-  intro x
-  refine ⟨⟨extendGL e x, fun _ ↦ ?_⟩, Units.ext (submatrix_extendGL e x)⟩
-  grind [one_apply_ne, extendGL_apply_of_notMem_range]
 
 /-- A parahoric type gives a label. Let `σ` be a representation of `GL ρ (k_w)` on `V`, `L` an
 injective linear map from `V` to functions on the finite adelic group, and `y` a vector not killed
@@ -364,9 +346,13 @@ lemma HasParahoricType.hasProductLabel {f : Gf E n → M → ℂ} {hw : w.IsSpli
       inv_apply_eq_inv', prod_ne_zero_iff, ← evalGL_labelChar_mul_det hc]
   have h_par_sum : ∑ᶠ p, Φ (π p) = 0 := by
     simpa [finsum_eq_sum_of_fintype, ← h_term, Finset.sum_apply] using congrFun₂ h_sum g m
-  -- The projection `π` to the block `0` is onto, so the two averages agree.
+  -- Extend by the identity outside block `0` to see that the projection `π` is onto.
+  have h_surj : Surjective π := by
+    intro x
+    refine ⟨⟨e.extendGL _ x, fun _ ↦ ?_⟩, Units.ext (submatrix_extendGL e x)⟩
+    grind [one_apply_ne, Function.Embedding.coe_extendGL_apply_of_notMem_left]
   have h_mean : finMean Φ = finMean fun p : parabolic b ↦ Φ (π p) :=
-    (finMean_comp_surjective π.toAdditive (surjective_reindexGL_comp_blockHom_zero h_block) Φ).symm
+    (finMean_comp_surjective π.toAdditive h_surj Φ).symm
   have h_sum_Φ : ∑ x : GL ρ (ResField w), Φ x = 0 := by
     rw [finMean, finMean, h_par_sum] at h_mean
     simpa [finsum_eq_sum_of_fintype] using h_mean

@@ -13,8 +13,9 @@ This file studies the projection P^S = `New.Space.projOn` S on the vectors that 
 set S of finite places. It shows that P^S is a self-adjoint projection and relates it to the
 Heisenberg operators and to the Weil representation. It defines the finite part
 `New.Space.finitePart` and shows that this subspace is stable under ϱ_f, under the projections and
-under the finite unitary group. It also shows that the translates of the vacuum by representatives
-modulo Ô^n form an orthonormal spanning family of the finite part.
+under the finite unitary group. It also computes the vacuum coefficient ⟨ϱ_f(y) vac, vac⟩, the
+indicator of Ô^n at y, and shows that the vectors of the finite part are smooth: fixed by ω(1, k)
+for all k near 1 in the finite unitary group.
 
 The Weil representation ω of the adelic unitary group acts on 𝒮(V) = `New.𝒮`, together with the
 Heisenberg operators ϱ(y) = `New.Space.ϱ` y. The operators of finite vectors,
@@ -34,11 +35,10 @@ above S. The finite part `New.Space.finitePart` is the span of the ϱ_f-translat
 * The finite part is stable under ϱ_f, under the projections `New.Space.projOn` and under the finite
   unitary group (`New.Space.omega_mem_finitePart`). The real vacuum projection `New.Space.projReal`
   fixes it.
-* `New.Space.dataInner_finHeisenbergOp_rep_vacElem`, `New.Space.span_finHeisenbergOp_rep_vacElem`:
-  the translates of vac by representatives of the classes modulo Ô^n are orthonormal and span the
-  finite part.
 * `New.Space.exists_eq_smul_omega_vacElem`: a vector of the finite part fixed by the lattice `g Ô^n`
   is a multiple of `ω(g) vacElem`.
+* `New.Space.dataInner_finHeisenbergOp_vacElem_vacElem`: ⟨ϱ_f(y) vac, vac⟩ is the indicator of Ô^n.
+* `New.Space.eventually_omega_eq_self`: vectors of the finite part are smooth.
 
 Notions from other files:
 * `New.Space`: a hermitian space with a point, given by a matrix J over E and x in GL_n(𝔸) with xᴴJx
@@ -102,6 +102,16 @@ lemma rho_finVec_rho_finVec (x y : n → 𝔸f E) (f : 𝒮 V) :
     V.ϱ (finVec x) (V.ϱ (finVec y) f) =
       selfDualAddChar E (half * star y ⬝ᵥ x) • V.ϱ (finVec (x + y)) f := by
   simp [← heisenbergRep_right_rho, stdLattice.finHeisenberg, mul]
+
+/-- A signed finite translation at `x` following the ordinary translation at `y`
+has displacement `x + y`. The character argument adds the semicharacter term
+at `x` to the ordered pairing of `y` with `x`. -/
+lemma finHeisenbergOp_rho_finVec (x y : n → 𝔸f E) (f : 𝒮 V) :
+    V.finHeisenbergOp x (V.ϱ (finVec y) f) =
+      selfDualAddChar E (traceOneAdele * half * star x ⬝ᵥ x + half * star y ⬝ᵥ x) •
+        V.ϱ (finVec (x + y)) f := by
+  rw [finHeisenbergOp, semichar, _root_.smul_apply, rho_finVec_rho_finVec,
+    smul_smul, AddChar.map_add_eq_mul]
 
 /-- The normalised finite operators `finHeisenbergOp` compose to the operator at the sum, times the
 character value `selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x)`. -/
@@ -206,8 +216,12 @@ lemma omega_finHeisenbergOp (g : G E s) (x : n → 𝔸f E) (f : 𝒮 V) :
   rfl
 
 omit [WeilData E] in
+/-- Universal idempotent evaluation. The adelic idempotent associated with the universal set of
+places equals the identity element `1` in `𝔸f E`. -/
 @[simp]
-lemma idem_univ : idem univ = (1 : 𝔸f E) := by aesop
+lemma idem_univ : idem univ = (1 : 𝔸f E) := by
+  ext w
+  simp
 
 omit [WeilData E] in
 /-- If the finite unitary `g` lies in `GL_n(O_w)` at every place `w` of `S`, then `g x` lies in
@@ -275,6 +289,7 @@ lemma map_projOn {f : 𝒮 V} {F : (n → 𝔸f E) → Y}
       stdAddChar, stdForm, mulVec_diagonal, fst_sum, snd_sum, finVec]
   rw [projOn_eq_integral, V.map_projOn _ fun x _ ↦ h_comm x]
 
+/-- Commutation of the projection operator `projOn S` with vector integration in the Weil model. -/
 @[simp]
 lemma projOn_integrated : V.projOn S (V.integrated v f) = V.integrated v (V.projOn S f) := by
   apply map_integrated
@@ -373,12 +388,8 @@ lemma finHeisenbergOp_comm (x y : n → 𝔸f E) (f : 𝒮 V) :
 @[local simp] lemma finHeisenbergOp_add {x y : n → 𝔸f E} (hx : x ∈ stdLattice E n)
     (hy : y ∈ stdLattice E n) (f : 𝒮 V) :
     V.finHeisenbergOp (x + y) f = V.finHeisenbergOp x (V.finHeisenbergOp y f) := by
-  -- The scalar of `finHeisenbergOp_finHeisenbergOp` is a value of `selfDualAddChar` at an integral
-  -- adele, hence `1`.
-  have h_scalar : selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) = 1 :=
-    selfDualAddChar_eq_one_of_mem (mul_mem (star_mem_Ô traceOneAdele_mem)
-      (star_dotProduct_mem hx hy))
-  rw [finHeisenbergOp_finHeisenbergOp, h_scalar, one_smul]
+  -- On the standard lattice the scalar in the multiplication law is trivial.
+  rw [finHeisenbergOp_finHeisenbergOp, selfDualAddChar_traceOne_dotProduct_eq_one hx hy, one_smul]
 
 /-- If `L (finHeisenbergOp (idem S.conjClosure • y) f)` is a constant `c` for `y` in the standard
 lattice, then `L (projOn S f) = c`, as the standard lattice has measure `1` for
@@ -460,11 +471,14 @@ lemma dataInner_finHeisenbergOp_vacElem_vacElem (y : n → 𝔸f E) :
   refine sub_eq_zero.mp (V.eq_zero_of_dataInner_self ?_)
   simp [h_left, h_right, h_self]
 
+/-- Stability of the vacuum element under local projection operators. The vacuum vector `vacElem`
+is invariant under `projOn S` for any set of finite places `S`. -/
 @[simp]
 lemma projOn_vacElem : V.projOn S V.vacElem = V.vacElem :=
   V.map_projOn_eq_const 1 fun _ hy ↦
     finHeisenbergOp_vacElem (smul_mem_stdLattice (idem_mem_Ô S.conjClosure) hy)
 
+/-- Invariance of the vacuum element under real Archimedean projection. -/
 lemma projReal_vacElem : V.projReal V.vacElem = V.vacElem := by
   simpa using (V.dataInner_vacElem_smul_vacElem V.vacElem).symm
 
@@ -519,6 +533,8 @@ lemma projOn_val (f : 𝒮 V) (y : n → 𝔸 E) :
   by_cases h_int : finCoord y ∈ integralBox n S.conjClosure <;>
     simp [projOn_finHeisenbergOp, h_int]
 
+/-- Triviality of projection on the empty set of places. Projecting onto the empty set `∅` acts
+as the identity operator on Schwartz test vectors. -/
 lemma projOn_empty (f : 𝒮 V) : V.projOn ∅ f = f := by
   refine IsVacuum.ext ?_
   simp [projOn_val, mem_integralBox, idem_mul_mem_Ô]
@@ -549,16 +565,13 @@ lemma omega_projOn {g : G E s} (hg : ∀ w ∈ S, g.snd.atPlace w ∈ localIntGL
   -- `k` there, which keeps the lattice and its measure.
   let k : Gf E n := componentOn n S g.snd
   let F (y : n → 𝔸f E) : 𝒮 V := V.finHeisenbergOp (idem S.conjClosure • y) (V.ω g f)
-  have hk_int (w : FinPlace E) (_ : w ∈ (univ : Set (FinPlace E))) :
-      k.atPlace w ∈ localIntGL n w := by
-    rw [atPlace_componentOn]
-    split_ifs with hw
-    · -- A place of `S.conjClosure` lies in `S` or is conjugate to a place of `S`.
-      exact hw.elim (hg w) fun hw_star ↦ atPlace_star_mem_iff.mp (hg (star w) hw_star)
-    · exact one_mem _
+  have hk_int : k ∈ stdLevel E n :=
+    (mem_stdLevel_iff_of_supportedOn componentOn_mem_supportedOn).2 fun w hw ↦ by
+      simpa [k, atPlace_componentOn, show w ∈ S.conjClosure from Or.inl hw] using hg w hw
   have h_lattice : (k : Matrix n n (𝔸f E)).mulVec ⁻¹' stdLattice E n = stdLattice E n := by
     ext y
-    simpa [mem_integralBox, mem_stdLattice] using k.mulVec_mem_integralBox hk_int (x := y)
+    simpa [mem_integralBox, mem_stdLattice] using
+      k.mulVec_mem_integralBox (S := univ) (fun w _ ↦ mem_stdLevel_iff.1 hk_int w) (x := y)
   have h_measure : MeasurePreserving (k : Matrix n n (𝔸f E)).mulVec (latticeMeasure E n)
       (latticeMeasure E n) := finAction.measurePreserving k
   have hk_val : (k : Matrix n n (𝔸f E)) =
@@ -763,6 +776,7 @@ finite Heisenberg operators `New.Space.finHeisenbergOp`. -/
 noncomputable def finitePart (V : Space E n s) : Submodule ℂ (𝒮 V) :=
   span ℂ (range fun z ↦ V.finHeisenbergOp z V.vacElem)
 
+/-- The canonical vacuum element belongs to the finite part subspace of the Schwartz space. -/
 @[simp]
 lemma vacElem_mem_finitePart : V.vacElem ∈ V.finitePart := subset_span ⟨0, by simp⟩
 
@@ -789,14 +803,10 @@ coordinates) fixes every vector `f` of the finite part `V.finitePart`. The finit
 subspace of 𝒮(V) spanned by the translates of the vacuum under the finite Heisenberg operators. -/
 @[simp]
 lemma projReal_eq_self_of_mem_finitePart (hf : f ∈ V.finitePart) : V.projReal f = f := by
-  induction hf using span_induction with
-  | mem _ h_gen =>
-    obtain ⟨z, rfl⟩ := h_gen
-    -- `projReal` commutes with ϱ_f(z) and fixes the vacuum.
-    rw [integrated_finHeisenbergOp, projReal_vacElem]
-  | zero => simp
-  | add f₁ f₂ _ _ h₁ h₂ => rw [map_add, h₁, h₂]
-  | smul c f₁ _ h₁ => rw [map_smul, h₁]
+  refine LinearMap.eqOn_span (f := V.projReal.toLinearMap) (g := LinearMap.id) ?_ hf
+  rintro _ ⟨z, rfl⟩
+  -- `projReal` commutes with ϱ_f(z) and fixes the vacuum.
+  simp [integrated_finHeisenbergOp, projReal_vacElem]
 
 /-- For f in the finite part, the map x ↦ ϱ(x)f on finite adelic vectors x is locally constant. -/
 lemma isLocallyConstant_rho_finVec (hf_mem : f ∈ V.finitePart) :

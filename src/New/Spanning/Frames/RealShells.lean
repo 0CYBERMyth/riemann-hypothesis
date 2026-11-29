@@ -7,7 +7,6 @@ import Mathlib.RingTheory.PiTensorProduct
 public import New.Spanning.Frames.RealPlaceGauge
 public import New.Spanning.Frames.Shells
 import Lib.General.Analysis.GaussianIntegral
-import Lib.Shimura.ComplexTheta.AppellHumbertData
 import New.Spanning.Bessel.Orthonormality
 import New.Spanning.Frames.Gains
 import New.Spanning.Frames.QuadricPlancherel
@@ -135,6 +134,18 @@ measures. -/
 def formConst (hF : IsCutBessel F rep ρ s b F₀ f) : ℝ :=
   volU 𝔰.k / volU 𝔰.r / (hF.haarRatio.toReal * card I) ^ 2
 
+/-- The squared Haar and index factors in the shell mass cancel the denominator of `formConst`. -/
+lemma enorm_formConst_mul_sq [Nonempty I] (hF : IsCutBessel F rep ρ s b F₀ f) :
+    ‖(hF.formConst : ℂ)‖ₑ * (hF.haarRatio * card I) ^ 2 = .ofReal (volU 𝔰.k / volU 𝔰.r) := by
+  obtain ⟨⟨h₀, htop⟩, -⟩ := hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
+  apply (toReal_eq_toReal_iff' (by finiteness) ofReal_ne_top).mp
+  have hv := div_pos (volU_pos 𝔰.k) (volU_pos 𝔰.r)
+  have hr := toReal_ne_zero.mpr ⟨h₀, htop⟩
+  unfold formConst
+  rw [toReal_mul, toReal_pow, toReal_mul, toReal_natCast, toReal_ofReal hv.le, toReal_eNorm,
+    Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  field_simp
+
 section
 
 /-- A cut Bessel function `F` is cut for the place datum at ℂ: it is a Bessel function of frequency
@@ -150,6 +161,12 @@ lemma isCut_complexData (hF : IsCutBessel F rep ρ s b F₀ f) : hF.complexData.
 lemma mem_ofSize_gauge (hF : IsCutBessel F rep ρ s b F₀ f) (hL : ρ ≤ L) {i : ℕ} {z : ℂ} :
     z ∈ (hF.gauge hL).ofSize i ↔ ‖z‖ ≤ L ^ i :=
   Iff.rfl
+
+/-- For the gauge of size `L`, the list `p` is a head of length `j` if the products of its first
+`l ≤ j` entries have inverse modulus at most `L`. -/
+lemma isHead_gauge_iff (hF : IsCutBessel F rep ρ s b F₀ f) (hL : ρ ≤ L) :
+    (hF.gauge hL).IsHead j p ↔ ∀ l ≤ j, ‖(∏ a ∈ range l, p a).val‖⁻¹ ≤ L := by
+  simp only [IsHead, hF.mem_ofSize_gauge, Units.val_inv_eq_inv_val, norm_inv, pow_one]
 
 /-- The exponent `s` is at least `10 ^ 10 * 𝔰.n ^ 4`, since the hypotheses carried by `hF` give
 `s + 3 𝔰.n + 6 ≥ 𝔰.n ^ 7` and `𝔰.n > 10 ^ 8`. -/
@@ -196,7 +213,7 @@ lemma exists_gauge_isHead (hF : IsCutBessel F rep ρ s b F₀ f) (j : ℕ) (p q 
   -- Induction on `j`: `L` is the largest of `ρ` and the inverse norms of the partial products.
   -- Each step enlarges `L` once for `p` and once for `q` (`max_pow_le_mul_max_one_pow`).
   have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
-  simp only [IsHead, hF.mem_ofSize_gauge, Units.val_inv_eq_inv_val, norm_inv, pow_one, exists_prop]
+  simp only [hF.isHead_gauge_iff, exists_prop]
   induction j with
   | zero => exact ⟨ρ, le_rfl, by simpa, by simpa, fun R _ ↦ by simp [headWeight]⟩
   | succ j ih =>
@@ -326,13 +343,12 @@ lemma exists_sq_le_realDepth (hF : IsCutBessel F rep ρ s b F₀ f) (hj : j ≤ 
       (hF.complexData.levelUnit⁻¹.val • ((v * (y * x)).val.val - (u * y).val.val)) := by
     simpa using (Γ.hasMatrixSize_boxSet v_box).sub (Γ.hasMatrixSize_boxSet u_box)
   have h_disc (a : Fin 𝔰.ϱ) (ha : j ≤ a) :
-      ∃ c : ℂˣ, ↑c ∈ hF.complexData.stableProducts a y x ∧ ↑c⁻¹ ∈ Γ.ofSize 1 := by
-    refine ⟨(Units.mk0 (T : ℂ) (by simpa using T_pos.ne'))⁻¹, ?_,
+      ∃ c : ℂˣ, ↑c ∈ hF.complexData.stableProducts a y x ∧ ↑c⁻¹ ∈ Γ.ofSize 1 :=
+    ⟨(Units.mk0 (T : ℂ) (by simpa using T_pos.ne'))⁻¹,
+      by simpa [hF.stableProducts_eq, inv_mul_lt_one₀ (pow_pos T_pos 2)] using h_shallow a ha,
       by simp [Γ, hF.mem_ofSize_gauge, abs_of_pos T_pos]⟩
-    simpa [hF.stableProducts_eq, inv_mul_lt_one₀ (pow_pos T_pos 2)] using h_shallow a ha
-  have h_size : Γ.HasMatrixSize (99 * 𝔰.n) (hF.complexData.levelUnit⁻¹.val • (x.val.val - 1)) :=
-    Γ.hasMatrixSize_sub_one_of_stableProducts (hF.gauge hL) hj hp hq (fun _ ↦ h_level)
-      (fun _ ↦ h_subset) ⟨u, hu, v, hv, u_box, v_box, h_diff⟩ near_p near_q h_disc
+  have h_size := Γ.hasMatrixSize_sub_one_of_stableProducts (hF.gauge hL) hj hp hq (fun _ ↦ h_level)
+    (fun _ ↦ h_subset) ⟨u, hu, v, hv, u_box, v_box, h_diff⟩ near_p near_q h_disc
   exact hx fun a c ↦ by simpa [Γ, hF.mem_ofSize_gauge] using h_size a c
 
 /-- Far means deep at a real place. Let `F` be a cut Bessel function and `p`, `q` heads of length
@@ -345,8 +361,7 @@ lemma hasDeepVector_of_notMem (hF : IsCutBessel F rep ρ s b F₀ f) (hj : j ≤
     (hT : L ^ (11 * 𝔰.n) ≤ T) (hτ : T⁻¹ ≤ τ / 2) {x : 𝔰.G₁} (hx : x ∉ positionBall 𝔰 T) :
     hF.complexData.HasDeepVector j p q F x (.ofReal τ ^ 2)⁻¹ := by
   rintro y ⟨hy, near_p, near_q⟩
-  obtain ⟨a, ha, h_depth⟩ : ∃ a : Fin 𝔰.ϱ, j ≤ a ∧ T ^ 2 ≤ realDepth a y (y * x) :=
-    hF.exists_sq_le_realDepth hj hp hq hT hx hy near_p near_q
+  obtain ⟨a, ha, h_depth⟩ := hF.exists_sq_le_realDepth hj hp hq hT hx hy near_p near_q
   have T_pos : 0 < T := (pow_pos (by linarith [hF.four_le]) _).trans_le hT
   have τ_pos : 0 < τ := by linarith [inv_pos.2 T_pos]
   have h_le : (τ ^ 2)⁻¹ ≤ realDepth a y (y * x) / π :=
@@ -467,8 +482,6 @@ lemma formConst_mul_lintegral_le [Nonempty I]
   -- Sum over the dyadic shells with the mass bound `V`, the gain `t⁻¹` and `r = s - 10 ^ 8 n ^ 4`.
   obtain ⟨one_le_ρ, one_le_L⟩ : 1 ≤ ρ ∧ 1 ≤ L := by grind [hF.four_le]
   have one_le_π : 1 ≤ π := one_le_two.trans two_le_pi
-  obtain ⟨⟨ratio_ne_zero : hF.haarRatio ≠ 0, ratio_ne_top : hF.haarRatio ≠ ∞⟩, -⟩ :=
-    hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
   obtain ⟨r, hr⟩ : ∃ r : ℕ, s = 10 ^ 8 * 𝔰.n ^ 4 + r :=
     exists_add_of_le ((by lia : 10 ^ 8 * 𝔰.n ^ 4 ≤ 10 ^ 10 * 𝔰.n ^ 4).trans hF.mul_pow_four_le_s)
   let V : ℝ := (π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)
@@ -477,7 +490,8 @@ lemma formConst_mul_lintegral_le [Nonempty I]
   have h_gain (h_lt : ENNReal.ofReal t⁻¹ < 1) (x : 𝔰.G₁) (_ : x ∈ hF.complexData.positions) :
       φ x ^ 2 ≤ (.ofReal V * .ofReal t⁻¹ ^ hF.complexData.volumeExponent) ^ 2 *
         (hF.gauge hL).weightedSquareProduct j p q F x := by
-    rw [hF.volumeExponent_eq, ← ofReal_pow (by positivity), ← ofReal_mul (by positivity), inv_pow]
+    rw [hF.volumeExponent_eq, ← ofReal_pow (by positivity), ← ofReal_mul (by positivity), inv_pow,
+      ← div_eq_mul_inv]
     exact hφ_gain ((inv_lt_one₀ (by positivity)).1 (ofReal_lt_one.1 h_lt)) x
   have r_le : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ hF.complexData.volumeExponent := by
     rw [hF.volumeExponent_eq]
@@ -494,6 +508,12 @@ lemma formConst_mul_lintegral_le [Nonempty I]
     simp [floorModulus, PlaceData.blockRank, Nat.sub_sub, ← pow_mul, pi_pos.le]
   have scale_eq : (hF.gauge hL).loss = .ofReal L ^ 2 := by simp [RealPlaceSizes.gauge]
   grw [h_shells, min_le_right, unit_le, scale_eq]
+  have normalize (A B : ℝ≥0∞) :
+      card I * (‖(hF.formConst : ℂ)‖ₑ * (A * (B * (hF.haarRatio ^ 2 * card I)))) =
+        .ofReal (volU 𝔰.k / volU 𝔰.r) * (A * B) := by
+    rw [← hF.enorm_formConst_mul_sq, mul_pow, pow_two (card I : ℝ≥0∞)]
+    ac_rfl
+  rw [normalize]
   -- `haarRatio`, `card I` and the volumes cancel: it remains to compare powers of `π`, `ρ` and `L`.
   suffices h_powers :
       π ^ 𝔰.k * ρ ^ (9999 * 𝔰.n) * L ^ (2 * (400000000 * 𝔰.n ^ 4)) *
@@ -501,9 +521,11 @@ lemma formConst_mul_lintegral_le [Nonempty I]
         π ^ ((2 * 𝔰.ϱ + 1) * 𝔰.k) * L ^ (1000000000 * 𝔰.n ^ 4) by
     have t_pow : t ^ s = t ^ (10 ^ 8 * 𝔰.n ^ 4) * t ^ r := by rw [← pow_add, ← hr]
     rw [t_pow]
-    simpa (disch := finiteness) [V, ← toReal_le_toReal, toReal_ne_zero, ratio_ne_zero,
-      ratio_ne_top, formConst, scaledVolumeRatio, volU, field, mul_pow, ← pow_mul, abs_of_nonneg]
-      using h_powers
+    rw [scaledVolumeRatio]
+    generalize hv : volU 𝔰.k / volU 𝔰.r = v
+    have hv_pos : 0 < v := hv ▸ div_pos (volU_pos _) (volU_pos _)
+    simpa (disch := first | positivity | finiteness) [V, ← toReal_le_toReal, toReal_ofReal, field,
+      mul_pow, ← pow_mul] using h_powers
   calc
     _ ≤ π ^ 𝔰.k * L ^ (9999 * 𝔰.n) * L ^ (2 * (400000000 * 𝔰.n ^ 4)) *
         π ^ (2 * (𝔰.k * 𝔰.ϱ)) := by
@@ -570,9 +592,8 @@ lemma lintegral_formMajorant_ne_top [Nonempty I]
   have h_factor : card I * ‖(hF.formConst : ℂ)‖ₑ * hF.complexData.headDensity j p q ≠ 0 := by
     simp [headDensity, formConst, prod_eq_zero_iff, toReal_ne_zero, ne_of_gt,
       haarRatio_ne_zero_and_groupMeasure_eq_smul]
-  intro h_top
-  rw [h_top, ← mul_assoc, ← mul_assoc, ENNReal.mul_top h_factor] at h_finite
-  exact h_finite rfl
+  rw [← mul_assoc, ← mul_assoc] at h_finite
+  exact (ENNReal.lt_top_of_mul_ne_top_right h_finite h_factor).ne
 
 /-- Let `ρ`, `s`, `b` be the sizes of a cut Bessel function, `0 < r` and `1 ≤ L`, and let `H ≥ 0`
 satisfy `L ^ n ^ 6 ≤ ρ ^ n ^ 6 * H`. At `t = max 1 (ρ ^ 24 * r)`, the bound for the sum over all

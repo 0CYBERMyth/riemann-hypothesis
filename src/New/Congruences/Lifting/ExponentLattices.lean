@@ -4,6 +4,7 @@ import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.LinearAlgebra.Span.TensorProduct
+import TauCeti.Algebra.Ring.GeomSum
 public import Lib.PadicHodge.Kisin.Modules
 import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Kisin.FrameTheorem
@@ -20,10 +21,11 @@ B_dR, and `hodgeFil n` is tⁿB_dR^+. `L.withOrders i c` consists of the x in th
 `L.kisinLocAinf` at the letter i with `valueAt a μ x ∈ hodgeFil (c a u)` for all a, all u in
 `L.jumpSet (i.stepBack a)` and all forms μ of type u at the letter `i.stepBack a`; such x are said
 to have orders c at i. An element x of the Kisin module `L.kisinLoc` (all φ^a E inverted) has
-depth n at p_a for a form μ if `valueAt a μ x` is a constant modulo `hodgeFil n`. Such an x at the
-letter i has depth o a u at p_a for all a, all u in `L.jumpSet (i.stepBack a)` and all forms of
-type u at `i.stepBack a` if and only if gx − x has orders o at i for every g in Γ'
-(`New.Lift.KummerChart.JumpLattice.mem_invariantsMod_withOrders_iff`). The depth lemma gives an
+depth n at p_a for a form μ if `valueAt a μ x` is a constant modulo `hodgeFil n`. If gx − x has
+orders o at i for every g in Γ', then such an x at the letter i has depth o a u at p_a for all a,
+all u in `L.jumpSet (i.stepBack a)` and all forms of type u at `i.stepBack a`
+(`New.Lift.KummerChart.JumpLattice.exists_valueAt_sub_mem_hodgeFil_of_mem_invariantsMod`). The
+depth lemma gives an
 operator p^c + υ ∑ (t_l − 1)/δ, with t_l in Γ', that sends elements of depth n to elements whose
 value is a constant modulo `hodgeFil (n + 1)`.
 
@@ -275,9 +277,9 @@ lemma isPrimitiveRoot_thetaPhiInv_teichmuller_epsTilt :
 lemma sum_pow_eq_zero_of_isPrimitiveRoot {R : Type*} [CommRing R] [IsDomain R] {ζ : R}
     {q N m : ℕ} (hζ : IsPrimitiveRoot ζ q) (hN : q ∣ N) (hm : ¬q ∣ m) :
     ∑ l : Fin N, (ζ ^ m) ^ l.val = 0 := by
-  apply mul_left_cancel₀ (sub_ne_zero.2 (mt (hζ.pow_eq_one_iff_dvd m).1 hm) : ζ ^ m - 1 ≠ 0)
-  rw [← sum_range, mul_geom_sum, pow_right_comm, (hζ.pow_eq_one_iff_dvd N).2 hN]
-  simp
+  have h_ne : ζ ^ m ≠ 1 := mt (hζ.pow_eq_one_iff_dvd m).mp hm
+  rw [← sum_range, TauCeti.geom_sum_eq_zero_iff_pow_eq_one h_ne, pow_right_comm,
+    (hζ.pow_eq_one_iff_dvd N).mpr hN, one_pow]
 
 /-- The Galois elements for the step n = 0 of the depth lemma. There are p^c elements t_l of the
 Galois group Γ' of the chart (`k.galMonoid`) such that for every s in the ring S of the chart and
@@ -354,8 +356,10 @@ abbrev stdOrdersPart (l : ℕ) (i : Letter) : Submodule k.S L.Ambient :=
 variable {a i c} {L' : JumpLattice O} {c' : ℕ → ℤ → ℤ} {μ : L.Functional} {x : L.Ambient}
   {g : k.galMonoid}
 
+/-- `L.valueAt a μ x` is the form `μ` evaluated at `φ^{-a} x`. -/
 lemma valueAt_def : L.valueAt a μ x = μ ((φ ^ a)⁻¹ • x) := rfl
 
+/-- `L.valueAt 0 μ x` is `μ x`. -/
 @[simp]
 lemma valueAt_zero : L.valueAt 0 μ x = μ x := by simp [valueAt]
 
@@ -371,8 +375,11 @@ lemma frobE_smul_mem_kisinLocAinf_iff :
     (k.frobE a).val • x ∈ L.kisinLocAinf ↔ x ∈ L.kisinLocAinf :=
   ⟨mem_kisinLocAinf_of_smul_of_dvd_frobE dvd_rfl, smul_mem _ _⟩
 
+/-- An element of `L.kisinLoc` lies in `L.kisinLocAinf`. -/
 lemma mem_kisinLocAinf_of_mem_kisinLoc (hx : x ∈ L.kisinLoc) : x ∈ L.kisinLocAinf := hx.1
 
+/-- The Kisin module `L.kisinModule` is contained in `L.kisinLoc`, the Kisin module with all
+`φ^a E` inverted. -/
 lemma kisinModule_le_kisinLoc : L.kisinModule ≤ L.kisinLoc :=
   fun _ ⟨h_span, h_val⟩ ↦ ⟨mem_saturateBy_of_mem h_span, h_val⟩
 
@@ -423,6 +430,8 @@ lemma galMonoid_smul_mem_kisinAinf (hx : x ∈ L.kisinAinf) : g • x ∈ L.kisi
   obtain ⟨_, γ, rfl⟩ := g
   exact smul_mem_kisinAinf (fun h hh ↦ mul_mem (mul_mem γ.prop hh) (inv_mem γ.prop)) hx
 
+/-- For `g` in the Galois group `k.galMonoid` of the chart, `g • (k.frobE a).val` divides
+`(k.frobE a).val`. -/
 lemma galMonoid_smul_frobE_dvd_frobE (g : k.galMonoid) : g • (k.frobE a).val ∣ (k.frobE a).val := by
   obtain ⟨_, γ, rfl⟩ := g
   change toGp γ.val • (k.frobE a).val ∣ (k.frobE a).val
@@ -449,9 +458,11 @@ lemma mem_withOrders_iff :
         ∀ μ ∈ L.formsOfType (i.stepBack a) u, L.valueAt a μ x ∈ hodgeFil (c a u) :=
   and_assoc
 
+/-- The elements with orders `c` at the letter `i` lie in `L.kisinLocAinf`. -/
 lemma withOrders_le_kisinLocAinf : L.withOrders i c ≤ L.kisinLocAinf :=
   inf_le_left.trans inf_le_left
 
+/-- The elements with orders `c` at the letter `i` lie in the part `L.letterPart i` at `i`. -/
 lemma withOrders_le_letterPart : L.withOrders i c ≤ L.letterPart i :=
   inf_le_left.trans inf_le_right
 
@@ -586,7 +597,8 @@ lemma smul_sub_mem_withOrders (hx : x ∈ L.withOrders i c) (g : k.galMonoid) :
   refine mem_withOrders_iff.2 ⟨sub_mem (galMonoid_smul_mem_kisinLocAinf h_span) h_span,
     sub_mem ((gal_smul_mem_letterPart g).2 h_letter) h_letter, fun a u hu μ hμ ↦ ?_⟩
   have h_mem := h_exp a u hu μ hμ
-  simpa only [valueAt_smul_sub h_span hμ.1] using sub_mem (galMonoid_smul_mem_hodgeFil g h_mem) h_mem
+  simpa only [valueAt_smul_sub h_span hμ.1] using sub_mem (galMonoid_smul_mem_hodgeFil g h_mem)
+      h_mem
 
 /-! ### Divisibility of `g x - x` by `zTau` -/
 
@@ -691,12 +703,20 @@ lemma span_kisinLoc : span Ainf (L.kisinLoc : Set L.Ambient) = L.kisinLocAinf :=
   exact span_eq_of_le _ (fun x ↦ mem_kisinLocAinf_of_mem_kisinLoc)
     fun x hx ↦ saturateBy_induction hx h_base h_step
 
+/-- An S-linear map f: A_inf → S preserves linear relations among elements v_i of `L.fracSpan` on
+which all Γ'-equivariant forms take values in the field 𝒦₀ = `valueField 0`. This is a part of
+`frame_theorem`. -/
+lemma sum_map_smul_eq_zero_of_mem_valueFieldPoints (f : Ainf →ₗ[k.S] k.S) {ι : Type} [Fintype ι]
+    {v : ι → L.Ambient} {b : ι → Ainf} (hv : ∀ i : ι, v i ∈ L.valueFieldPoints L.fracSpan)
+    (h_zero : ∑ i : ι, b i • v i = 0) : ∑ i : ι, f (b i) • v i = 0 :=
+  L.frame_theorem.sum_map_smul_eq_zero f v b hv h_zero
+
 /-- An S-linear map f: A_inf → S preserves linear relations among elements v_i of `L.kisinLoc`, the
 Kisin module with all φ^a E inverted: if ∑ b_i v_i = 0 with b_i in A_inf, then ∑ f(b_i) v_i = 0. -/
 lemma sum_map_smul_eq_zero_of_mem_kisinLoc (f : Ainf →ₗ[k.S] k.S) {ι : Type} [Fintype ι]
     {v : ι → L.Ambient} {b : ι → Ainf} (hv : ∀ i : ι, v i ∈ L.kisinLoc)
     (h_zero : ∑ i : ι, b i • v i = 0) : ∑ i : ι, f (b i) • v i = 0 := by
-  refine L.frame_theorem.sum_map_smul_eq_zero f _ _ (fun i ↦ ?_) h_zero
+  refine sum_map_smul_eq_zero_of_mem_valueFieldPoints f (fun i ↦ ?_) h_zero
   exact ⟨kisinLocAinf_le_fracSpan (hv i).1, (hv i).2⟩
 
 /-- Let L be a Galois lattice over the Kummer chart and a ≥ 0. Let μ be a form, that is, an
@@ -874,10 +894,10 @@ abbrev locKisinPart : Submodule ℤ_[p] L.kisinLoc :=
   (Q.restrictScalars ℤ_[p]).comap (L.kisinLoc.subtype.restrictScalars ℤ_[p])
 
 /-- The Z_p-module of the x in W(C^♭) ⊗ L that are invariant modulo Q: gx − x lies in Q for all g in
-Γ'. Take Q = `L.withOrders i o` and x in `L.kisinLocAinf` at the letter i. Then this holds if and
-only if, for every a, every jump u at `i.stepBack a` and every form μ of type u there,
-`valueAt a μ x` is a constant in `localFieldOf k.subgroup` modulo `hodgeFil (o a u)`. This is the
-notion of depth in the module header (`mem_invariantsMod_withOrders_iff`). (The module is the
+Γ'. Take Q = `L.withOrders i o` and x in `L.kisinLocAinf`. Then for every a, every jump u at
+`i.stepBack a` and every form μ of type u there, `valueAt a μ x` is a constant in
+`localFieldOf k.subgroup` modulo `hodgeFil (o a u)`: x has the depth of the module header
+(`exists_valueAt_sub_mem_hodgeFil_of_mem_invariantsMod`). (The module is the
 intersection of the preimages of Q under the maps g − 1; `copy` only makes membership unfold to the
 displayed condition.) -/
 def invariantsMod : Submodule ℤ_[p] L.Ambient :=
@@ -900,9 +920,11 @@ orders `lo` that is invariant modulo the elements with orders `hi` has these ord
 abbrev improvedOrders (lo hi : ℕ → ℤ → ℤ) (a : ℕ) (u : ℤ) : ℤ :=
   min (hi a u) (if 0 < lo a u then hi a u else 0)
 
+/-- The orders `improvedOrders lo hi` are at most `hi`. -/
 lemma improvedOrders_le {lo hi : ℕ → ℤ → ℤ} {u : ℤ} : improvedOrders lo hi a u ≤ hi a u :=
   min_le_left _ _
 
+/-- If `improvedOrders lo hi a u` is positive, then so is `min (lo a u) (hi a u)`. -/
 lemma min_pos_of_improvedOrders_pos {lo hi : ℕ → ℤ → ℤ} {u : ℤ}
     (h_pos : 0 < improvedOrders lo hi a u) : 0 < min (lo a u) (hi a u) := by
   grind
@@ -945,12 +967,12 @@ lemma valueAt_smul_sub_mem_hodgeFil_of_sub_const_mem {μ : L.Functional}
     sub_sub_sub_cancel_right] using sub_mem (galMonoid_smul_mem_hodgeFil g h_close) h_close
 
 /-- Let `i` be a letter and let `x` lie in `L.kisinLocAinf`, the `A_inf`-span of the Kisin module
-`L.kisinLoc` (all `φ^a E` inverted) in `W(C^♭) ⊗ L`, and in `L.letterPart i`. Then `x` is in
+`L.kisinLoc` (all `φ^a E` inverted) in `W(C^♭) ⊗ L`. Suppose that `x` is in
 `invariantsMod (L.withOrders i o)`, that is, `g x - x` has orders `o` at `i` for every `g` in the
-Galois group `Γ'` of the chart, if and only if the following holds for every `a`, every `u` in the
-finite set `L.jumpSet j` of jumps at the letter `j = i.stepBack a` (the one with `j ^ p ^ a = i`)
-and every form `μ` of type `u` at `j` (a linear map to `B_dR`, `Γ'`-equivariant on `1 ⊗ L`, sending
-its projection to `j` into `hodgeFil (-u)`): the value `valueAt a μ x = μ (φ^{-a} x)` is congruent
+Galois group `Γ'` of the chart. Then the following holds for every `a`, every `u` in the finite set
+`L.jumpSet j` of jumps at the letter `j = i.stepBack a` (the one with `j ^ p ^ a = i`) and every
+form `μ` of type `u` at `j` (a linear map to `B_dR`, `Γ'`-equivariant on `1 ⊗ L`, sending its
+projection to `j` into `hodgeFil (-u)`): the value `valueAt a μ x = μ (φ^{-a} x)` is congruent
 modulo `hodgeFil (o a u) = t^(o a u)B_dR⁺` to a constant in the fixed field of `Γ'`. -/
 lemma exists_valueAt_sub_mem_hodgeFil_of_mem_invariantsMod {i : Letter} {x : L.Ambient}
     {o : ℕ → ℤ → ℤ} (h_span : x ∈ L.kisinLocAinf) (h_inv : x ∈ invariantsMod (L.withOrders i o))
@@ -1031,10 +1053,14 @@ def depthStepOperator (e : ℕ) (υ : Ainf) {m : ℕ} (t : Fin m → k.galMonoid
     L.Ambient :=
   p ^ e • x + ∑ l : Fin m, υ • k.zTauUnit⁻¹ • (t l • x - x)
 
+/-- Unfolding `L.depthStepOperator`: it sends `x` to
+`p ^ e • x + ∑ l, υ • k.zTauUnit⁻¹ • (t l • x - x)`. -/
 lemma depthStepOperator_apply (e : ℕ) (υ : Ainf) {m : ℕ} (t : Fin m → k.galMonoid) (x : L.Ambient) :
     L.depthStepOperator e υ t x = p ^ e • x + ∑ l : Fin m, υ • k.zTauUnit⁻¹ • (t l • x - x) :=
   rfl
 
+/-- For a single element `t` of the Galois group, `L.depthStepOperator e υ ![t]` sends `x` to
+`p ^ e • x + υ • k.zTauUnit⁻¹ • (t • x - x)`. -/
 lemma depthStepOperator_singleton (e : ℕ) (υ : Ainf) (t : k.galMonoid) (x : L.Ambient) :
     L.depthStepOperator e υ ![t] x = p ^ e • x + υ • k.zTauUnit⁻¹ • (t • x - x) := by
   simp [depthStepOperator_apply]

@@ -113,6 +113,16 @@ lemma card_filter_mem_bPlaces (n : ℕ) :
   · simpa [filter_eq_empty_iff] using
       fun τ hτa hτb ↦ hn ((D.mem_aPlaces_iff_of_mul_mem_bPlaces (τ := τ) hτb).1 hτa)
 
+private lemma sum_apply_weight (s : Finset D.Φ) (place : D.Φ → D.Φ) (g : ℝ → ℝ) :
+    ∑ τ ∈ s, g (D.weight (place τ)) =
+      #s * g (D.a / D.x₁) +
+        #{τ ∈ s | place τ ∈ D.bPlaces} * (g (D.a / D.x) - g (D.a / D.x₁)) := by
+  have h (σ : D.Φ) : g (D.weight σ) = g (D.a / D.x₁) +
+      if σ ∈ D.bPlaces then g (D.a / D.x) - g (D.a / D.x₁) else 0 := by
+    rw [cast_weight]
+    split_ifs <;> ring
+  simp only [h, sum_add_distrib, ← sum_filter, sum_const, nsmul_eq_mul]
+
 /-- The contribution of one integer `n` to the sum of the prime sums `D.primeSum D.a τ` over the
 places `τ ≡ 1` modulo `q₀` (the set `D.aPlaces`). So every `τ` gives the term of weight `a / x₁`,
 and if `n ≡ 1` modulo `q₀` there is one correction to the weight `a / x` for each place of
@@ -123,15 +133,8 @@ lemma sum_aPlaces_lambdaKResidueClass_mul_posPart (n : ℕ) :
       #D.aPlaces * (lambdaKResidueClass P.d 1 n * (D.a / n - D.a / D.x₁ : ℝ)⁺) +
         #D.bPlaces * (lambdaKResidueClass P.d P.q₀ n * (D.a / n - D.a / D.x : ℝ)⁺ -
           lambdaKResidueClass P.d P.q₀ n * (D.a / n - D.a / D.x₁ : ℝ)⁺) := by
-  have h_term (σ : D.Φ) : (D.a / n - D.weight σ : ℝ)⁺ = (D.a / n - D.a / D.x₁ : ℝ)⁺ +
-      if σ ∈ D.bPlaces then (D.a / n - D.a / D.x : ℝ)⁺ - (D.a / n - D.a / D.x₁ : ℝ)⁺ else 0 := by
-    rw [cast_weight]
-    split_ifs <;> ring
-  have h_sum : ∑ τ ∈ D.aPlaces, (D.a / n - D.weight (D.placeOfInt (-n) * τ) : ℝ)⁺ =
-      #D.aPlaces * (D.a / n - D.a / D.x₁ : ℝ)⁺ +
-        #{τ ∈ D.aPlaces | D.placeOfInt (-n) * τ ∈ D.bPlaces} *
-        ((D.a / n - D.a / D.x : ℝ)⁺ - (D.a / n - D.a / D.x₁ : ℝ)⁺) := by
-    simp only [h_term, sum_add_distrib, ← sum_filter, sum_const, nsmul_eq_mul]
+  have h_sum := D.sum_apply_weight D.aPlaces (fun τ ↦ D.placeOfInt (-n) * τ)
+    (fun w ↦ (D.a / n - w)⁺)
   rw [← mul_sum, h_sum, card_filter_mem_bPlaces, lambdaKResidueClass_eq_ite (q := P.q₀)]
   split_ifs <;> simp [mul_add, mul_sub, mul_left_comm]
 
@@ -158,11 +161,9 @@ holds since the weight `κ = D.weight` is `a / x` on the set `Φ_b = D.bPlaces` 
 `a / x₁` elsewhere. -/
 lemma sum_log_weight :
     ∑ τ : D.Φ, log (D.weight τ) = D.f * (log D.a - D.logX₁) - #D.bPlaces * (D.logX - D.logX₁) := by
-  have h_log (τ : D.Φ) :
-      log (D.weight τ) = log D.a - D.logX₁ - if τ ∈ D.bPlaces then D.logX - D.logX₁ else 0 := by
-    rw [cast_weight]
-    split_ifs <;> simp [log_div, (HasLogBound.pos D).ne']
-  simp [h_log, sum_sub_distrib, mul_sub, Finset.univ_inter]
+  rw [D.sum_apply_weight univ (fun τ ↦ τ) log]
+  simp [log_div, (HasLogBound.pos D).ne']
+  ring
 
 /-- Let `s_main = D.mainPrimeSum = a (log a - f⁻¹ ∑_τ log κ(τ) + c₁)`, the sum running over all `f`
 places with weights `κ = D.weight`. Then `#Φ_a s_main` equals
@@ -189,11 +190,11 @@ lemma totalRemainder_eq :
 
 /-- For `0 ≤ y ≤ a = D.a`, `n ≥ 1` and a place `σ` (an element of `D.Φ`) of weight
 `κ(σ) = D.weight σ`, the term `Λ_K(n) (y / n - κ(σ))₊` is at most `2 y Λ(n) / n` for `n` up to the
-cut-off `x₁ = D.x₁`, and at most `0` for `n > x₁` because `κ(σ) ≥ a / x₁`. -/
+integer cut-off `x₁ = D.natX₁`, and at most `0` for `n > x₁` because `κ(σ) ≥ a / x₁`. -/
 lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (σ : D.Φ) {n : ℕ}
     (hn : 0 < n) :
     lambdaKResidueClass P.d 1 n * (y / n - D.weight σ : ℝ)⁺ ≤
-      if n ∈ Ioc 0 ⌊D.x₁⌋₊ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 := by
+      if n ∈ Ioc 0 D.natX₁ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 := by
   split_ifs with h_mem
   · have h_part : (y / n - D.weight σ : ℝ)⁺ ≤ y / n :=
       sup_le (sub_le_self _ (Nat.cast_nonneg _)) (by positivity)
@@ -201,7 +202,8 @@ lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y �
           mul_le_mul (lambdaKResidueClass_le_two_mul_vonMangoldt n) h_part (posPart_nonneg _)
             (by positivity)
       _ = 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by ring
-  · have hxn : D.x₁ ≤ n := (Nat.lt_of_floor_lt (by simpa [hn] using h_mem)).le
+  · have h_cutoff : D.natX₁ < n := lt_of_not_ge fun h ↦ h_mem (mem_Ioc.2 ⟨hn, h⟩)
+    have hxn : D.x₁ ≤ n := D.exp_logX₁.trans_le (by exact_mod_cast h_cutoff.le)
     have h_le : y / n ≤ D.weight σ :=
       calc y / n ≤ D.a / D.x₁ := by gcongr
         _ ≤ D.weight σ := (D.weight_mem_Icc σ).1
@@ -211,14 +213,12 @@ lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y �
 τ) = ∑_{1 ≤ n ≤ a} Λ_K(n) (y / n - κ(-n τ))₊` is at most `4 y log x₁`, as only `n ≤ x₁` count. -/
 lemma primeSum_le {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
     D.primeSum y τ ≤ 4 * y * D.logX₁ := by
-  have h_log : log ⌊D.x₁⌋₊ ≤ D.logX₁ :=
-    (log_le_iff_le_exp (mod_cast Nat.floor_pos.2 (D.le_of_hasLogBound : 1 ≤ D.x₁))).2
-      (Nat.floor_le (exp_nonneg _))
+  have h_log : log D.natX₁ = D.logX₁ := by rw [← D.exp_logX₁, log_exp]
   calc D.primeSum y τ
       ≤ ∑ n ∈ Icc 1 D.a,
-          if n ∈ Ioc 0 ⌊D.x₁⌋₊ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 :=
+          if n ∈ Ioc 0 D.natX₁ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 :=
         sum_le_sum fun n hn ↦ D.lambdaKResidueClass_mul_posPart_le_ite hy hya _ (mem_Icc.1 hn).1
-    _ ≤ ∑ n ∈ Ioc 0 ⌊D.x₁⌋₊, 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by
+    _ ≤ ∑ n ∈ Ioc 0 D.natX₁, 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by
         rw [sum_ite_mem]
         exact sum_le_sum_of_subset_of_nonneg inter_subset_right fun n _ _ ↦ by positivity
     _ ≤ 2 * y * (2 * D.logX₁) := by grw [← mul_sum, sum_vonMangoldt_div_le, h_log]

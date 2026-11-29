@@ -11,7 +11,6 @@ public import Lib.General.Groups.CharacterTheory
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
 public import New.Spanning.Frames.FixedLines
 public import New.Spanning.RemainingTerms.Size
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import New.Spanning.Frames.FiniteDepth
 import New.Spanning.Frames.FiniteShells
 import New.Spanning.MainTerm.GlobalToLocal
@@ -87,15 +86,6 @@ attribute [local instance low] Fintype.ofFinite
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰} [ok : S.IsAdmissible]
   {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
 
-/-- In a unitary representation `ρ` of a finite group, a central idempotent `z` of the group algebra
-(an idempotent whose coefficients form a class function) acts as an orthogonal projection. -/
-lemma _root_.New.IsCentralProj.isSymmetricProjection {H : Type} [Group H] [Fintype H]
-    {ρ : Representation ℂ H V} (hρ : ∀ (s : H) (x y : V), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ)
-    {z : MonoidAlgebra ℂ H} (hz : IsCentralProj z) :
-    (ρ.asAlgebraHom z).IsSymmetricProjection :=
-  have h_idem : IsIdempotentElem z := hz.1
-  ⟨h_idem.map ρ.asAlgebraHom, hz.self_adjoint ρ 1 (innerₛₗ ℂ) hρ⟩
-
 open scoped Classical in
 variable (S) in
 /-- Let `Ḡ = S.ResidueGL` be the product of the general linear groups over the residue fields at the
@@ -140,6 +130,19 @@ lemma hasAmplitudeBlocks_smul_of_inner_eq {c : ℝ} (hc : 0 < c)
   push_cast
   field [ofReal_ne_zero.2 hc.ne']
 
+open scoped Classical in
+omit ok in
+private lemma hilbertSchmidtNorm_sq_of_entries
+    {L : Module.End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord))}
+    {A : S.Classes → S.ResidueGL → S.Classes → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)}
+    {s : S.ResidueGL} (h : ∀ x y : S.Classes × S.BesselCoord,
+      ⟪L (.single y 1), .single x 1⟫_ℂ = A x.1 s y.1 (x.2, y.2) / S.unipotentCovolume) :
+    hilbertSchmidtNorm L ^ 2 = secondMoment (S := S) A {s} := by
+  rw [hilbertSchmidtNorm_sq_eq_sum_entries (basisFun _ ℂ) (basisFun _ ℂ)]
+  simp only [basisFun_apply, h]
+  simp [secondMoment, sum_filter, norm_sq_eq, sum_prod_type, sum_div, div_pow,
+    sum_comm (α := S.Classes) (γ := S.BesselCoord)]
+
 omit ok in
 /-- Let `S` be filling data (`Filling`) for a unitary group `G` over the CM field `E`, and let
 `Ḡ = S.ResidueGL` be the product of the general linear groups over the residue fields at the chosen
@@ -157,15 +160,9 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sq_eq_secondMoment (hP : S.HasAmplit
     (s : S.ResidueGL) :
     hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P) ^ 2 =
       secondMoment (S.amplitudeSum .full .univ) {s} := by
-  classical
-  have h_entry (x y : S.Classes × S.BesselCoord) :
-      ⟪(P.adjoint ∘ₗ ρ s ∘ₗ P) (.single y 1), .single x 1⟫_ℂ =
-        S.amplitudeSum .full .univ x.1 s y.1 (x.2, y.2) / S.unipotentCovolume := by
-    simpa [LinearMap.adjoint_inner_left] using hP s x y
-  rw [hilbertSchmidtNorm_sq_eq_sum_entries (basisFun _ ℂ) (basisFun _ ℂ)]
-  simp only [basisFun_apply, h_entry]
-  simp [secondMoment, sum_filter, norm_sq_eq, sum_prod_type, sum_div, div_pow,
-    sum_comm (α := S.Classes) (γ := S.BesselCoord)]
+  apply hilbertSchmidtNorm_sq_of_entries
+  intro x y
+  simpa [LinearMap.adjoint_inner_left] using hP s x y
 
 open scoped Classical in
 variable (S) in
@@ -426,24 +423,12 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sub_besselTranslate_sq [HasPrimitive
     hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) ^ 2 =
       secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) {s} := by
   classical
-  have h_entry (x y : S.Classes × S.BesselCoord) :
-      ⟪(P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) (.single y 1), .single x 1⟫_ℂ =
-        S.amplitudeSum .full (S.ratMiddle E).besselSᶜ x.1 s y.1 (x.2, y.2) /
-          S.unipotentCovolume := by
-    rw [LinearMap.sub_apply, inner_sub_left, LinearMap.comp_apply, LinearMap.adjoint_inner_left,
-      LinearMap.comp_apply, hP s x y, amplitudeSum_eq_inter_compl_add_inter Set.univ
-        (S.ratMiddle E).besselS]
-    simp [besselTranslate, inner_single_right, add_div, Set.univ_inter]
-  calc hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) ^ 2
-    _ = ∑ x : S.Classes × S.BesselCoord, ∑ y : S.Classes × S.BesselCoord,
-        ‖S.amplitudeSum .full (S.ratMiddle E).besselSᶜ x.1 s y.1 (x.2, y.2) / S.unipotentCovolume‖ ^
-          2 :=
-      by
-        simp only [hilbertSchmidtNorm_sq_eq_sum_entries (basisFun _ ℂ) (basisFun _ ℂ),
-          basisFun_apply, h_entry]
-    _ = secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) {s} := by
-      simp [secondMoment, sum_filter, norm_sq_eq, sum_prod_type, sum_div, div_pow,
-        sum_comm (α := S.Classes) (γ := S.BesselCoord)]
+  apply hilbertSchmidtNorm_sq_of_entries
+  intro x y
+  rw [LinearMap.sub_apply, inner_sub_left, LinearMap.comp_apply, LinearMap.adjoint_inner_left,
+    LinearMap.comp_apply, hP s x y, amplitudeSum_eq_inter_compl_add_inter Set.univ
+      (S.ratMiddle E).besselS]
+  simp [besselTranslate, inner_single_right, add_div, Set.univ_inter]
 
 open scoped Classical in
 /-- **Second moment near the Bessel subgroup.** Let `S` be admissible filling data for a unitary
@@ -485,6 +470,23 @@ lemma le_sourceDim_div_of_card_nsmul_le {y : ℝ}
     ← div_eq_inv_mul] at h_le
   exact le_of_mul_le_mul_left h_le (Nat.cast_pos.2 Nat.card_pos)
 
+/-- Suppose `HasAmplitudeBlocks`. For `s` in `S.reducedImage besselS` we have
+`P* ρ(s) P - r_ψ(s) = (P* P - 1) r_ψ(s)` with `r_ψ(s) = S.besselTranslate s`, so this operator has
+the Hilbert–Schmidt norm of `P* P - 1`. -/
+private lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sub_one_eq [HasPrimitiveRoot5040 E]
+    (hP : S.HasAmplitudeBlocks ρ P) {s : S.ResidueGL} (hs : s ∈ S.reducedImage besselS) :
+    hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1) =
+      hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
+  have h_right : P.adjoint ∘ₗ ρ s ∘ₗ P = (P.adjoint ∘ₗ P) ∘ₗ S.besselTranslate s := by
+    simpa [End.one_eq_id] using hP.adjoint_comp_rep_mul_right 1 hs
+  calc hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1)
+    _ = hilbertSchmidtNorm (S.besselTranslate s⁻¹ ∘ₗ (P.adjoint ∘ₗ P - 1).adjoint) := by
+      rw [hilbertSchmidtNorm_besselTranslate_comp (inv_mem hs), hilbertSchmidtNorm_adjoint]
+    _ = hilbertSchmidtNorm ((P.adjoint ∘ₗ P - 1) ∘ₗ S.besselTranslate s) := by
+      rw [← adjoint_besselTranslate, ← LinearMap.adjoint_comp, hilbertSchmidtNorm_adjoint]
+    _ = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
+      rw [h_right, LinearMap.sub_comp, End.one_eq_id, LinearMap.id_comp]
+
 /-- **Near isometry.** Let `S` be admissible filling data for a unitary group `G` over the CM field
 `E`, which contains a primitive `5040`-th root of unity, and let `Ḡ = S.ResidueGL` be the product of
 the general linear groups over the residue fields at the chosen places above the two level primes
@@ -502,18 +504,10 @@ theorem HasAmplitudeBlocks.hilbertSchmidtNorm_sub_one_sq_le [HasPrimitiveRoot504
     hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1) ^ 2 ≤ S.sourceDim / S.b ^ 12 := by
   classical
   -- For `s ∈ R̄₀` we have `P_s - r_ψ(s) = (P* P - 1) r_ψ(s)`, which has the norm of `P* P - 1`.
-  set D : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := P.adjoint ∘ₗ P - 1 with hD
+  set D : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := P.adjoint ∘ₗ P - 1
   have h_eq (s : S.ResidueGL) (hs : s ∈ S.reducedImage besselS) :
-      hilbertSchmidtNorm D = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
-    have h_right : P.adjoint ∘ₗ ρ s ∘ₗ P = (P.adjoint ∘ₗ P) ∘ₗ S.besselTranslate s := by
-      simpa [End.one_eq_id] using hP.adjoint_comp_rep_mul_right 1 hs
-    calc hilbertSchmidtNorm D
-      _ = hilbertSchmidtNorm (S.besselTranslate s⁻¹ ∘ₗ D.adjoint) := by
-        rw [hilbertSchmidtNorm_besselTranslate_comp (inv_mem hs), hilbertSchmidtNorm_adjoint]
-      _ = hilbertSchmidtNorm (D ∘ₗ S.besselTranslate s) := by
-        rw [← adjoint_besselTranslate, ← LinearMap.adjoint_comp, hilbertSchmidtNorm_adjoint]
-      _ = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
-        rw [h_right, hD, LinearMap.sub_comp, End.one_eq_id, LinearMap.id_comp]
+      hilbertSchmidtNorm D = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) :=
+    hP.hilbertSchmidtNorm_sub_one_eq hs
   refine le_sourceDim_div_of_card_nsmul_le ?_
   calc #{s : S.ResidueGL | s ∈ S.reducedImage besselS} • hilbertSchmidtNorm D ^ 2
     _ ≤ ∑ s with s ∈ S.reducedImage besselS,

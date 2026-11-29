@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -18,7 +19,6 @@ public import Lib.Weil.Construction.WeilOperators
 public import Lib.General.Analysis.GaussianIntegral
 import Lib.Base
 import Lib.General.Analysis.HolomorphicIntegrals
-import Lib.General.Measure.HaarModulus
 import Lib.General.Measure.IntegralOperators
 import Lib.General.Topology
 
@@ -106,6 +106,13 @@ def realHeisenberg : Heisenberg (ι → ℂ) where
 /-- The function on ℂ^ι sending x to exp(−|x|²/2). -/
 def realVac : ℂ := Complex.exp (-(star x ⬝ᵥ x) / 2)
 
+omit [DecidableEq ι] in
+/-- The real vacuum has modulus `exp (-|x|² / 2)`. -/
+lemma _root_.New.norm_realVac (y : ι → ℂ) :
+    ‖realVac y‖ = Real.exp (-(∑ i : ι, ‖y i‖ ^ 2) / 2) := by
+  rw [realVac, star_dotProduct_self_eq_sum, Complex.norm_exp]
+  norm_cast
+
 /-- The diagonal complex matrix P₊ with entry 1 where ε_i = 1 and 0 elsewhere; for −ε it is the
 projection P₋ on the negative coordinates. -/
 def posProj : Matrix ι ι ℂ := diagonal fun i ↦ if ε i = 1 then 1 else 0
@@ -172,21 +179,16 @@ namespace New.Fock
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (u : USign ε)
 
+@[simp]
 lemma posProj_mul_posProj : posProj ε * posProj ε = posProj ε := by
   simp [posProj]
 
 omit [Fintype ι] in
+@[simp]
 lemma conjTranspose_posProj : (posProj ε)ᴴ = posProj ε := by
   simp [posProj]
 
-/-- The projection P₊ is idempotent and Hermitian, and the matrix of signs is Hermitian: the three
-facts `posProj_mul_posProj`, `conjTranspose_posProj` and `conjTranspose_signMatrix` together. -/
-@[simp]
-lemma posProj_mul_self :
-    posProj ε * posProj ε = posProj ε ∧
-    (posProj ε)ᴴ = posProj ε ∧
-    (signMatrix ε)ᴴ = signMatrix ε :=
-  ⟨posProj_mul_posProj, conjTranspose_posProj, conjTranspose_signMatrix⟩
+attribute [simp] conjTranspose_signMatrix
 
 omit [Fintype ι] in
 theorem signMatrix_eq_posProj_sub : signMatrix ε = posProj ε - (1 - posProj ε) := by
@@ -520,7 +522,8 @@ conjugate of the determinant of the negative block of `g`, and its cocycle is tr
 def realAction (ε : ι → ℤˣ) :
     (realHeisenberg ε).MultiplierAction (normalizedVolume ι) realVac (USign ε) where
   beta_smul := by simp [↓form_mulVec_mulVec, realHeisenberg]
-  measurePreserving g := ⟨by fun_prop, by simp [map_mulVec_addHaar_eq_smul g.val.det_ne_zero]⟩
+  measurePreserving g :=
+    ⟨by fun_prop, by simp [TauCeti.map_mulVec_addHaar_eq_smul g.val.det_ne_zero]⟩
   Δ := realMultiplier
   continuous_delta := by fun_prop [realMultiplier]
   Δ_one := by simp [realMultiplier]
@@ -608,7 +611,7 @@ lemma differentiableAt_integral_smul_realHeisenbergOp (ε : ι → ℤˣ) {E : T
         (Real.exp (2 * k * ‖(1 / 2 : ℝ) • x‖) * ‖realVac ((1 / 2 : ℝ) • x)‖))
       (normalizedVolume ι) :=
     ((integrable_exp_mul_realVac (2 * k)).comp_smul one_half_pos.ne').const_mul _
-  refine (eventually_differentiableAt_integral h_major_int (by fun_prop) ?_).self_of_nhds
+  refine (analyticAt_integral h_major_int (by fun_prop) ?_).differentiableAt
   filter_upwards [h_small_near_a] with z hz_small x
   refine ⟨by fun_prop, ?_⟩
   -- Scale `(1, x)` into the unit ball; both terms of `hz_small` are homogeneous of degree two.
@@ -767,7 +770,9 @@ lemma polyVector_apply (P : MvPolynomial ι ℂ) (x : ι → ℂ) :
   rfl
 
 @[simp]
-lemma polyVector_one : polyVector ε 1 = vacVector := by aesop
+lemma polyVector_one : polyVector ε 1 = vacVector := by
+  ext x
+  simp [polyVector_apply, vacVector]
 
 /-- For v in ℂ^ι and a polynomial P with Fock vector v_P = `New.Fock.polyVector` ε P, the curve
 t ↦ `New.Fock.realHeisenbergOp`(tv)v_P (t real) has derivative at t = 0 equal to the Fock vector of
@@ -938,5 +943,9 @@ lemma realBoxProd_polyVector (P : MvPolynomial ι₁ ℂ) (Q : MvPolynomial ι�
 end FockTensor
 
 end New.Fock
+
+/-- The sign `σ * ε r * ε' c` of the variable in row `r` and column `c`, where `i = (r, c)`. -/
+def New.pairSign {R C : Type} (σ : ℤˣ) (ε : R → ℤˣ) (ε' : C → ℤˣ) (i : R × C) : ℤˣ :=
+  σ * ε i.1 * ε' i.2
 
 end
