@@ -152,14 +152,11 @@ lemma lintegral_unfold_besselGraphMeasure {x : 𝔰.G₁} (f : 𝔰.G₁ → ENN
   -- Write `s = k * u` with `k` in `H` and `u` in `𝖴`. The integrals over `u` and `y` unfold to one
   -- over the whole group, where left invariance removes `x * k`; and `H` has total mass `1`.
   have : ContinuousMul 𝔰.G₁ := continuousMul_G₁
-  have : MeasurableSMul₂ (𝔰.middleGram (1 : ℂ)).besselU 𝔰.G₁ :=
-    ⟨((continuous_subtypeVal.comp continuous_fst).fun_mul continuous_snd).measurable⟩
+  have : MeasurableSMul₂ (𝔰.middleGram (1 : ℂ)).besselU 𝔰.G₁ := ⟨by fun_prop⟩
   have : SMulInvariantMeasure (𝔰.middleGram (1 : ℂ)).besselU 𝔰.G₁ volume :=
     ⟨fun c s _ ↦ measure_preimage_mul volume c.val s⟩
   have hf_kg : Measurable fun p : 𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) ↦
-      f (x * (embedH p.2 * p.1)) :=
-    hf.comp (continuous_const.fun_mul
-      ((continuous_embedH.comp continuous_snd).fun_mul continuous_fst)).measurable
+      f (x * (embedH p.2 * p.1)) := by fun_prop
   have h_orbit :
       ∫⁻ y : 𝔰.G₁, ∫⁻ u : (𝔰.middleGram (1 : ℂ)).besselU, ∫⁻ k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
           f (x * (embedH k * (u.val * y))) ∂volume ∂𝔰.besselHaar ∂besselQuotMeasure =
@@ -169,9 +166,7 @@ lemma lintegral_unfold_besselGraphMeasure {x : 𝔰.G₁} (f : 𝔰.G₁ → ENN
   have h_inner (y : 𝔰.G₁) : ∫⁻ s : 𝔰.besselGraph, f (x * (s.val.fst * y)) ∂𝔰.besselGraphMeasure =
       ∫⁻ u : (𝔰.middleGram (1 : ℂ)).besselU, ∫⁻ k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
         f (x * (embedH k * (u.val * y))) ∂volume ∂𝔰.besselHaar := by
-    have hf_s : Measurable fun s : 𝔰.besselGraph ↦ f (x * (s.val.fst * y)) :=
-      hf.comp (continuous_const.fun_mul
-        ((continuous_fst.comp continuous_subtypeVal).fun_mul continuous_const)).measurable
+    have hf_s : Measurable fun s : 𝔰.besselGraph ↦ f (x * (s.val.fst * y)) := by fun_prop
     rw [Shape.besselGraphMeasure, lintegral_map hf_s 𝔰.besselGraphChart.measurable]
     simp only [Shape.besselGraphChart_apply_coe]
     rw [lintegral_prod
