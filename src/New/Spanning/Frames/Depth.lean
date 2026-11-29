@@ -733,6 +733,24 @@ lemma lintegral_depthWeight_succ_le {g : T.G} {C : ℝ≥0∞} (hg : g ∈ F.box
     _ ≤ C * (F.floorModulus a * Γ.loss ^ (4600 * 𝔰.n)) := by
       grw [lintegral_const_mul' _ _ hC_ne, Γ.lintegral_heisenbergMeasure_inv_depth_le a hg hy]
 
+/-- Let g lie in the box `F.boxSet` and let i ≤ ϱ. The integral of the weight `F.depthWeight i` at
+the points g and ν y, over the ν for which g⁻¹ ν y lies in the position ball
+(`Γ.positionsOfSize`), against the convolution of the Heisenberg measures of the floors below i, is
+at most the product over l < i of `F.floorModulus l` times the power 4600 n of `Γ.loss`, where
+n = `𝔰.n`. -/
+private lemma lintegral_depthWeight_le_of_mem_boxSet {g : T.G} (hg : g ∈ F.boxSet) {i : ℕ}
+    (hi : i ≤ 𝔰.ϱ) (y : T.G) :
+    ∫⁻ ν, Γ.positionsOfSize.indicator (F.depthWeight i g) (g⁻¹ * (ν * y))
+      ∂ascConv heisenbergMeasure i ≤ ∏ l ∈ .range i,
+        F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) := by
+  induction i generalizing y with
+  | zero => simp [depthWeight, ascConv, indicator_apply_le']
+  | succ a ih =>
+    have h_ne_top : ∏ l ∈ .range a, F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) ≠ ∞ :=
+      prod_ne_top fun l _ ↦ by simp [floorModulus, mul_eq_top, Γ.loss_ne_top]
+    rw [prod_range_succ]
+    exact Γ.lintegral_depthWeight_succ_le ⟨a, hi⟩ hg h_ne_top (ih (by lia)) y
+
 /-- The integral of the weight over the position ball. Let j ≤ ϱ and let g be near at j (ξ g lies in
 the box for some ξ in `partialUnitriangularGroup j`). The weight `F.depthWeight j` is the product of
 the powers depth^(-s), s = `F.volumeExponent`, over the first j frame vectors. Integrate it at the
@@ -749,14 +767,8 @@ lemma lintegral_depthWeight_le (hj : j ≤ 𝔰.ϱ) (g y : T.G) (h_near : F.IsNe
   have h_floors (a : ℕ) (ha : a ≤ 𝔰.ϱ) (y : T.G) :
       ∫⁻ ν, Γ.positionsOfSize.indicator (F.depthWeight a (γ * n * g)) ((γ * n * g)⁻¹ * (ν * y))
         ∂ascConv heisenbergMeasure a ≤ ∏ l ∈ .range a,
-          F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) := by
-    induction a generalizing y with
-    | zero => simp [depthWeight, ascConv, indicator_apply_le']
-    | succ a ih =>
-      have h_ne_top : ∏ l ∈ .range a, F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) ≠ ∞ :=
-        prod_ne_top fun l _ ↦ by simp [floorModulus, mul_eq_top, Γ.loss_ne_top]
-      rw [prod_range_succ]
-      exact Γ.lintegral_depthWeight_succ_le ⟨a, ha⟩ hg h_ne_top (ih (by lia)) y
+          F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) :=
+    Γ.lintegral_depthWeight_le_of_mem_boxSet hg ha y
   have h_left_inv : .dirac n⁻¹ ∗ₘ ascConv heisenbergMeasure j = ascConv heisenbergMeasure j :=
     (ascConv_heisenbergMeasure_invariant (inv_mem hn)).right
   calc
