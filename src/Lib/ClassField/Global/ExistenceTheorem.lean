@@ -258,6 +258,34 @@ lemma QZChar.eq_zero_of_unramified_off (h_gen : principalIdele.range ⊔ idelesU
   rw [idelesPowAt_one, top_inf_eq, h_gen] at h_le
   simpa [ha, hχ_apply] using h_le (mem_top a)
 
+/-- Let `χ` be killed by `n` and unramified at the finite place `v`, and let `x / r ^ n` be a unit
+at `placeOver v` for some `r ∈ Ωˣ` fixed by inertia there. Then the local symbol of `x ∈ Kˣ` at `v`
+is trivial, as `ord_v x` is a multiple of `n`. -/
+private lemma abelianLift_artinAt_principalIdele_eq_one {n : ℕ} {χ : QZChar Γ}
+    (hχ_tors : n • χ = 0) {x : Kˣ} {v : FinPlace K} {r : DiscreteUnits Ω}
+    (h_unit : placeOver v ((ofBase Γ Ω (Additive.ofMul x)).val - n • r).toMul.val = 1)
+    (hr_fixed : ∀ g ∈ inertiaGroup Γ (placeOver v), unitsRep g r = r)
+    (h_unram : inertiaGroup Γ (placeOver v) ≤ ker χ) :
+    abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x))) = 1 := by
+  have h_nχ (g : Γ) : n • χ.val g = 0 := by
+    simpa using congr_arg (fun ψ : QZChar Γ ↦ ψ.val g) hχ_tors
+  -- `r` has an integer order `k`, so `ord_v x = n * k`, and `n • χ = 0`.
+  have hP : IsPlaceOver (placeOver v) v := v.isPlaceOver_placeOver
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, ordRat K (placeOver v) r = k :=
+    hP.exists_ordRat_eq_intCast hr_fixed
+  obtain ⟨F, hF⟩ : ∃ F : Γ, IsFrob (placeOver v) v.q F := hP.exists_isFrob Γ
+  have h_ord : -(v.valuation K x).log = n * k := by
+    have h_ord_zero :
+        ordRat K (placeOver v) ((ofBase Γ Ω (Additive.ofMul x)).val - n • r) = 0 :=
+      hP.ordRat_eq_zero_iff.2 h_unit
+    rw [map_sub, map_nsmul, hP.ordRat_ofBase, hk, sub_eq_zero, nsmul_eq_mul] at h_ord_zero
+    exact_mod_cast h_ord_zero
+  calc abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x)))
+      = Multiplicative.ofAdd (-((n * k : ℤ) • χ.val F)) := by
+        rw [hP.abelianLift_artinAt_of_inertiaGroup_le_ker χ h_unram hF, ← h_ord, neg_smul,
+          neg_neg]
+    _ = 1 := by simp [mul_zsmul', h_nχ F]
+
 /-- Artin's law for the symbol `(χ, x)`, read on valuations. Let `χ` be killed by `n` and kill the
 Artin symbol of `x ∈ Kˣ`; let the `w j` be distinct, and `s j` a Frobenius at a place `A j` over
 `w j` where `χ` is unramified. If at every other finite place `v` either (a) the local symbol of `x`
@@ -277,29 +305,12 @@ lemma sum_ord_smul_frob_eq_zero {n : ℕ} {χ : QZChar Γ} (hχ_tors : n • χ 
           ∀ g ∈ inertiaGroup Γ (placeOver v), unitsRep g r = r) ∧
         inertiaGroup Γ (placeOver v) ≤ ker χ) :
     ∑ j : J, -((w j).valuation K x).log • χ.val (s j) = 0 := by
-  have h_nχ (g : Γ) : n • χ.val g = 0 := by
-    simpa using congr_arg (fun ψ : QZChar Γ ↦ ψ.val g) hχ_tors
   -- In the product formula for `χ (artinMap x)` the factors off the `w j` are trivial.
   have h_off (v : FinPlace K) (hv : v ∉ range w) :
       abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x))) = 1 := by
     rcases h_rest v hv with h_triv | ⟨⟨r, h_unit, hr_fixed⟩, h_unram⟩
     · exact h_triv
-    · -- `r` has an integer order `k`, so `ord_v x = n * k`, and `n • χ = 0`.
-      have hP : IsPlaceOver (placeOver v) v := v.isPlaceOver_placeOver
-      obtain ⟨k, hk⟩ : ∃ k : ℤ, ordRat K (placeOver v) r = k :=
-        hP.exists_ordRat_eq_intCast hr_fixed
-      obtain ⟨F, hF⟩ : ∃ F : Γ, IsFrob (placeOver v) v.q F := hP.exists_isFrob Γ
-      have h_ord : -(v.valuation K x).log = n * k := by
-        have h_ord_zero :
-            ordRat K (placeOver v) ((ofBase Γ Ω (Additive.ofMul x)).val - n • r) = 0 :=
-          hP.ordRat_eq_zero_iff.2 h_unit
-        rw [map_sub, map_nsmul, hP.ordRat_ofBase, hk, sub_eq_zero, nsmul_eq_mul] at h_ord_zero
-        exact_mod_cast h_ord_zero
-      calc abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x)))
-          = Multiplicative.ofAdd (-((n * k : ℤ) • χ.val F)) := by
-            rw [hP.abelianLift_artinAt_of_inertiaGroup_le_ker χ h_unram hF, ← h_ord, neg_smul,
-              neg_neg]
-        _ = 1 := by simp [mul_zsmul', h_nχ F]
+    · exact abelianLift_artinAt_principalIdele_eq_one hχ_tors h_unit hr_fixed h_unram
   have h_support : mulSupport (fun v ↦ abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x))))
       ⊆ ↑(Finset.univ.map ⟨w, hw⟩) :=
     mulSupport_subset_iff'.2 fun v hv ↦ h_off v (by simpa using hv)
