@@ -124,7 +124,8 @@ lemma exists_isStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) :
   obtain ⟨T, h_stable, h_integral, h_dvd⟩ :=
     exists_finset_coverMultiplicity_dvd_pow (J := levelY ϑ j) levelOf_le_stdLevel
       (hC_finite.isCompact.mul isCompact_stdLevel) stdLevel_le_localLevel
-      (fun x hx ↦ ⟨h_int x hx, exists_conj_pow_mem_stdLevel ϑ (h_off x hx)⟩) hC_meets
+      (fun x hx ↦ ⟨h_int x hx, exists_conj_pow_mem_stdLevel ϑ
+        (fun _ hw ↦ atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx hw)⟩) hC_meets
   refine ⟨T, h_stable, h_integral, fun x hx ↦ h_dvd x (.inl hx), fun x hx ↦ ?_⟩
   obtain ⟨n, hn⟩ := h_dvd x (.inr hx)
   exact ne_zero_of_dvd_ne_zero
