@@ -8,7 +8,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleNorm_algebraMap` | `Subalgebra.LinearDisjoint.norm_algebraMap`, `Subalgebra.LinearDisjoint.leftMulMatrix_basisOfBasisRight_algebraMap` | `Mathlib/RingTheory/LinearDisjoint.lean` |
 | `src/Lib/Adelic/Adeles/StrongApproximation.lean` | `New.one_le_prod_norm_Φ` | `NumberField.InfinitePlace.one_le_of_lt_one` | `Mathlib/NumberTheory/NumberField/InfinitePlace/Basic.lean` |
 | `src/Lib/Adelic/Hecke/Basic.lean` | `New.levelSpace` | `Representation.invariants` | `Mathlib/RepresentationTheory/Invariants.lean` |
-| `src/Lib/Adelic/QuotientMeasure/Basic.lean` | `New.hasCutoff_of_proper` | `MeasureTheory.exists_pos_measure_of_cover`, `SigmaCompactSpace.exists_compact_covering` | `Mathlib/MeasureTheory/Measure/Typeclasses/Finite.lean`, `Mathlib/Topology/Compactness/SigmaCompact.lean` |
 | `src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` | `New.integrable_mul_comp_inv_mul` | `MeasureTheory.measurePreserving_prod_mul` | `Mathlib/MeasureTheory/Group/Prod.lean` |
 | `src/Lib/Adelic/Reduction/MinkowskiTheorems.lean` | `exists_min_of_finite_le` | `Northcott.exists_min_image` | `Mathlib/Order/Northcott.lean` |
 | `src/Lib/Adelic/TraceFormula/LineCount.lean` | `New.KeepsLine.rootMultiplicity_charpoly` | `Matrix.charmatrix_toSquareBlock` | `Mathlib/LinearAlgebra/Matrix/Charpoly/Basic.lean` |
