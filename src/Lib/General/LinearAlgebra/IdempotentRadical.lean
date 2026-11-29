@@ -28,6 +28,8 @@ an idempotent `ε` these are the maps that kill the image of `ε` and send every
 def upperBlocks : Submodule k (Matrix n n k) :=
   LinearMap.eqLocus (LinearMap.mulLeft k ε) .id ⊓ LinearMap.ker (LinearMap.mulRight k ε)
 
+/-- A matrix `Z` lies in `upperBlocks ε` if and only if `ε * Z = Z` and
+`Z * ε = 0`. -/
 lemma mem_upperBlocks_iff {Z : Matrix n n k} :
     Z ∈ upperBlocks ε ↔ ε * Z = Z ∧ Z * ε = 0 :=
   Iff.rfl
