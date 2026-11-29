@@ -27,7 +27,9 @@ variable {E : Type*} [Field E] [NumberField E] {n k : Type*}
 /-- The columns are orthonormal at each infinite place. At the finite places both the matrix and
 a left inverse have integral entries. -/
 structure IsNormalizedAdelicFrame (X : Matrix n k (𝔸 E)) : Prop where
+  /-- The columns are orthonormal at the infinite place `w`. -/
   orthonormal (w : InfinitePlace E) : (X.map (evalInf w))ᴴ * X.map (evalInf w) = 1
+  /-- At the finite places, the frame and a left inverse have integral entries. -/
   primitive : IsPrimitiveMatrix (Ô E) (X.map (RingHom.snd (InfinitePlace E → ℂ) (𝔸f E)))
 
 /-- The columns of an adelic frame can be normalised by a block upper triangular change of basis
