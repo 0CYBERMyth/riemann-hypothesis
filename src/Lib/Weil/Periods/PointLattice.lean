@@ -58,26 +58,6 @@ lemma smul_le_iff_forall {c : 𝔸f E} {A B : Submodule (Ô E) (ι → 𝔸f E)}
     c • A ≤ B ↔ ∀ y ∈ A, c • y ∈ B :=
   Submodule.map_le_iff_le_comap
 
-/-- A matrix `P` over the finite adeles with a left inverse (`HasLeftInv P`) is primitive (integral
-with an integral left inverse) if, for every vector `c`, the vector `P c` is integral if and only
-if `c` is. -/
-lemma isPrimitiveMatrix_of_mulVec_mem_iff {κ : Type} [Fintype κ] [DecidableEq κ]
-    {P : Matrix ι κ (𝔸f E)} (h_inv : HasLeftInv P)
-    (h_int : ∀ c : κ → 𝔸f E, (∀ i : ι, (P *ᵥ c) i ∈ Ô E) ↔ ∀ j : κ, c j ∈ Ô E) :
-    IsPrimitiveMatrix (Ô E) P := by
-  -- Some invertible `b` makes `P * b` primitive, with left inverse `L`. Then `b` is integral.
-  obtain ⟨b, -, hPb_int : IsIntMatrix (Ô E) (P * b.val), L, hL_int : IsIntMatrix (Ô E) L,
-    hLb : L * (P * b.val) = 1⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul h_inv
-  have hP : IsIntMatrix (Ô E) P :=
-    fun i j ↦ by simpa using (h_int (Pi.single j 1)).2 (single_mem_intVectors j) i
-  have hb : IsIntMatrix (Ô E) b.val := fun i j ↦ by
-    have h_col : ∀ k : ι, (P *ᵥ b.val.col j) k ∈ Ô E := fun k ↦ by
-      simpa [mulVec, dotProduct, Matrix.mul_apply] using hPb_int k j
-    exact (h_int (b.val.col j)).1 h_col i
-  refine ⟨hP, b.val * L, hb.mul hL_int, ?_⟩
-  calc b.val * L * P = b.val * (L * (P * b.val)) * b⁻¹.val := by simp [Matrix.mul_assoc]
-    _ = 1 := by rw [hLb, Matrix.mul_one, Units.mul_inv]
-
 namespace Space
 
 variable {ε : ι → ℤˣ} (V : Space E ι ε)
@@ -448,16 +428,18 @@ lemma exists_lattice_inclXFin_mul_eq [HasPrimitiveRoot5040 E]
   obtain ⟨B, hB, hB_span⟩ := Y.exists_isPrimitiveMatrix_basis x
   let T (u : Gf E ι) : Matrix ι (Fin s) (𝔸f E) := (V.xFin * u.val)⁻¹.val * B
   have h_mem (u : Gf E ι) (c : Fin s → 𝔸f E) :
-      B *ᵥ c ∈ Y.latticeMinus u ↔ ∀ i : ι, (T u *ᵥ c) i ∈ Ô E := by
+      B *ᵥ c ∈ Y.latticeMinus u ↔ T u *ᵥ c ∈ intVectors (Ô E) ι := by
+    change _ ↔ ∀ i : ι, (T u *ᵥ c) i ∈ Ô E
     simp only [T, mem_latticeMinus, and_iff_left ((hB_span _).2 ⟨c, rfl⟩), Space.mem_lattice,
       mulVec_mulVec]
   have hB' : IsPrimitiveMatrix (Ô E) (T x') := by
-    obtain ⟨hB_int, L, hL_int, hLB : L * T x = 1⟩ := hB
+    obtain ⟨⟨L, hLB : L * T x = 1⟩, h_int⟩ :=
+      isValuationPair_Ô.isPrimitiveMatrix_iff_mulVec_mem_intVectors.1 hB
     have h_inv : HasLeftInv (T x') := ⟨L * (V.xFin * x.val)⁻¹.val * (V.xFin * x'.val).val,
       by simpa [T, Matrix.mul_assoc] using hLB⟩
-    refine isPrimitiveMatrix_of_mulVec_mem_iff h_inv fun c ↦ ?_
+    refine isValuationPair_Ô.isPrimitiveMatrix_iff_mulVec_mem_intVectors.2 ⟨h_inv, fun c ↦ ?_⟩
     rw [← h_mem, ← h_minus, h_mem]
-    exact ⟨fun hc j ↦ by simpa [hLB] using hL_int.mulVec hc j, hB_int.mulVec⟩
+    exact h_int c
   have h_gram (u : Gf E ι) : (T u)ᴴ * T u = Bᴴ * V.J.map (algebraMap E (𝔸f E)) * B := by
     simp only [T, ← Space.gram_frame_inv u, conjTranspose_mul, Matrix.mul_assoc]
   obtain ⟨k, hk, hkB⟩ : ∃ k ∈ stdLevel E ι, k.val.val * T x = T x' :=
