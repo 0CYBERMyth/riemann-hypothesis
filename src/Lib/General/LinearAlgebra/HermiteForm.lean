@@ -201,6 +201,30 @@ lemma IsValuationPair.exists_isPrimitiveMatrix_mul (hR : IsValuationPair R) [Dec
     ext fun i j ↦ by simpa [toBlocks₂₁, Matrix.mul_apply] using congrFun₂ h_inv i j
   rw [← Matrix.mul_assoc, h_left, Units.mul_inv]
 
+/-- Over a valuation pair, a matrix is primitive exactly when it has a left inverse over
+the ambient ring and preserves and reflects integrality of column vectors. -/
+lemma IsValuationPair.isPrimitiveMatrix_iff_mulVec_mem_intVectors (hR : IsValuationPair R)
+    [Fintype k] [DecidableEq k] {P : Matrix n k A} :
+    IsPrimitiveMatrix R P ↔
+      HasLeftInv P ∧ ∀ c : k → A, P *ᵥ c ∈ intVectors R n ↔ c ∈ intVectors R k := by
+  constructor
+  · intro ⟨hP, L, hL, hLP⟩
+    exact ⟨⟨L, hLP⟩, fun c ↦ ⟨fun h ↦ by simpa [hLP] using hL.mulVec h, hP.mulVec⟩⟩
+  · intro ⟨h_inv, h_int⟩
+    -- Make the columns primitive by a change of basis. Reflection of integrality makes that
+    -- change of basis integral as well.
+    obtain ⟨b, -, hPb_int : IsIntMatrix R (P * b.val), L, hL_int : IsIntMatrix R L,
+      hLb : L * (P * b.val) = 1⟩ := hR.exists_isPrimitiveMatrix_mul h_inv (wt := fun _ ↦ (0 : ℕ))
+    have hP : IsIntMatrix R P := fun i j ↦ by
+      simpa using (h_int (Pi.single j 1)).2 (single_mem_intVectors j) i
+    have hb : IsIntMatrix R b.val := fun i j ↦ by
+      have h_col : P *ᵥ b.val.col j ∈ intVectors R n := fun row ↦ by
+        simpa [← col_mul_eq_mulVec_col] using hPb_int row j
+      exact (h_int (b.val.col j)).1 h_col i
+    refine ⟨hP, b.val * L, hb.mul hL_int, ?_⟩
+    calc b.val * L * P = b.val * (L * (P * b.val)) * b⁻¹.val := by simp [Matrix.mul_assoc]
+      _ = 1 := by rw [hLb, Matrix.mul_one, Units.mul_inv]
+
 /-- Transposed Hermite form: if the subring R of A satisfies `New.IsValuationPair` (any u, v in A
 are R-multiples of u - e(u - v) for some idempotent e of R), then for a k×n matrix M over A and an
 injection ι: k → n, some V in GL_n(R) makes the columns of MV outside the image of ι vanish.
