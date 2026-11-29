@@ -63,6 +63,7 @@ noncomputable def hilbertSchmidtVector : (S →ₗ[ℂ] T) →ₗ[ℂ] PiLp 2 fu
 noncomputable def hilbertSchmidtNorm (A : S →ₗ[ℂ] T) : ℝ := ‖hilbertSchmidtVector A‖
 
 omit [FiniteDimensional ℂ T] in
+/-- The Hilbert–Schmidt norm is nonnegative. -/
 lemma hilbertSchmidtNorm_nonneg (A : S →ₗ[ℂ] T) : 0 ≤ hilbertSchmidtNorm A := norm_nonneg _
 
 /-- The inner product of `hilbertSchmidtVector A` and `hilbertSchmidtVector B`, the vectors of the
@@ -73,6 +74,7 @@ lemma inner_hilbertSchmidtVector (A B : S →ₗ[ℂ] T) :
   rw [trace_eq_sum_inner _ (stdOrthonormalBasis ℂ S), PiLp.inner_apply]
   exact sum_congr rfl fun i _ ↦ (adjoint_inner_right A _ _).symm
 
+/-- The square of the Hilbert–Schmidt norm of `A`, as a complex number, is the trace of `A* A`. -/
 lemma hilbertSchmidtNorm_sq_eq_trace (A : S →ₗ[ℂ] T) :
     ((hilbertSchmidtNorm A ^ 2 : ℝ) : ℂ) = trace ℂ S (A.adjoint ∘ₗ A) := by
   simp [← inner_hilbertSchmidtVector, hilbertSchmidtNorm, inner_self_eq_norm_sq_to_K]
@@ -86,6 +88,8 @@ lemma hilbertSchmidtNorm_sq_eq_sum {ι : Type} [Fintype ι] (b : OrthonormalBasi
   rw [hilbertSchmidtNorm_sq_eq_trace, trace_eq_sum_inner _ b, ofReal_sum]
   simp [inner_self_eq_norm_sq_to_K, adjoint_inner_right]
 
+/-- The Hilbert–Schmidt norm of a continuous linear map, viewed as a linear map, agrees with
+its Hilbert–Schmidt norm as a continuous linear map. -/
 private lemma hilbertSchmidtNorm_toLinearMap (A : S →L[ℂ] T) :
     hilbertSchmidtNorm A.toLinearMap = A.hilbertSchmidtNorm := by
   rw [← sq_eq_sq₀ (hilbertSchmidtNorm_nonneg _)
@@ -101,6 +105,7 @@ lemma hilbertSchmidtNorm_sq_eq_sum_entries {ι κ : Type} [Fintype ι] [Fintype 
   rw [hilbertSchmidtNorm_sq_eq_sum b, sum_comm]
   exact sum_congr rfl fun i _ ↦ (c.sum_sq_norm_inner_left _).symm
 
+/-- A linear map and its adjoint have the same Hilbert–Schmidt norm. -/
 lemma hilbertSchmidtNorm_adjoint (A : S →ₗ[ℂ] T) :
     hilbertSchmidtNorm A.adjoint = hilbertSchmidtNorm A := by
   rw [← sq_eq_sq₀ (hilbertSchmidtNorm_nonneg _) (hilbertSchmidtNorm_nonneg _), ← ofReal_inj,
@@ -119,9 +124,11 @@ lemma hilbertSchmidtNorm_le_of_norm_le {A : S →ₗ[ℂ] T} {B : S →ₗ[ℂ] 
 /-- The orthogonal projection onto a subspace, as the linear map under `starProjection`. -/
 noncomputable def orthoProj (U : Submodule ℂ S) : S →ₗ[ℂ] S := U.starProjection
 
+/-- The orthogonal projection onto a subspace is self-adjoint. -/
 lemma adjoint_orthoProj (U : Submodule ℂ S) : (orthoProj U).adjoint = orthoProj U :=
   U.starProjection_isSymmetric.adjoint_eq
 
+/-- The orthogonal projection onto a subspace is idempotent. -/
 lemma orthoProj_comp_self (U : Submodule ℂ S) : orthoProj U ∘ₗ orthoProj U = orthoProj U :=
   LinearMap.ext fun x ↦ Submodule.starProjection_eq_self_iff.2 (U.starProjection_apply_mem x)
 
@@ -134,6 +141,8 @@ lemma hilbertSchmidtNorm_orthoProj_sq (U : Submodule ℂ S) :
   rw [hilbertSchmidtNorm_sq_eq_trace, adjoint_orthoProj, orthoProj_comp_self, h_proj.trace,
     ofReal_natCast]
 
+/-- Composing a linear map `A` with the orthogonal projection onto a subspace `U` does not
+increase its Hilbert–Schmidt norm. -/
 lemma hilbertSchmidtNorm_comp_orthoProj_le (A : S →ₗ[ℂ] T) (U : Submodule ℂ S) :
     hilbertSchmidtNorm (A ∘ₗ orthoProj U) ≤ hilbertSchmidtNorm A := by
   rw [← hilbertSchmidtNorm_adjoint (A ∘ₗ orthoProj U), ← hilbertSchmidtNorm_adjoint A, adjoint_comp,
@@ -157,6 +166,8 @@ its squared Hilbert–Schmidt norm `‖A pr_U‖²` is at least `dim U - ε dim 
 def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
   ∀ U : Submodule ℂ S, finrank ℂ U - ε * finrank ℂ S ≤ hilbertSchmidtNorm (A ∘ₗ orthoProj U) ^ 2
 
+/-- For a continuous linear map `A`, being a near isometry with the error `ε` as a linear map
+is equivalent to being one as a continuous linear map. -/
 private lemma isNearIsometry_toLinearMap (A : S →L[ℂ] T) (ε : ℝ) :
     IsNearIsometry A.toLinearMap ε ↔ A.IsNearIsometry ε := by
   simp only [IsNearIsometry, ContinuousLinearMap.isNearIsometry_iff,
@@ -217,6 +228,7 @@ lemma IsNearIsometry.proj_comp {A : S →ₗ[ℂ] T} {ε δ : ℝ} (hA : IsNearI
 
 variable {Γ : Type} [Group Γ] {ρ : Representation ℂ Γ T}
 
+/-- If `ρ` preserves the inner product on `T`, the adjoint of `ρ s` is `ρ s⁻¹`. -/
 lemma adjoint_rep_of_unitary (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ) (s : Γ) :
     (ρ s).adjoint = ρ s⁻¹ := by
   refine ((eq_adjoint_iff _ _).2 fun x y ↦ ?_).symm

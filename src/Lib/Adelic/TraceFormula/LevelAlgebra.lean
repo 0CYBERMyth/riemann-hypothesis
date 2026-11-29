@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import Lib.Adelic.Hecke.Basic
 
 /-!
@@ -33,11 +34,8 @@ variable {R G M : Type*} [CommRing R] [Group G] [AddCommGroup M] [Module R M]
 /-- Pushing an element of `H`'s group algebra forward along `f : H →* G` and letting it act by `ρ`
 is letting it act by the restricted representation `ρ ∘ f`. -/
 lemma asAlgebraHom_mapDomain {H : Type*} [Group H] (f : H →* G) (a : R[H]) :
-    ρ.asAlgebraHom (mapDomain f a) = Representation.asAlgebraHom (ρ.comp f) a := by
-  induction a using induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [mapDomain_add, ha, hb]
-  | single h c => simp
+    ρ.asAlgebraHom (mapDomain f a) = Representation.asAlgebraHom (ρ.comp f) a :=
+  lift_mapDomain ρ f a
 
 /-- The elements of the group algebra that map `K`-fixed vectors of `ρ` to `K`-fixed vectors. -/
 def levelAlgebra : Subalgebra R R[G] where
@@ -50,6 +48,9 @@ def levelAlgebra : Subalgebra R R[G] where
     simpa using Submodule.smul_mem (levelSpace ρ K) c hy
 
 variable {ρ K} in
+/-- An element `a` of `R[G]` lies in `levelAlgebra ρ K` if and only if
+`ρ.asAlgebraHom a` sends every `K`-invariant vector in `M` into
+`levelSpace ρ K`. -/
 lemma mem_levelAlgebra {a : R[G]} :
     a ∈ levelAlgebra ρ K ↔ ∀ y ∈ levelSpace ρ K, ρ.asAlgebraHom a y ∈ levelSpace ρ K :=
   Iff.rfl

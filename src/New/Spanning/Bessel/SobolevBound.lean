@@ -472,6 +472,58 @@ lemma New.RealPlace.exists_real_coordinates_mapsTo_ball {𝔰 : Shape} {P : ℝ}
     linarith [sq_nonneg P]
   · exact New.RealPlace.norm_apply_lt_inv_pow_six_of_mem_cube P_pos norm_e_le hx
 
+namespace New.RealPlace
+
+/-- For a measurable `v : 𝔰.G₁ → EuclideanSpace ℂ I` with norm left-invariant
+under `besselS`, bound the iterated integral of
+`‖v (gramSection (Z + e x) * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2` over the
+cube of side `(P ^ 8)⁻¹` and the fixer ball of radius `P ^ 20` by
+`(2 * P ^ 2) ^ (2 * 𝔰.n ^ 2) * K` whenever `∫⁻ g, ‖v g‖ₑ ^ 2 ∂besselQuotMeasure ≤ K`. -/
+private lemma lintegral_cube_fixerBall_sq_le {𝔰 : Shape} {I : Type}
+    [Fintype I] {P c : ℝ} {Z : 𝔰.FrameMatrix} (h_one : 1 ≤ P) (hc : 0 < c)
+    (h_disc : ∀ Y ∈ ball Z (P ^ 6)⁻¹, c ≤ gramDiscReal Y)
+    (h_cell : ∀ Y ∈ ball Z (P ^ 6)⁻¹, IsBoundedInCell Y P)
+    {e : (𝔰.FrameCoord → ℝ) ≃L[ℝ] 𝔰.FrameMatrix}
+    (e_map_preserving :
+      MeasurePreserving (fun x : 𝔰.FrameCoord → ℝ ↦ Z + e x) volume volume)
+    (cube_subset : (Icc 0 fun _ : 𝔰.FrameCoord ↦ (P ^ 8)⁻¹ : Set (𝔰.FrameCoord → ℝ)) ⊆
+      (fun x ↦ Z + e x) ⁻¹' ball Z (P ^ 6)⁻¹)
+    {v : 𝔰.G₁ → EuclideanSpace ℂ I} (hv_meas : Measurable v)
+    (hv_inv : besselS.FixesLeft fun g : 𝔰.G₁ ↦ ‖v g‖ₑ)
+    (h_shift_meas : Measurable fun ω : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) ×
+      (𝔰.middleGram (1 : ℂ)).besselU0 ↦ ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)
+    {K : ENNReal} (hv_le : ∫⁻ g : 𝔰.G₁, ‖v g‖ₑ ^ 2 ∂besselQuotMeasure ≤ K) :
+    ∫⁻ x in (Icc 0 fun _ : 𝔰.FrameCoord ↦ (P ^ 8)⁻¹ : Set (𝔰.FrameCoord → ℝ)),
+        ∫⁻ ω in 𝔰.fixerBall (P ^ 20),
+          ‖v (gramSection (Z + e x) * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2
+            ∂𝔰.fixerMeasure c ≤
+      .ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) * K := by
+  have hv_sq_inv : besselS.FixesLeft fun g : 𝔰.G₁ ↦ ‖v g‖ₑ ^ 2 :=
+    fun s hs g ↦ congrArg (· ^ 2) (hv_inv s hs g)
+  calc
+    _ ≤ ∫⁻ x in (fun x ↦ Z + e x) ⁻¹' ball Z (P ^ 6)⁻¹,
+          ∫⁻ ω,
+            ‖v (gramSection (Z + e x) * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2
+              ∂𝔰.fixerMeasure c := by
+      grw [← cube_subset, setLIntegral_le_lintegral (𝔰.fixerBall (P ^ 20))]
+    _ = ∫⁻ Y in ball Z (P ^ 6)⁻¹,
+          ∫⁻ ω,
+            ‖v (gramSection Y * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2
+              ∂𝔰.fixerMeasure c :=
+      e_map_preserving.setLIntegral_comp_preimage measurableSet_ball
+        (f := fun Y ↦
+          ∫⁻ ω, ‖v (gramSection Y * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2
+            ∂𝔰.fixerMeasure c)
+        ((((hv_meas).comp ((measurable_gramSection.comp measurable_fst).mul
+          (h_shift_meas.comp measurable_snd))).eNorm.pow_const 2).lintegral_prod_right')
+    _ ≤ .ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) *
+          ∫⁻ g, ‖v g‖ₑ ^ 2 ∂besselQuotMeasure :=
+      lintegral_lintegral_gramSection_le h_one hc measurableSet_ball h_disc h_cell
+        (hv_meas.eNorm.pow_const 2) hv_sq_inv
+    _ ≤ _ := by grw [hv_le]
+
+end New.RealPlace
+
 /-- Let `P ≥ 8 r`, where `r = 𝔰.r` is the size of the matrices in `G₁`, and let `n = ϱ + 1`. Let `Z`
 be a complex `n × n` matrix (`FrameMatrix`) such that every `Y` within `P⁻⁶` of `Z` is invertible
 with |ξ| < 1 and with ‖Y‖, ‖Y⁻¹‖ and (1 − |ξ|²)^{−1/2} at most `P`, ξ the last diagonal entry of
@@ -532,21 +584,9 @@ theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {𝔰 : Shape} {
       (((measurable_gramSection.comp (measurable_const.add e.continuous.measurable)).comp
         measurable_fst).mul (h_shift_meas.comp measurable_snd))
   have cube_bound (w : List L) (hw : w.length ≤ 2 * 𝔰.n ^ 2) :
-      ∫⁻ x in cube, ∫⁻ ω in B, ‖f w x ω‖ₑ ^ 2 ∂μ ≤ .ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) * K := by
-    have hw_inv : besselS.FixesLeft fun g : 𝔰.G₁ ↦ ‖V w g‖ₑ ^ 2 :=
-      fun s hs g ↦ congrArg (· ^ 2) (hV_inv w s hs g)
-    calc
-      _ ≤ ∫⁻ x in (fun x ↦ Z + e x) ⁻¹' Q, ∫⁻ ω, ‖f w x ω‖ₑ ^ 2 ∂μ := by
-        grw [← cube_subset, setLIntegral_le_lintegral B]
-      _ = ∫⁻ Y in Q, ∫⁻ ω, ‖V w (gramSection Y * shift ω)‖ₑ ^ 2 ∂μ :=
-        e_preserving.setLIntegral_comp_preimage measurableSet_ball
-          (f := fun Y ↦ ∫⁻ ω, ‖V w (gramSection Y * shift ω)‖ₑ ^ 2 ∂μ)
-          ((((hV_meas w).comp ((measurable_gramSection.comp measurable_fst).mul
-            (h_shift_meas.comp measurable_snd))).eNorm.pow_const 2).lintegral_prod_right')
-      _ ≤ .ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) * ∫⁻ g, ‖V w g‖ₑ ^ 2 ∂besselQuotMeasure :=
-        lintegral_lintegral_gramSection_le one_le hc measurableSet_ball h_disc h_cell
-          ((hV_meas w).eNorm.pow_const 2) hw_inv
-      _ ≤ _ := by grw [hK w hw]
+      ∫⁻ x in cube, ∫⁻ ω in B, ‖f w x ω‖ₑ ^ 2 ∂μ ≤ .ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) * K :=
+    lintegral_cube_fixerBall_sq_le one_le hc h_disc h_cell e_preserving cube_subset
+      (hV_meas w) (hV_inv w) h_shift_meas (hK w hw)
   -- Each of the `2 n ^ 2` coordinates costs `a` in Sobolev's inequality and `2 P ^ 2` on the cube.
   have hcard : card 𝔰.FrameCoord = 2 * 𝔰.n ^ 2 := by
     simp only [Shape.FrameCoord, Shape.n, card_prod, Fintype.card_fin, sq]

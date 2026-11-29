@@ -115,8 +115,22 @@ lemma adjoinRoot_embedding_root_mul_star {ν : ℚ}
   hν (φ.comp (of P)) (φ (root P))
     (by simp [← map_map, (Fact.out : Irreducible P).ne_zero, eval_map])
 
+omit [NumberField E] in
+/-- If every complex root `r` of `P` under every embedding of `E` has
+`r * star r = ν`, then `ν / φ (root P) = conj (φ (root P))` for every
+embedding `φ` of `E[X]/(P)`. -/
+private lemma div_embedding_root_eq_conj {ν : ℚ}
+    (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ))
+    (φ : AdjoinRoot P →+* ℂ) :
+    (ν : ℂ) / φ (root P) = conj (φ (root P)) := by
+  have h_mul : φ (root P) * conj (φ (root P)) = ν :=
+    adjoinRoot_embedding_root_mul_star hν φ
+  rcases eq_or_ne (φ (root P)) 0 with h_zero | h_ne
+  · simp [h_zero]
+  · rw [← h_mul, mul_div_cancel_left₀ _ h_ne]
+
 /-- If all complex roots of the irreducible polynomial `P` over the CM field `E` have the same
-rational square absolute value `ν`, then `E[X]/(P)` is a CM field. -/
+ rational square absolute value `ν`, then `E[X]/(P)` is a CM field. -/
 lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] {ν : ℚ}
     (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ)) :
     IsCMField (AdjoinRoot P) := by
@@ -126,13 +140,9 @@ lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] {ν : ℚ}
   refine ⟨(q.map conj).aeval (ν / root P), fun φ ↦ ?_⟩
   have h_coeff (a : E) : φ (of P (conj a)) = conj (φ (of P a)) :=
     map_star_complex (φ.comp (of P)) a
-  have h_mul : φ (root P) * conj (φ (root P)) = ν := adjoinRoot_embedding_root_mul_star hν φ
-  have h_root : ν / φ (root P) = conj (φ (root P)) := by
-    rcases eq_or_ne (φ (root P)) 0 with h_zero | h_ne
-    · simp [h_zero]
-    · rw [← h_mul, mul_div_cancel_left₀ _ h_ne]
   -- Both sides are sums over the coefficients of `q` times powers of the root.
-  simp [← aeval_eq, aeval_eq_sum_range, smul_def, h_coeff, h_root]
+  simp [← aeval_eq, aeval_eq_sum_range, smul_def, h_coeff,
+    div_embedding_root_eq_conj hν φ]
 
 /-- If all complex roots of the irreducible polynomial `P` have the rational square absolute value
 `ν`, then the root of `P` in the CM field `E[X]/(P)` times its conjugate is `ν`. -/

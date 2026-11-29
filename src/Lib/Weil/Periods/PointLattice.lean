@@ -247,17 +247,23 @@ lemma stringProj_eq_self_iff : Y.stringProj y = y ↔ ∀ a : X, y (Y.indexEquiv
   simp [funext_iff, Y.indexEquiv.forall_congr_right.symm, stringProj_apply_inl,
     stringProj_apply_inr, eq_comm]
 
+/-- The projection to `X^⊥` is idempotent. -/
 lemma stringProj_stringProj (y : ι → 𝔸f E) : Y.stringProj (Y.stringProj y) = Y.stringProj y :=
   stringProj_eq_self_iff.2 (stringProj_apply_inl y)
 
+/-- A vector lies in the intersection `Λ'⁻` of the lattice of `x` with `X^⊥` if and only if it lies
+in the lattice of `x` and is fixed by the projection to `X^⊥`. -/
 lemma mem_latticeMinus : y ∈ Y.latticeMinus x ↔ y ∈ V.lattice x ∧ Y.stringProj y = y := by
   simp only [latticeMinus, Submodule.mem_inf, Submodule.restrictScalars_mem, LinearMap.mem_range]
   refine and_congr_right fun _ ↦ ⟨?_, fun h ↦ ⟨y, h⟩⟩
   rintro ⟨z, rfl⟩
   exact stringProj_stringProj z
 
+/-- A vector lies in the projection `Λ'⁺` of the lattice of `x` to `X^⊥` if and only if it is the
+projection of a vector of the lattice. -/
 lemma mem_latticePlus : y ∈ Y.latticePlus x ↔ ∃ z ∈ V.lattice x, Y.stringProj z = y := Iff.rfl
 
+/-- Vectors of the projection `Λ'⁺` are fixed by the projection to `X^⊥`. -/
 lemma stringProj_eq_of_mem_latticePlus (hy : y ∈ Y.latticePlus x) : Y.stringProj y = y := by
   obtain ⟨z, -, rfl⟩ := mem_latticePlus.1 hy
   exact stringProj_stringProj z
@@ -267,8 +273,10 @@ lemma stringProj_smul_of_mem_latticePlus (hy : y ∈ Y.latticePlus x) :
     Y.stringProj (c • y) = c • y := by
   rw [map_smul, stringProj_eq_of_mem_latticePlus hy]
 
+/-- The intersection `Λ'⁻` is contained in the lattice of `x`. -/
 lemma latticeMinus_le_lattice : Y.latticeMinus x ≤ V.lattice x := inf_le_left
 
+/-- The intersection `Λ'⁻` is contained in the projection `Λ'⁺`. -/
 lemma latticeMinus_le_latticePlus : Y.latticeMinus x ≤ Y.latticePlus x :=
   fun y hy ↦ mem_latticePlus.2 ⟨y, mem_latticeMinus.1 hy⟩
 

@@ -375,6 +375,19 @@ def OFlat.untiltRoot : OC := untilt ((frobeniusEquiv (PreTilt OC p) p).symm^[n] 
 /-- Modulo p, the untilt of the p^n-th root of x is the n-th coordinate of x. -/
 lemma OFlat.mk_untiltRoot : ↑(untiltRoot n x) = x.coeff n := by simp [untiltRoot]
 
+/-- An element `σ` of `Gp p` acts on `O^♭` as the map of tilts induced by its action on `O_C`. -/
+private lemma smul_oFlat_eq_preTiltMap (σ : Gp p) (x : OFlat) :
+    σ • x = PreTilt.map p (MulSemiringAction.toRingHom (Gp p) OC σ) x :=
+  pow_one _
+
+/-- The `n`-th coordinate of a Galois translate in the tilt is the reduction modulo `p`
+of the translated `n`-th root in `O_C`. -/
+lemma OFlat.coeff_smul_eq : Perfection.coeff (ModP OC p) p n (g • x) =
+    Ideal.Quotient.mk (Ideal.span {(p : OC)}) (g • x.untiltRoot n) :=
+  (congrArg _ (smul_oFlat_eq_preTiltMap g x)).trans <| by
+    rw [← PreTilt.coeff_def, PreTilt.coeff_map, ← x.mk_untiltRoot n, ModP.map_mk]
+    rfl
+
 open algebraMap
 
 /-- For a ring homomorphism f : R → S of rings of characteristic p, the induced map W(f) of Witt
