@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -219,9 +220,7 @@ theorem blockDiagPart_mul_right {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε
 
 @[simp]
 theorem blockDiagAlg.inv_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
-    x⁻¹ ∈ blockDiagAlg ε := by
-  rw [mem_blockDiagAlg_iff_commute, ← x.zpow_neg_one]
-  exact Matrix.Commute.zpow_right (mem_blockDiagAlg_iff_commute.mp hx) (-1)
+    x⁻¹ ∈ blockDiagAlg ε := Matrix.nonsing_inv_mem hx
 
 end MaximalCompact
 
