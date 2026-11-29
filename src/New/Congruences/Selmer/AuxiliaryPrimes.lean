@@ -134,37 +134,39 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
       ∀ t : (LocField P)ˣ, v ((t ^ k).val - 1) < 1 → lg t = 1 := by
   set g : (IsLocalRing.ResidueField (LocInt P))ˣ := (LocInt P).unitGroupToResidueFieldUnits ⟨u, hu⟩
   -- Divide by the uniformiser power before taking the residue.
-  let unitPart : (LocField P)ˣ →* (LocInt P).unitGroup :=
-    v.unitPart (uniformizer P) (by simp [Valuation.ord_def])
-  let residueUnit : (LocField P)ˣ →* (IsLocalRing.ResidueField (LocInt P))ˣ :=
-    (LocInt P).unitGroupToResidueFieldUnits.comp unitPart
-  have on_unit (x : (LocField P)ˣ) (hx : x ∈ (LocInt P).unitGroup) :
-      residueUnit x = (LocInt P).unitGroupToResidueFieldUnits ⟨x, hx⟩ :=
-    congrArg (LocInt P).unitGroupToResidueFieldUnits (v.unitPart_coe _ _ ⟨x, hx⟩)
-  have hu_unit : residueUnit u = g := on_unit u hu
-  have h_residue_one (t : (LocField P)ˣ) (ht : v (t.val - 1) < 1) : residueUnit t = 1 := by
+  have hπ : v.ord (uniformizer P).val = 1 := by simp [Valuation.ord_def]
+  have h_residue_one (t : (LocField P)ˣ) (ht : v (t.val - 1) < 1) :
+      v.unitPartResidue (uniformizer P) hπ t = 1 := by
     have ht_unit : v t.val = 1 := by simpa using v.map_one_add_of_lt ht
-    rw [on_unit t ((v.mem_unitGroup_iff _ _).2 ht_unit)]
-    exact Units.ext (residue_eq_iff_valuation_sub_lt_one.mpr (by simpa using ht))
+    have hu' := (v.mem_unitGroup_iff _ t).2 ht_unit
+    exact (v.unitPartResidue_coe _ _ ⟨t, hu'⟩).trans
+      (Units.ext (residue_eq_iff_valuation_sub_lt_one.mpr (by simpa using ht)))
   have h_order : orderOf g = q * k := by
     rw [orderOf_eq_card_of_forall_mem_zpowers h_gen, card_units, ← tsub_eq_of_eq_add_rev hk,
       ← card_ResField P]
     rfl
   have h_order_dvd : orderOf (ofAdd (1 : ZMod q)) ∣ orderOf g := by simp [h_order]
-  -- `lg` is `residueUnit` followed by the character of the residue units that sends `g` to `1`
-  let lg : (LocField P)ˣ →* Multiplicative (ZMod q) :=
-    (monoidHomOfForallMemZpowers h_gen h_order_dvd).comp residueUnit
-  have hlg_u : lg u = ofAdd 1 := by simp [lg, residueUnit, unitPart, hu_unit, g]
-  refine ⟨lg, hlg_u, fun t ht ↦ by simp [lg, h_residue_one t ht], fun t ht ↦ ?_⟩
-  -- `residueUnit t = g ^ e` has `k`-th power `1`, so the order `q * k` of `g` divides `e * k`
-  obtain ⟨e, he⟩ : ∃ e : ℤ, g ^ e = residueUnit t := h_gen (residueUnit t)
-  have h_residue_pow : residueUnit t ^ k = 1 := by simpa using h_residue_one _ ht
+  -- Follow the reduced unit part by the residue character sending g to one.
+  let log : (IsLocalRing.ResidueField (LocInt P))ˣ →* Multiplicative (ZMod q) :=
+    monoidHomOfForallMemZpowers h_gen h_order_dvd
+  have h_log : log g = ofAdd 1 := monoidHomOfForallMemZpowers_apply_gen h_gen h_order_dvd
+  have hu_res : v.unitPartResidue (uniformizer P) hπ u = g := v.unitPartResidue_coe _ _ ⟨u, hu⟩
+  refine ⟨log.comp (v.unitPartResidue (uniformizer P) hπ), (congrArg log hu_res).trans h_log,
+    fun t ht ↦ (congrArg log (h_residue_one t ht)).trans (map_one log), ?_⟩
+  intro t ht
+  -- The reduced unit part is a power of g whose k-th power is one.
+  obtain ⟨e, he⟩ : ∃ e : ℤ, g ^ e = v.unitPartResidue (uniformizer P) hπ t := h_gen _
+  have vanishes : g ^ (e * (k : ℤ)) = 1 := by
+    rw [zpow_mul, zpow_natCast, he]
+    exact (map_pow (v.unitPartResidue (uniformizer P) hπ) t k).symm.trans (h_residue_one _ ht)
   have h_dvd : (q * k : ℤ) ∣ e * k := by
-    simpa [← he, ← zpow_natCast, ← zpow_mul, ← orderOf_dvd_iff_zpow_eq_one, h_order]
-      using h_residue_pow
+    simpa only [h_order, Nat.cast_mul] using orderOf_dvd_iff_zpow_eq_one.mpr vanishes
   have hk_ne : k ≠ 0 := fun h ↦ P.one_lt_q.ne' (by simpa [h] using hk)
   have hq_dvd : (q : ℤ) ∣ e := Int.dvd_of_mul_dvd_mul_right (Int.natCast_ne_zero.2 hk_ne) h_dvd
-  simpa [lg, ← he, ← orderOf_dvd_iff_zpow_eq_one] using hq_dvd
+  change log (v.unitPartResidue (uniformizer P) hπ t) = 1
+  rw [← he, map_zpow, h_log]
+  apply orderOf_dvd_iff_zpow_eq_one.mp
+  simpa only [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one] using hq_dvd
 
 /-- Let `σ` be a Frobenius at a place above `P`, with `P.q = 1 + n * k`. If `σ` fixes an `n`-th root
 of a `T`-unit `u`, where `P ∉ T`, then `u ^ k ≡ 1` modulo `P`. -/
