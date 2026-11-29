@@ -138,13 +138,7 @@ lemma splitGram_eq_ite_oppositeIndex (i j : 𝔰.BesselIndex)
     (h_pair : floorOf i < 𝔰.ϱ ∨ floorOf j < 𝔰.ϱ) :
     T.splitGram i j = if oppositeIndex i = j then 1 else 0 := by
   revert i j
-  simp only [splitGram, Sum.forall, floorOf, Fin.is_lt, or_true, forall_const,
-    add_lt_iff_neg_left, not_lt_zero, or_false, lt_self_iff_false, fromBlocks_apply₁₁,
-    Matrix.zero_apply, oppositeIndex, reduceCtorEq, ↓reduceIte, implies_true,
-    fromBlocks_apply₁₂, fromCols_apply_inl, inr.injEq, and_self,
-    fromCols_apply_inr, Matrix.one_apply, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
-    fromRows_apply_inl, inl.injEq, and_true, true_and, IsEmpty.forall_iff,
-    fromRows_apply_inr]
+  simp [splitGram, Sum.forall, floorOf, oppositeIndex, Matrix.one_apply]
 
 open scoped Classical in
 /-- Write `e_a`, `e*_a` for the basis vectors `inl a`, `inr (inr a)`. On each floor `a < ϱ` where
@@ -307,9 +301,7 @@ lemma mem_partialUnitriangularGroup :
 
 /-- The floor of the frame vector number `b` is `b`. -/
 lemma floorOf_besselFrame : floorOf (𝔰.besselFrame b) = b := by
-  induction b using Fin.lastCases
-  · simp only [besselFrame_top, floorOf, Fin.val_last]
-  · simp only [besselFrame_castSucc, floorOf, Fin.val_castSucc]
+  induction b using Fin.lastCases <;> simp [floorOf]
 
 attribute [grind .] mem_floorGroup mem_unipotentBelow mem_partialUnitriangularGroup
   floorOf_besselFrame
@@ -604,15 +596,8 @@ pair. -/
 zero. -/
 lemma inclMatrix_val_mulVec (u : {i : 𝔰.BesselIndex // l ≤ floorOf i} → A) (i : 𝔰.BesselIndex) :
     (inclMatrix A Subtype.val *ᵥ u) i = if h : l ≤ floorOf i then u ⟨i, h⟩ else 0 := by
-  by_cases hi : l ≤ floorOf i
-  · simp only [inclMatrix, mulVec_eq_sum, transpose_submatrix, transpose_one,
-      op_smul_eq_smul, Finset.sum_apply, Pi.smul_apply, submatrix_apply, Matrix.one_apply,
-      id_eq, Subtype.coe_eq_iff, hi, exists_true_left, smul_eq_mul, mul_ite, mul_one,
-      mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, ↓reduceDIte]
-  · simp only [inclMatrix, mulVec_eq_sum, transpose_submatrix, transpose_one,
-      op_smul_eq_smul, Finset.sum_apply, Pi.smul_apply, submatrix_apply, id_eq, ne_eq,
-      Subtype.coe_eq_iff, hi, not_exists, IsEmpty.forall_iff, one_apply_ne, smul_eq_mul,
-      mul_zero, Finset.sum_const_zero, ↓reduceDIte]
+  by_cases hi : l ≤ floorOf i <;>
+    simp [inclMatrix, mulVec_eq_sum, Matrix.one_apply, Subtype.coe_eq_iff, hi, mul_ite]
 
 end
 
@@ -962,13 +947,7 @@ lemma leadingMinor_frameGram_weylElem {l : ℕ} (hl : l ≤ 𝔰.ϱ) (p : ℕ �
 /-- An index has level at most `ϱ` or is some `e*_b`, of floor `b`. -/
 lemma level_le_or_exists_eq_eStar (k : 𝔰.BesselIndex) :
     level k ≤ 𝔰.ϱ ∨ ∃ b : Fin 𝔰.ϱ, k = eStar b ∧ floorOf k = b := by
-  obtain a | m | a := k
-  · simp only [level, elim_inl, Fin.is_le', reduceCtorEq, floorOf, false_and,
-      exists_false, or_false]
-  · simp only [level, elim_inr, elim_inl, Std.le_refl, inr.injEq, reduceCtorEq,
-      false_and, exists_false, or_false]
-  · simp only [level, elim_inr, tsub_le_iff_right, inr.injEq, floorOf, exists_eq_left',
-      or_true]
+  obtain a | m | a := k <;> simp [level, floorOf]
 
 /-- If the coordinates `e*_b` of `v : 𝔰.BesselIndex → A` with `b < j` vanish (`j : ℕ`), an element
 of the unitriangular group `𝒩_{<j}` of the floors below `j` keeps the coordinates of `v` of floor at
