@@ -522,6 +522,81 @@ lemma New.Selmer.normLength_dualDefect_le_defectBound_of_isTameType {P : Paramet
     (hasCupExponent_of_isTameType (Γ := ⟨Γ⟩) h_group.1
       (mem_range_of_modEq_one h_group (D.levelPrime_modEq_one n)) hL h_tame hU hU' (by omega))
 
+/-- The crystalline case of `New.Selmer.normLength_dualDefect_le_of_isSummandClass`: given a Kummer
+chart whose letters read thick places and CM signs, `normLength_dualDefect_le_of_crystallineSizes`
+bounds the dual defect of a summand `L c` by `[G_ℓ : Γ] · rank (L c) · defectBound D ℓ / x`, where
+`x` is `1` for the main summand and `D.t` for a character. -/
+private lemma New.Selmer.normLength_dualDefect_le_defectBound_of_crystalline {P : Parameters}
+    {ℓ : ℕ} {Γ : Type} {D : Data P} [ThePrime ℓ] [PadicIso ℓ] [Group Γ] [𝒥 : OverGp Γ ℓ]
+    [TopologicalSpace Γ] {e : D.E →+* PadicAlgCl ℓ} {r t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ}
+    (hJ : IsMainSummandWeights D r t J) (h_group : IsCompletionGroup e 𝒥.toGp)
+    {O : CoeffRing ℓ} {L : Option (Fin t) → GalLattice O Γ}
+    {U : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} {c : Option (Fin t)}
+    (h_rank : finrank O (L none) = r) (h_in : InClass ⊤ ⊥ U (L c))
+    {lift : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Gp ℓ}
+    (h_lift : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], coefficientEmbedding O (lift γ) = γ)
+    (h_count : ∀ (b : Option (Fin t)) (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (u : ℤ),
+      jump (L b).ρ γ u = Multiset.count u (b.elim (J (complexEmbeddingOf e (lift γ)))
+        fun c' : Fin t ↦ {↑c'}))
+    (hU : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], ∀ u ∈ U γ,
+      u ∈ J (complexEmbeddingOf e (lift γ)) ∨ ∃ c' < t, u = (c' : ℕ))
+    {i : ℕ} (hi : i ≤ D.m)
+    (h_win : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ],
+      FitsWindows (D.halfGap ^ 2 + 1) (-cmSign (complexEmbeddingOf e (lift γ)))
+          (farWindowStart D i (complexEmbeddingOf e (lift γ))) (4 * D.t) (U γ) ∧
+        FitsWindows (D.halfGap ^ 2 + 1) (cmSign (complexEmbeddingOf e (lift γ)))
+          (farWindowStart D i (complexEmbeddingOf e (lift γ))) (4 * D.t)
+          ((U γ).image fun u : ℤ ↦ -u - 1))
+    {k : KummerChart ⟨Γ⟩} {ζ : k.LetterRoot (Γ := ⟨Γ⟩) O} {T : ℂ_[ℓ] → Prop} {s : ℂ_[ℓ] → ℤˣ}
+    (h_reads : LettersReadThick k (fun g : Gp ℓ ↦ coefficientEmbedding O g ζ)
+      (fun g : Gp ℓ ↦ InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
+      (fun g : Gp ℓ ↦ cmSign (complexEmbeddingOf e g)) (D.k * D.t) D.halfGap T s)
+    (hx_pos : 0 < (if c = none then 1 else D.t : ℕ))
+    (hx_le : (if c = none then 1 else D.t : ℕ) ≤ D.t) :
+    O.normLength (dualDefect (InClass ⊤ ⊥ U) (L c).tateDual) ≤
+      𝒥.toGp.range.index *
+        ↑(finrank O (L c) * (defectBound D ℓ / (if c = none then 1 else D.t : ℕ))) := by
+  subst h_rank
+  let σ (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) : D.E →+* ℂ := complexEmbeddingOf e (lift γ)
+  -- The class of the dual is kept with its true jumps only.
+  let U' (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) : Finset ℤ :=
+    ((U γ).image fun u : ℤ ↦ -u - 1).filter (jump (L c).tateDual.ρ γ · ≠ 0)
+  have hU' (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) : ∀ u ∈ U' γ, jump (L c).tateDual.ρ γ u ≠ 0 :=
+    fun _ hu ↦ (mem_filter.1 hu).2
+  have h_dual' : InClass ⊤ ⊥ U' (L c).tateDual :=
+    h_in.dual.imp_right (by simp +contextual [U'])
+  have h_reads' : LettersReadThick k (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ γ ζ)
+      (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ InfinitePlace.mk (σ γ) ∈ D.bPlaces)
+      (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ cmSign (σ γ)) (D.k * D.t) D.halfGap T s :=
+    { h_reads with
+      thick_iff := fun γ hγ ↦ by simpa only [h_lift] using h_reads.thick_iff (lift γ) hγ
+      sign_eq := fun γ hγ ↦ by simpa only [h_lift] using h_reads.sign_eq (lift γ) hγ }
+  -- Apply `normLength_dualDefect_le_of_crystallineSizes` with `Q = k t`, `h = h₂`, `G = offWeight`,
+  -- `b = natB` and at most `μ = rank · m / (k x)` low jumps; `crystallineSizes_data` checks the
+  -- sizes of the data.
+  refine normLength_dualDefect_le_of_crystallineSizes (Γ := ⟨Γ⟩) (D.k * D.t) D.m D.halfGap
+    (finrank O (L c) * D.m / (D.k * (if c = none then 1 else D.t : ℕ)))
+    (crystallineSizes_data D hi) (fun γ ↦ (h_win γ).1)
+    (fun γ u hu ↦ (h_win γ).2 u (filter_subset _ _ hu)) h_dual' ?_
+    (two_mul_lt_mul_crystallineLoss_succ D.halfGap D.natB)
+    (lt_div_mul_add (crystallineSizes_data D hi).bound_pos)
+    (fun ⦃n⦄ hn hd ↦ cube_le_crystallineLoss_of_dvd hn hd)
+    ?_ h_group.1 k ζ h_reads'
+  · cases c with
+    | none =>
+      -- The main summand: the negative jumps are at most `-h₂ / 2`, and few jumps are low.
+      refine .inl ?_
+      simpa using hasFewLowJumps_tateDual_of_isMainSummandWeights h_in.isPotentiallyCrystalline
+        hJ (h_count none) hU hU'
+    | some c =>
+      -- A character: the only jump is `-c - 1`, which is low and negative.
+      exact .inr fun γ ↦ subset_Icc_of_jump_eq_single h_in.isPotentiallyCrystalline
+        (c.isLt.trans_le hJ.t_le) (h_count (some c)) (hU' γ)
+  · rw [finrank_linearMap_self]
+    refine le_trans ?_ (crystalline_bound_le_defectBound D ℓ (finrank O (L c)) hx_pos hx_le)
+    norm_cast
+    omega
+
 /-- The defect bound at one place above `ℓ`. Let `𝒥.toGp : Γ → G_ℓ` be an open embedding onto the
 elements of `G_ℓ = Gal(ℚ̄_ℓ / ℚ_ℓ)` that fix `e E`, where `E = D.E`; each `g` in `G_ℓ` gives a
 complex embedding `complexEmbeddingOf e g` of `E`. Let the multisets `J σ` be the weights of a main
@@ -558,14 +633,10 @@ lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass {P : Parameters} {�
           𝒥.toGp.range.index *
             ↑(finrank O (L c) * (defectBound D ℓ / (if c = none then 1 else D.t : ℕ))) := by
   -- In the tame case the bound is `normLength_dualDefect_le_defectBound_of_isTameType`; in the
-  -- crystalline case it is `normLength_dualDefect_le_of_crystallineSizes`, with the sizes of the
-  -- data checked by `crystallineSizes_data`.
+  -- crystalline case it is `normLength_dualDefect_le_defectBound_of_crystalline`.
   filter_upwards [eventually_exists_lettersReadThick (D := D) h_group] with
     O h_chart L F K U ⟨h_type, h_jump, h_main, h_char, h_rank⟩ c h_in
-  subst h_rank
-  set x : ℕ := if c = none then 1 else D.t
   obtain ⟨i, hi, h_mem⟩ := hJ.low_or_high
-  obtain ⟨hx_le, hx_pos⟩ : x ≤ D.t ∧ 0 < x := by have := D.t_odd.pos; lia
   -- Every coefficient embedding is given by an element of `G_ℓ`.
   choose lift h_lift using
     (coefficientEmbedding_surjective : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], ∃ g : Gp ℓ,
@@ -586,8 +657,8 @@ lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass {P : Parameters} {�
         FitsWindows (D.halfGap ^ 2 + 1) (cmSign (σ γ)) (farWindowStart D i (σ γ)) (4 * D.t)
           ((U γ).image fun u : ℤ ↦ -u - 1) :=
     fitsWindows_and_image_neg_sub_one hJ.t_le (h_mem (σ γ)) (hU γ)
-  have h_dual : InClass F (fun s : Γ ↦ K s⁻¹)
-      (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ (U γ).image fun u : ℤ ↦ -u - 1) (L c).tateDual := h_in.dual
+  set x : ℕ := if c = none then 1 else D.t
+  obtain ⟨hx_le, hx_pos⟩ : x ≤ D.t ∧ 0 < x := by have := D.t_odd.pos; lia
   obtain ⟨n, rfl, h_tame⟩ | ⟨rfl, rfl⟩ := h_type
   · -- Tame case, `ℓ = D.levelPrime n`. As `ℓ ≡ 1` modulo the conductor, all `g` read the same
     -- embedding.
@@ -596,43 +667,10 @@ lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass {P : Parameters} {�
         (mem_range_of_modEq_one h_group (D.levelPrime_modEq_one n) _)
     simp only [σ, h_emb] at h_win
     simpa only [finrank_linearMap_self] using
-      normLength_dualDefect_le_defectBound_of_isTameType h_group h_dual h_tame hi
+      normLength_dualDefect_le_defectBound_of_isTameType h_group h_in.dual h_tame hi
         (fun γ ↦ (h_win γ).1) (fun γ ↦ (h_win γ).2) hx_pos hx_le
-  -- Crystalline case: `normLength_dualDefect_le_of_crystallineSizes` with `Q = k t`, `h = h₂`,
-  -- `G = offWeight`, `b = natB` and at most `μ = rank · m / (k x)` low jumps.
-  obtain ⟨k, ζ, T, s, h_reads⟩ := h_chart
-  -- The class of the dual is kept with its true jumps only.
-  let U' (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) : Finset ℤ :=
-    ((U γ).image fun u : ℤ ↦ -u - 1).filter (jump (L c).tateDual.ρ γ · ≠ 0)
-  have hU' (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) : ∀ u ∈ U' γ, jump (L c).tateDual.ρ γ u ≠ 0 :=
-    fun _ hu ↦ (mem_filter.1 hu).2
-  have h_dual' : InClass ⊤ ⊥ U' (L c).tateDual := h_dual.imp_right (by simp +contextual [U'])
-  have h_reads' : LettersReadThick k (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ γ ζ)
-      (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ InfinitePlace.mk (σ γ) ∈ D.bPlaces)
-      (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ cmSign (σ γ)) (D.k * D.t) D.halfGap T s :=
-    { h_reads with
-      thick_iff := fun γ hγ ↦ by simpa only [h_lift] using h_reads.thick_iff (lift γ) hγ
-      sign_eq := fun γ hγ ↦ by simpa only [h_lift] using h_reads.sign_eq (lift γ) hγ }
-  refine normLength_dualDefect_le_of_crystallineSizes (Γ := ⟨Γ⟩) (D.k * D.t) D.m D.halfGap
-    (finrank O (L c) * D.m / (D.k * x)) (crystallineSizes_data D hi) (fun γ ↦ (h_win γ).1)
-    (fun γ u hu ↦ (h_win γ).2 u (filter_subset _ _ hu)) h_dual' ?_
-    (two_mul_lt_mul_crystallineLoss_succ D.halfGap D.natB)
-    (lt_div_mul_add (crystallineSizes_data D hi).bound_pos)
-    (fun ⦃n⦄ hn hd ↦ cube_le_crystallineLoss_of_dvd hn hd)
-    ?_ h_group.1 k ζ h_reads'
-  · cases c with
-    | none =>
-      -- The main summand: the negative jumps are at most `-h₂ / 2`, and few jumps are low.
-      refine .inl ?_
-      simpa [x] using hasFewLowJumps_tateDual_of_isMainSummandWeights h_in.isPotentiallyCrystalline
-        hJ (h_count none) hU hU'
-    | some c =>
-      -- A character: the only jump is `-c - 1`, which is low and negative.
-      exact .inr fun γ ↦ subset_Icc_of_jump_eq_single h_in.isPotentiallyCrystalline
-        (c.isLt.trans_le hJ.t_le) (h_count (some c)) (hU' γ)
-  · rw [finrank_linearMap_self]
-    refine le_trans ?_ (crystalline_bound_le_defectBound D ℓ (finrank O (L c)) hx_pos hx_le)
-    norm_cast
-    omega
+  · obtain ⟨k, ζ, T, s, h_reads⟩ := h_chart
+    exact normLength_dualDefect_le_defectBound_of_crystalline hJ h_group h_rank h_in h_lift
+      h_count hU hi h_win h_reads hx_pos hx_le
 
 end OnePlaceDefect
