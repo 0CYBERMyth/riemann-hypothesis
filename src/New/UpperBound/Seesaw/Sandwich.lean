@@ -162,7 +162,7 @@ lemma smul_latticeMinus_le_of_map_latticePlus {Y : Grading V N X s} {Y' : Gradin
     h_shift_one_eq.ge (Submodule.smul_mem_pointwise_smul y a.val _ hy)
   -- The dual `q̄ ^ k Λ⁺ ⊆ Λ'⁺` of the upper bound puts `q̄ ^ k z` into `Λ'⁺`.
   have h_mem : star (q.val ^ k) • z ∈ Y.latticePlus x :=
-    smul_le_iff_forall.1 (star_smul_latticePlus_le h_upper) z hz
+    smul_le_iff_forall.1 (smul_latticeMinus_le_iff.1 h_upper) z hz
   have h_eq : star q.val ^ (k + 1) • y =
       (star q / a).val • Y.stringMapFin Y' (star (q.val ^ k) • z) := by
     rw [map_smul, hzy, smul_smul, smul_smul, mul_right_comm, ← Units.val_mul, div_mul_cancel,
@@ -220,7 +220,7 @@ lemma SpansLattice.hasLatticeBounds_or_latticeSplitsAt {Y : Grading V N (X ⊕ U
     (h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x) :
     Y.HasLatticeBounds q.val k x ∨ Odd s ∧ ∃ w ∈ P, Y.LatticeSplitsAt w x := by
   have h_dual : q.val ^ k • Y.latticePlus x ≤ Y.latticePlus 1 := by
-    simpa only [star_pow, star_star] using star_smul_latticePlus_le h_lower
+    simpa only [star_pow, star_star] using smul_latticeMinus_le_iff.1 h_lower
   refine or_iff_not_imp_left.2 fun h_fail ↦ ?_
   obtain ⟨y, hy, hy_notMem⟩ : ∃ y ∈ Y.latticeMinus x, q.val ^ k • y ∉ Y.latticeMinus 1 := by
     by_contra! h_upper
