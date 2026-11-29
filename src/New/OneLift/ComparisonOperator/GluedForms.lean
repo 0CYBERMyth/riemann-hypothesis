@@ -147,6 +147,15 @@ lemma fockPoly_cartanProduct [DecidableEq m] (h_plus : HasColumnsBelow n N O.col
 private def DividedLattice.integralInverse (L : DividedLattice O) : Matrix n n (Ô E) :=
   of fun i j ↦ ⟨O.genIdele * L.point⁻¹.val.val i j, L.mul_inv_mem i j⟩
 
+omit [DecidableEq n] in
+/-- An integral adele `x = ϖ z`, with `ϖ = O.genIdele`, satisfies `ϖ x ≡ 0` modulo `ϖ²` exactly when
+`z` is integral. -/
+private lemma reduction_genIntAdele_mul_eq_zero_iff {x : Ô E} {z : 𝔸f E}
+    (hx : (x : 𝔸f E) = O.genIdele.val * z) :
+    O.chosenModulusSq.reduction (O.genIntAdele * x) = 0 ↔ z ∈ Ô E := by
+  rw [reduction_levelModulus_eq_zero_iff, Subring.coe_mul, hx]
+  simp [sq, mul_assoc]
+
 namespace DividedSplitting
 
 /-- Let `ϖ` generate the product of the chosen places of `O`, let `Q` be the product of its twist
@@ -255,23 +264,16 @@ lemma liftFn_datum_point_inv_mul (x : n × r → 𝔸f E) :
     split_ifs with hx h_cond
     · -- If `x` is integral and satisfies the condition, multiply the condition by `genResidue`:
       -- as `genResidue ^ 2 = 0`, the entries of `genIdele ^ 2 γ⁻¹ x` vanish modulo `ϖ²`, so
-      -- `γ⁻¹ x` is integral (`reduction_levelModulus_eq_zero_iff`), against `h_inv_mul`.
+      -- `γ⁻¹ x` is integral (`reduction_genIntAdele_mul_eq_zero_iff`), against `h_inv_mul`.
       have h_gen_sq : V.genResidue * V.genResidue = 0 := by
-        rw [← RingHom.map_mul, reduction_levelModulus_eq_zero_iff]
-        change O.genIdele⁻¹.val ^ 2 * (O.genIdele.val * O.genIdele.val) ∈ Ô E
-        rw [sq, mul_mul_mul_comm, Units.inv_mul, mul_one]
-        exact one_mem _
+        rw [← RingHom.map_mul]
+        exact (reduction_genIntAdele_mul_eq_zero_iff (mul_one _).symm).2 (one_mem _)
       refine (h_inv_mul fun i j ↦ ?_).elim
       have h_mul : O.chosenModulusSq.reduction (O.genIntAdele *
           (L.integralInverse * X hx) i j) = 0 := by
         rw [RingHom.map_mul, ← h_entry hx i j, congrFun₂ h_cond i j, Matrix.smul_apply, smul_eq_mul,
           ← mul_assoc, h_gen_sq, zero_mul]
-      have h_mem := reduction_levelModulus_eq_zero_iff.1 h_mul
-      change O.genIdele⁻¹.val ^ 2 * (O.genIdele.val * _) ∈ Ô E at h_mem
-      rw [h_sum_val hx i j, sq, mul_assoc O.genIdele⁻¹.val,
-        ← mul_assoc O.genIdele⁻¹.val O.genIdele.val, Units.inv_mul, one_mul,
-        ← mul_assoc, Units.inv_mul, one_mul] at h_mem
-      exact h_mem
+      exact (reduction_genIntAdele_mul_eq_zero_iff (h_sum_val hx i j)).1 h_mul
     all_goals rfl
 
 omit [DecidableEq N] in
@@ -648,11 +650,8 @@ lemma norm_schur_inv_cols_le_weylGauge [DecidableEq l]
       have h_red : O.chosenModulusSq.reduction (O.genIntAdele * X) = 0 := by
         rw [RingHom.map_mul, hX_red]
         exact hk i j hj
-      have h_mem := reduction_levelModulus_eq_zero_iff.1 h_red
-      change O.genIdele⁻¹.val ^ 2 * (O.genIdele.val * (X : 𝔸f E)) ∈ Ô E at h_mem
-      rw [hX_val, sq, mul_assoc O.genIdele⁻¹.val, ← mul_assoc O.genIdele⁻¹.val O.genIdele.val,
-        Units.inv_mul, one_mul, ← mul_assoc, Units.inv_mul, one_mul] at h_mem
-      simpa only [A, of_apply, hj, ↓reduceIte, mul_one] using h_mem
+      simpa only [A, of_apply, hj, ↓reduceIte, mul_one] using
+        (reduction_genIntAdele_mul_eq_zero_iff hX_val).1 h_red
   let φ (τ : NumberField.InfinitePlace E) := adeleExtension (E := E) (weightEmbedding ιₚ τ)
   have h_inv : (g * L.point)⁻¹.val.val.submatrix id f =
       L.point⁻¹.val.val.submatrix id f * k.val.val.val * h⁻¹.val.val := by
