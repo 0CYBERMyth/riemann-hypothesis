@@ -300,6 +300,23 @@ lemma IsBoundedInCell.norm_sectionMatrix_le_pow {Z : 𝔰.FrameMatrix} {P : ℝ}
     (conjTranspose_mem_openCell_iff.2 hZ.mem_openCell) ?_
   simpa [← conjTranspose_nonsing_inv, l2_opNorm_conjTranspose] using hZ.norm_inv_le
 
+/-- Let P ≥ 8 and let every y within r of Z lie in Ω with ‖y⁻¹‖, ‖y‖ and 1/ν(y) at most P
+(`IsBoundedInCell`). Then at every pair (x, w) within r of (Z, Zᴴ) the matrix `sectionMatrix x w`
+is holomorphic in (x, w) and has norm at most P¹². -/
+private lemma differentiableAt_and_norm_sectionMatrix_le {Z : 𝔰.FrameMatrix} {P r : ℝ}
+    (hP : 8 ≤ P) (hball : ∀ y ∈ ball Z r, IsBoundedInCell y P) :
+    ∀ p ∈ ball (Z, Zᴴ) r,
+      DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 12 := by
+  rintro ⟨x, w⟩ hp
+  obtain ⟨hx, hw⟩ : x ∈ ball Z r ∧ wᴴ ∈ ball Z r := by
+    -- Taking adjoints preserves the distance from `w` to `Zᴴ`.
+    simpa [dist_eq_norm, ← l2_opNorm_conjTranspose (w - Zᴴ)] using hp
+  have hw_mem : w ∈ 𝔰.openCell := conjTranspose_mem_openCell_iff.1 (hball wᴴ hw).mem_openCell
+  have hw_inv : ‖w⁻¹‖ ≤ P := by
+    simpa [← conjTranspose_nonsing_inv, l2_opNorm_conjTranspose] using (hball wᴴ hw).norm_inv_le
+  exact ⟨differentiableAt_sectionMatrix_uncurry (hball x hx).mem_openCell hw_mem,
+    norm_sectionMatrix_le_pow hP (hball x hx) hw_mem hw_inv⟩
+
 /-- Let r > 0 and P ≥ 8, and let every y within r of Z lie in Ω with ‖y⁻¹‖, ‖y‖ and 1/ν(y) at most P
 (`IsBoundedInCell`). Then the real derivative at Z of the matrix `sectionMatrix Y Yᴴ` of γ_Y has
 norm at most 2P¹²/r. -/
@@ -309,16 +326,8 @@ lemma norm_fderiv_sectionMatrix_le {Z : 𝔰.FrameMatrix} {P r : ℝ} (hr : 0 < 
   -- With an independent variable `w` for `xᴴ` the matrix is holomorphic in `(x, w)` and bounded by
   -- `P ^ 12` on the ball about `(Z, Zᴴ)`; the Schwarz lemma then bounds the derivative.
   have h_pair : ∀ p ∈ ball (Z, Zᴴ) r,
-      DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 12 := by
-    rintro ⟨x, w⟩ hp
-    obtain ⟨hx, hw⟩ : x ∈ ball Z r ∧ wᴴ ∈ ball Z r := by
-      -- Taking adjoints preserves the distance from `w` to `Zᴴ`.
-      simpa [dist_eq_norm, ← l2_opNorm_conjTranspose (w - Zᴴ)] using hp
-    have hw_mem : w ∈ 𝔰.openCell := conjTranspose_mem_openCell_iff.1 (hball wᴴ hw).mem_openCell
-    have hw_inv : ‖w⁻¹‖ ≤ P := by
-      simpa [← conjTranspose_nonsing_inv, l2_opNorm_conjTranspose] using (hball wᴴ hw).norm_inv_le
-    exact ⟨differentiableAt_sectionMatrix_uncurry (hball x hx).mem_openCell hw_mem,
-      norm_sectionMatrix_le_pow hP (hball x hx) hw_mem hw_inv⟩
+      DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 12 :=
+    differentiableAt_and_norm_sectionMatrix_le hP hball
   choose h_hol h_bound using h_pair
   refine norm_fderiv_le_of_lip' ℝ (by positivity) ?_
   filter_upwards [ball_mem_nhds Z hr] with y hy
