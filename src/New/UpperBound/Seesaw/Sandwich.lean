@@ -215,6 +215,7 @@ private lemma odd_and_exists_mem_latticeSplitsAt_of_notMem {E X ι : Type}
     {x : Gf E ι} (hL : Y.SpansLattice a π u) (hπ : IsSplitSquarefree P N π)
     (hq : ∀ w : FinPlace E, w ∈ P ∨ star w ∈ P → v (q.val w) = 1)
     (h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x)
+    (h_dual : q.val ^ k • Y.latticePlus x ≤ Y.latticePlus 1)
     {y : ι → 𝔸f E} (hy : y ∈ Y.latticeMinus x) (hy_notMem : q.val ^ k • y ∉ Y.latticeMinus 1) :
     Odd s ∧ ∃ w ∈ P, Y.LatticeSplitsAt w x := by
   have h_plus : q.val ^ k • y ∈ Y.latticePlus 1 :=
