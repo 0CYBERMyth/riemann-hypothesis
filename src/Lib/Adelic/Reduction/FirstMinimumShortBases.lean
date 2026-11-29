@@ -634,6 +634,12 @@ lemma firstMinimum_move_eq_one (h_definite : ∀ i j : n, s i = s j) (g : G E s)
   le_antisymm firstMinimum_le_one (one_le_firstMinimum h_definite)
 
 variable (V) in
+/-- The height of every adelic point of a definite hermitian space is one. -/
+lemma height_eq_one_of_definite (h_definite : ∀ i j : n, s i = s j) (g : G E s) :
+    V.height g = 1 := by
+  rw [height, firstMinimum_move_eq_one h_definite, inv_one]
+
+variable (V) in
 /-- The lattice of `V` is discrete: only finitely many of its vectors have length at most `r`. -/
 lemma finite_latticeBall (r : ℝ) : (V.latticeBall r).Finite := by
   -- The coordinates of these vectors lie in a compact box, and `E ^ n` is discrete in `𝔸 ^ n`.
