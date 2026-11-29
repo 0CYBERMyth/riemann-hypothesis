@@ -273,12 +273,10 @@ lemma exists_petersson_eq_diagonalPeriodForm (D : Data P)
         have h_form : conjForm he_star (ρ u y) =
             (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 true) (u * v).val
               (conjForm he_star y) := by
-          refine Subtype.ext (funext fun x ↦ ?_)
-          have h_g : (x * (1, u.val)) * (1, v.val) = x * (1, u.val * v.val) := by
-            rw [mul_assoc]
-            exact congrArg (x * ·) (Prod.ext (one_mul 1) rfl)
-          exact congrArg star ((mem_levelSpace_formRep_iff.1 hy v.1 hv (x * (1, u.1))).symm.trans
-            (congrArg y.val h_g))
+          have h_uv : ρ u y = ρ (u * v).val y := by
+            rw [Subgroup.coe_mul, map_mul, mul_apply_eq_comp,
+              (hy ⟨v.val, hv⟩).trans (one_smul ℂ y)]
+          rw [h_uv, ← formRep_conjForm he_star]
         have h_diag : diagonalPeriodForm 1 zero_le g = diagonalPeriodForm ϑ zero_le g := by
           simp only [diagonalPeriodForm, pow_zero]
         rw [conjPeriod_apply, h_diag, h_form]

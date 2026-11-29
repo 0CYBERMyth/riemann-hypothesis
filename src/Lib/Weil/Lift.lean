@@ -785,6 +785,18 @@ def conjForm {e' : GInf E s → ℂ} (h : e' = star e) : S.Form e →ₗ⋆[ℂ]
 lemma coe_conjForm {e' : GInf E s → ℂ} (he' : e' = star e) (y : S.Form e) :
     (conjForm he' y : S.Form e') = fun g : G E s ↦ conj (y g) := rfl
 
+/-- Right translation by a finite adelic point commutes with complex conjugation of forms. -/
+lemma formRep_conjForm {e' : GInf E s → ℂ} (h : e' = star e) (k : Gf E n) (y : S.Form e) :
+    S.formRep e' k (conjForm h y) = conjForm h (S.formRep e k y) := rfl
+
+/-- Complex conjugation preserves membership in the forms of a given level `K`. -/
+lemma conjForm_mem_levelSpace_iff {e' : GInf E s → ℂ} (h : e' = star e) {K : Subgroup (Gf E n)}
+    {y : S.Form e} :
+    conjForm h y ∈ levelSpace (S.formRep e') K ↔ y ∈ levelSpace (S.formRep e) K := by
+  have h_inj : Function.Injective (conjForm (S := S) h) := fun x y hxy ↦
+    Subtype.ext <| funext fun g ↦ star_injective (congrFun (congrArg Subtype.val hxy) g)
+  simp [formRep_conjForm, h_inj.eq_iff]
+
 /-- Let Φ be an edge e → e' for the real Weil representation `realPairWeil γ γ'`. This means Φ is a
 half edge from e to e', and also, with the two groups exchanged, from ē' to ē. A half edge requires
 that e is a cusp kernel of order 0, that ∫⟨Φ, Ω(x,1)Φ⟩·conj e(x)/e(1) dx ≠ 0, and that lifts with Φ
