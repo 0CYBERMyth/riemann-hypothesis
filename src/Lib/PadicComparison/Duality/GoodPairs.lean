@@ -283,25 +283,23 @@ def mulClassOp {N N' K P : AbFunctor (TestOver A)} [HasFlatValues N]
   -- pull back along `π`, multiply by `ξ`, pull back along `p`
   app t :=
     (pullbackAlong (t.toTestOver.whiskerLeft p)).comp
-      -- `(… :)` elaborates the restriction of `ξ` on its own first: compared with the expected
-      -- type while a functor is still unknown, it fails and is retried at each unfolding step of
-      -- `Abelian.Ext`.
+      -- `S` is named: the product is composed with the pull-back along `π` before it is applied,
+      -- and only that pull-back determines `S`.
       ((t.theory.mulClass (S := t.toTestOver ⋙ N)
-          (TotalH.map (restrictAlong t.toTestOver) ξ :)).comp
+          (TotalH.map (restrictAlong t.toTestOver) ξ)).comp
         (pullbackAlong (t.toTestOver.whiskerLeft π)))
   naturality := by
     intro C _ t φ Θ l b x
     let ξt : TotalH (t.toTestOver ⋙ P) (tateModule t.toTestOver) :=
-      (TotalH.map (restrictAlong t.toTestOver) ξ :)
+      TotalH.map (restrictAlong t.toTestOver) ξ
     let ξφ : TotalH ((φ ⋙ t.toTestOver) ⋙ P) (tateModule (φ ⋙ t.toTestOver)) :=
-      (TotalH.map (restrictAlong (φ ⋙ t.toTestOver)) ξ :)
+      TotalH.map (restrictAlong (φ ⋙ t.toTestOver)) ξ
     let y := pullbackAlong (t.toTestOver.whiskerLeft π) x
     change mapThenComp (restrictAlong φ) b
-        (pullbackAlong (t.toTestOver.whiskerLeft p)
-          (t.theory.mulClass (S := t.toTestOver ⋙ N) ξt y)) =
+        (pullbackAlong (t.toTestOver.whiskerLeft p) (t.theory.mulClass ξt y)) =
       pullbackAlong ((φ ⋙ t.toTestOver).whiskerLeft p)
-        (Θ.mulClass (S := (φ ⋙ t.toTestOver) ⋙ N) ξφ
-          (pullbackAlong ((φ ⋙ t.toTestOver).whiskerLeft π) (mapThenComp (restrictAlong φ) b x)))
+        (Θ.mulClass ξφ (pullbackAlong ((φ ⋙ t.toTestOver).whiskerLeft π)
+          (mapThenComp (restrictAlong φ) b x)))
     refine (mapThenComp_comp map_homClass).trans ?_
     refine congrArg (pullbackAlong ((φ ⋙ t.toTestOver).whiskerLeft p)) ?_
     refine (t.theory.mulClass_naturality φ Θ.toTorsionCoeff b ξt y).trans ?_

@@ -419,10 +419,7 @@ lemma lineBasis_naturality (T : TotalH ((restrictAlong φ).obj M.functor) M'.fun
   change comp (map (restrictAlong π') (comp (map (restrictAlong φ) x) T))
         (M'.lineBasis i).toTotalH =
       comp (map (restrictAlong ψ) (comp (map (restrictAlong π) x) (M.lineBasis i).toTotalH))
-        -- `(… :)` elaborates `map … T` on its own first: compared with the expected type while a
-        -- functor of `T` is still unknown, it fails and is retried at each unfolding step of
-        -- `Abelian.Ext`.
-        (map (restrictAlong π') T :)
+        (map (restrictAlong π') T)
   rw [map_comp_assoc, map_comp_assoc, map_restrictAlong_restrictAlong,
     map_restrictAlong_restrictAlong]
   cases i
@@ -430,7 +427,7 @@ lemma lineBasis_naturality (T : TotalH ((restrictAlong φ).obj M.functor) M'.fun
     rw [TorsionCoeff.lineBasis_false, TorsionCoeff.lineBasis_false]
     refine congrArg (comp (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)) ⋙ φ)) x)) ?_
     exact (M.onElements.etaAt_naturality (precomp φ (projLineAlong g)) M'.onElements
-      (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)))) T :)
+      (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)))) T)
       (freeAb.map (tautologicalSection (X := projLineAlong g)))).symm
   · -- the class `1` is the identity, so the products with it drop out
     have h_id : (M.lineBasis true).toTotalH =
