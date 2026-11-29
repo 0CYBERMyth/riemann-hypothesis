@@ -302,6 +302,35 @@ lemma mulVec_apply_inl_of_mem_floorGroup {l : ℕ} {g : T.G} {c : Fin 𝔰.ϱ} (
   conv_rhs => rw [← one_mulVec v]
   exact sum_congr rfl fun i _ ↦ congrArg (· * v i) (h_row i)
 
+/-- Change of variables along a section: for a unit c and a measurable Ψ, the integral of
+Ψ(c n⁻¹ e*_a) (`sectionPoint a c n`) over the n in the Heisenberg group of floor a
+(`heisenbergMeasure a`) is |c|^(-r) times the integral of Ψ for `sectionMeasure T a c`, where
+|c| = `modulus c` and r = k + 1 + 2 (ϱ - a - 1). -/
+private lemma lintegral_heisenbergMeasure_sectionPoint (c : Aˣ) {Ψ : (𝔰.BesselIndex → A) → ℝ≥0∞}
+    (hΨ : Measurable Ψ) :
+    ∫⁻ n, Ψ (sectionPoint a c.val n) ∂heisenbergMeasure (T := T) a =
+      modulus c⁻¹.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) * ∫⁻ z, Ψ z ∂sectionMeasure T a c := by
+  simp [sectionMeasure, lintegral_map hΨ (measurable_sectionPoint _), ← mul_assoc, ← mul_pow,
+    ENNReal.inv_mul_cancel]
+
+/-- Let φ be a common bound of the gauge for a set W of vectors (`F.IsCommonBound`) and c a unit.
+The integral of φ(z_X)^s over the points z of size 20 n of the section ⟨e_a, z⟩ = c is at most
+|c|^(-1/2) Λ^(10⁶ n²). Here z_X = `F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z`, the section carries
+`sectionMeasure T a c`, s = `F.volumeExponent`, |c| = `modulus c`, Λ = `Γ.loss` and n = `𝔰.n`. -/
+private lemma lintegral_sectionMeasure_le_of_isCommonBound (c : Aˣ) {W : Set (F.FreeIndex → A)}
+    {φ : (F.FreeIndex → A) → ℝ≥0∞} (hφ : F.IsCommonBound Γ.toSize Γ.loss W φ) :
+    ∫⁻ z, (Γ.vecsOfSize (20 * 𝔰.n)).indicator
+        (fun z ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z) ^ F.volumeExponent) z
+        ∂sectionMeasure T a c ≤
+      modulus c⁻¹.val ^ (2⁻¹ : ℝ) * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) := by
+  have hφ_meas : Measurable φ := hφ.measurable
+  have h_exp : 20 * 𝔰.n + 3 + (99 * 𝔰.n * (20 * 𝔰.n + 7) + 99 * 𝔰.n * (20 * 𝔰.n + 5 + 1)) ≤
+      10 ^ 6 * (𝔰.n * 𝔰.n) := by
+    nlinarith
+  grw [lintegral_indicator measurableSet_vecsOfSize,
+    setLIntegral_sectionMeasure_le c (hφ.lintegral_le (20 * 𝔰.n + 5)), ← pow_add, ← pow_add,
+    pow_le_pow_right₀ Γ.one_le_loss h_exp]
+
 /-- Let the head p of length a + 1 be adapted (`Γ.IsHead`), x in `F.positions`, y in the box
 `F.boxSet` and ν in `unipotentBelow a`, and write w_p for the Weyl element `weylElem (a + 1) p`. The
 integral of the s-th power of the depth `F.depth a z x`, the inverse volume of
@@ -354,19 +383,13 @@ lemma lintegral_depth_pow_section_le {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (hx
       sectionPoint_mem_vecsOfSize_of_isNear hp hy hn hν h_near
     simp only [Ψ, indicator_of_mem h_size]
     exact pow_le_pow_left' (h_depth n hn) _
+  have h_modulus : modulus c⁻¹.val = modulus (p a)⁻¹.val := by simp [c]
   have h_section : ∫⁻ z, Ψ z ∂sectionMeasure T a c ≤
-      modulus (p a)⁻¹.val ^ (2⁻¹ : ℝ) * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) := by
-    have h_modulus : modulus c⁻¹.val = modulus (p a)⁻¹.val := by simp [c]
-    have h_exp : 20 * 𝔰.n + 3 + (99 * 𝔰.n * (20 * 𝔰.n + 7) + 99 * 𝔰.n * (20 * 𝔰.n + 5 + 1)) ≤
-        10 ^ 6 * (𝔰.n * 𝔰.n) := by
-      nlinarith
-    grw [lintegral_indicator measurableSet_vecsOfSize,
-      setLIntegral_sectionMeasure_le c (hφ.lintegral_le (20 * 𝔰.n + 5)), ← pow_add, ← pow_add,
-      h_modulus, pow_le_pow_right₀ Γ.one_le_loss h_exp]
+      modulus (p a)⁻¹.val ^ (2⁻¹ : ℝ) * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) :=
+    h_modulus ▸ lintegral_sectionMeasure_le_of_isCommonBound Γ a c hφ
   have h_heisenberg : ∫⁻ n, Ψ (sectionPoint a c.val n) ∂heisenbergMeasure (T := T) a =
-      modulus (p a)⁻¹.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) * ∫⁻ z, Ψ z ∂sectionMeasure T a c := by
-    simp [sectionMeasure, lintegral_map hΨ (measurable_sectionPoint _), c, ← mul_assoc, ← mul_pow,
-      ENNReal.inv_mul_cancel]
+      modulus (p a)⁻¹.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) * ∫⁻ z, Ψ z ∂sectionMeasure T a c :=
+    h_modulus ▸ lintegral_heisenbergMeasure_sectionPoint a c hΨ
   grw [lintegral_le_of_ae_imp ae_mem_floorUnipotent h_point, h_heisenberg, h_section, floorModulus,
     mul_assoc]
 
