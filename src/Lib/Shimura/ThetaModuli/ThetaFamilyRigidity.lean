@@ -181,48 +181,58 @@ lemma hasClassLaws : D.HasClassLaws x.lineBundle.picClass := by
       LinearEquiv.map_smul, LinearEquiv.map_zero]
     exact h
 
+/-- For the class of the line bundle of an object, `β - b` is adjoint to `β̄ - b`, where
+`β̄ = star β`: `⟨(β - b) • y, w⟩ = ⟨y, (β̄ - b) • w⟩` for the pairing of the class. This is the case
+`k = 1` of `pairing_pow_smul_adjoint`. -/
+private lemma pairing_smul_adjoint (b : ℤ) {T : Over S} (y w : T ⟶ x.groupScheme) :
+    x.lineBundle.picClass.pairing ((D.β - b) • y) w =
+      x.lineBundle.picClass.pairing y ((star D.β - b) • w) := by
+  -- The tool is `⟨u + w, z⟩ + ⟨u - w, z⟩ = 2 ⟨u, z⟩`
+  -- (`Pic.ParallelogramLaw.pairing_add_add_pairing_sub`). The proof is by induction on `b` from
+  -- `b = 0` and `b = 1`.
+  set c : Pic x.groupScheme.left := x.lineBundle.picClass
+  rw [pairing_comm y]
+  -- Both sides obey the same parallelogram recurrence as the integer shift varies.
+  have neighbors (a : 𝓞 E) (n : ℤ) (u v : T ⟶ x.groupScheme) :
+      c.pairing ((a - (n - 1 : ℤ)) • u) v + c.pairing ((a - (n + 1 : ℤ)) • u) v =
+        2 • c.pairing ((a - n) • u) v := by
+    rw [← x.hasClassLaws.left.pairing_add_add_pairing_sub _ u v,
+      Int.cast_sub, Int.cast_add, Int.cast_one]
+    congr 2 <;> module
+  induction b using Polynomial.Chebyshev.induct with
+  | zero =>
+    -- At `b = 0` this is the adjointness of `β` and `β̄ = 1 - β`.
+    simpa [D.star_beta, pairing_comm y] using (x.hasClassLaws.right y w).left
+  | one =>
+    -- At `b = 1` it is the same law with exchanged points, as the pairing is symmetric and odd.
+    have odd (u v : T ⟶ x.groupScheme) : c.pairing (-u) v = -c.pairing u v :=
+      eq_neg_of_add_eq_zero_right (by simpa [pairing.eq_1 _ 0] using
+        x.hasClassLaws.left.pairing_add_add_pairing_sub 0 u v)
+    simp only [Int.cast_one, D.star_beta, sub_sub_cancel_left, ← neg_sub 1 D.β, neg_smul, odd]
+    rw [pairing_comm ((1 - D.β) • y), ← (x.hasClassLaws.right w y).left]
+  | add_two n h₁ h₀ =>
+    have left := neighbors D.β (n + 1) y w
+    have right := neighbors (star D.β) (n + 1) w y
+    simp only [add_sub_cancel_right, add_assoc, one_add_one_eq_two] at left right
+    rw [h₀, h₁] at left
+    exact add_left_cancel (left.trans right.symm)
+  | neg_add_one n h₀ h₁ =>
+    have left := neighbors D.β (-n) y w
+    have right := neighbors (star D.β) (-n) w y
+    rw [h₁, h₀] at left
+    exact add_right_cancel (left.trans right.symm)
+
 /-- For the class of the line bundle of an object, `(β - b) ^ k` is adjoint to `(β̄ - b) ^ k`,
 where `β̄ = star β`: `⟨(β - b) ^ k • y, z⟩ = ⟨y, (β̄ - b) ^ k • z⟩` for the pairing of the class. -/
 lemma pairing_pow_smul_adjoint (b : ℤ) (k : ℕ) {T : Over S} :
     ∀ y z : T ⟶ x.groupScheme,
       x.lineBundle.picClass.pairing ((D.β - b) ^ k • y) z =
         x.lineBundle.picClass.pairing y ((Star.star D.β - b) ^ k • z) := by
-  -- The tool is `⟨u + w, z⟩ + ⟨u - w, z⟩ = 2 ⟨u, z⟩`
-  -- (`Pic.ParallelogramLaw.pairing_add_add_pairing_sub`). The case `k = 1` is proved for all `b`
-  -- by induction from `b = 0` and `b = 1`, and the general case is by induction on `k`.
+  -- The case `k = 1` is `pairing_smul_adjoint`, and the general case is by induction on `k`.
   set c : Pic x.groupScheme.left := x.lineBundle.picClass
   have h_adjoint (b : ℤ) (y w : T ⟶ x.groupScheme) :
-      c.pairing ((D.β - b) • y) w = c.pairing y ((star D.β - b) • w) := by
-    rw [pairing_comm y]
-    -- Both sides obey the same parallelogram recurrence as the integer shift varies.
-    have neighbors (a : 𝓞 E) (n : ℤ) (u v : T ⟶ x.groupScheme) :
-        c.pairing ((a - (n - 1 : ℤ)) • u) v + c.pairing ((a - (n + 1 : ℤ)) • u) v =
-          2 • c.pairing ((a - n) • u) v := by
-      rw [← x.hasClassLaws.left.pairing_add_add_pairing_sub _ u v,
-        Int.cast_sub, Int.cast_add, Int.cast_one]
-      congr 2 <;> module
-    induction b using Polynomial.Chebyshev.induct with
-    | zero =>
-      -- At `b = 0` this is the adjointness of `β` and `β̄ = 1 - β`.
-      simpa [D.star_beta, pairing_comm y] using (x.hasClassLaws.right y w).left
-    | one =>
-      -- At `b = 1` it is the same law with exchanged points, as the pairing is symmetric and odd.
-      have odd (u v : T ⟶ x.groupScheme) : c.pairing (-u) v = -c.pairing u v :=
-        eq_neg_of_add_eq_zero_right (by simpa [pairing.eq_1 _ 0] using
-          x.hasClassLaws.left.pairing_add_add_pairing_sub 0 u v)
-      simp only [Int.cast_one, D.star_beta, sub_sub_cancel_left, ← neg_sub 1 D.β, neg_smul, odd]
-      rw [pairing_comm ((1 - D.β) • y), ← (x.hasClassLaws.right w y).left]
-    | add_two n h₁ h₀ =>
-      have left := neighbors D.β (n + 1) y w
-      have right := neighbors (star D.β) (n + 1) w y
-      simp only [add_sub_cancel_right, add_assoc, one_add_one_eq_two] at left right
-      rw [h₀, h₁] at left
-      exact add_left_cancel (left.trans right.symm)
-    | neg_add_one n h₀ h₁ =>
-      have left := neighbors D.β (-n) y w
-      have right := neighbors (star D.β) (-n) w y
-      rw [h₁, h₀] at left
-      exact add_right_cancel (left.trans right.symm)
+      c.pairing ((D.β - b) • y) w = c.pairing y ((star D.β - b) • w) :=
+    pairing_smul_adjoint x b y w
   intro y z
   induction k generalizing y z with
   | zero => simp
