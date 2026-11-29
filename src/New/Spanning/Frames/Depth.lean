@@ -606,6 +606,27 @@ lemma star_smul_orthonormalPart_dotProduct (c : A) (ω : 𝔰.BesselIndex → A)
   simp [star_mulVec_dotProduct, mulVec_smul, ← inverse_star_unit, star_levelUnit,
     IsHermitianUnit.conjTranspose_eq, -mulVec_mulVec, -fromRows_mulVec, mul_left_comm]
 
+/-- Let φ be a common bound of the gauge for the vectors common to g and g⁻¹ y (`F.IsCommonBound`),
+and let n = `P.heisenbergElem a t` for t = (ω, β) in the Heisenberg group of floor a. Then the
+inverse depth of e_a at g and n y is at most φ((ω / M)_X), with ω extended by zero and
+M = `F.levelUnit`: the pairs of a stable vector with the common vectors are close. -/
+lemma inv_depth_heisenbergElem_mul_le {g y : T.G} {φ : (F.FreeIndex → A) → ℝ≥0∞}
+    (hφ : F.IsCommonBound Γ.toSize Γ.loss (F.commonVectors g (g⁻¹ * y) 0) φ)
+    (t : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A) :
+    (F.depth a g (g⁻¹ * (P.heisenbergElem a t * y)))⁻¹ ≤
+      φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ F.levelUnit⁻¹.val • inclMatrix A Subtype.val *ᵥ
+        t.1) := by
+  grw [depth, inv_inv, ← hφ.volume_le]
+  gcongr
+  rintro _ ⟨ζ, ⟨-, ζ', h_congr, h_close⟩, rfl⟩ u ⟨-, h_short⟩
+  -- the two close pairs are those of the stable vector `ζ` and of the common vector `u`
+  refine ⟨_, h_close, _, h_short, ?_⟩
+  -- by unitarity `g` and `y` drop out, and the identity for the Heisenberg group is left
+  rw [form_mulVec_mulVec, form_inv_mulVec_inv_mulVec_cancel,
+    form_sub_form_heisenbergElem_inv_mulVec a h_congr
+      (isOrthogonalBelow_orthonormalPart_mulVec u),
+    star_smul_orthonormalPart_dotProduct]
+
 /-- Let g lie in the box `F.boxSet` and let g⁻¹ y lie in the position ball (`Γ.positionsOfSize`).
 Consider the integral of depth^(-s) of e_a at the points g and n y, over the n in the Heisenberg
 group of floor a (measure `heisenbergMeasure a`) with n y in `Γ.closeBelow a g`. It is at most
@@ -627,17 +648,8 @@ lemma lintegral_heisenbergMeasure_inv_depth_le {g y : T.G} (hg : g ∈ F.boxSet)
   have h_depth (t : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A) :
       (F.depth a g (g⁻¹ * (P.heisenbergElem a t * y)))⁻¹ ≤
         φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ F.levelUnit⁻¹.val • inclMatrix A Subtype.val *ᵥ
-          t.1) := by
-    grw [depth, inv_inv, ← hφ.volume_le]
-    gcongr
-    rintro _ ⟨ζ, ⟨-, ζ', h_congr, h_close⟩, rfl⟩ u ⟨-, h_short⟩
-    -- the two close pairs are those of the stable vector `ζ` and of the common vector `u`
-    refine ⟨_, h_close, _, h_short, ?_⟩
-    -- by unitarity `g` and `y` drop out, and the identity for the Heisenberg group is left
-    rw [form_mulVec_mulVec, form_inv_mulVec_inv_mulVec_cancel,
-      form_sub_form_heisenbergElem_inv_mulVec a h_congr
-        (isOrthogonalBelow_orthonormalPart_mulVec u),
-      star_smul_orthonormalPart_dotProduct]
+          t.1) :=
+    Γ.inv_depth_heisenbergElem_mul_le a hφ t
   have h_volume : ∫⁻ ω in Γ.vecsOfSize 17,
       φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ ω) ^ F.volumeExponent ∂floorVolume a.succ ≤
       Γ.loss ^ (99 * 𝔰.n * (17 + 6)) * Γ.loss ^ (99 * 𝔰.n * (17 + 4 + 1)) :=
