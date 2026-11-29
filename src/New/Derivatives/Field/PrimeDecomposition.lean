@@ -396,7 +396,7 @@ lemma norm_Φ_differentGenPhase (v : P.Φ s) : ‖Φ v (P.differentGenPhase s).v
 lemma infinitePlace_apply_deltaE (v : P.Φ s) :
     v (P.deltaE s).val = v (P.relDifferentGen s).val * √P.d := by
   -- `deltaE = differentGenPhase * relDifferentGen * √-d`; read `v` through `Φ v : E →+* ℂ`
-  have apply_eq_norm (x : P.E s) : v x = ‖Φ v x‖ := by rw [← apply, mk_Φ]
+  have apply_eq_norm (x : P.E s) : v x = ‖Φ v x‖ := (PlaceEmbedding.norm_apply v x).symm
   simp [apply_eq_norm, deltaE_def, norm_Φ_differentGenPhase]
 
 end Different

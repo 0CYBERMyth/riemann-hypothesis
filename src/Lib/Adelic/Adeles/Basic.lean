@@ -93,6 +93,17 @@ export PlaceEmbedding (Φ mk_Φ)
 
 attribute [simp] mk_Φ
 
+/-- The chosen complex embedding at an infinite place gives its absolute value. -/
+lemma PlaceEmbedding.norm_apply {E : Type*} [Field E] [PlaceEmbedding E]
+    (w : InfinitePlace E) (x : E) : ‖Φ w x‖ = w x := by
+  rw [← InfinitePlace.apply, mk_Φ]
+
+/-- The absolute value of a complex embedding agrees with that of the chosen embedding
+at its infinite place. -/
+lemma PlaceEmbedding.norm_mk_eq {E : Type*} [Field E] [PlaceEmbedding E]
+    (φ : E →+* ℂ) (x : E) : ‖Φ (InfinitePlace.mk φ) x‖ = ‖φ x‖ :=
+  norm_apply _ _
+
 instance (priority := low) : PlaceEmbedding E where
   Φ := InfinitePlace.embedding
   mk_Φ := InfinitePlace.mk_embedding
