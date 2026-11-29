@@ -147,8 +147,8 @@ private lemma gluing_ofTorus (ψ : CommAlg OFlat ⥤ CommAlg OFlat) (A : PadicTe
         ofDisc ⟨true⟩ (ψ.map (discToTorus coeHom) ≫ t) :=
   freeAb.desc_of (Y := tiltPointsSum pointOrTorus ψ) _ _ A ⟨⟨true⟩, ⟨t⟩⟩
 
-/-- The gluing map sends the generator of a point `t` of the point summand to the
-generator of the point `evalZero ≫ t` of the disc `false`. -/
+/-- The gluing map sends the generator of a point `t` of the point summand to the generator of the
+point `ψ.map (evalZero _) ≫ t` of the disc `false`. -/
 private lemma gluing_ofPoint (ψ : CommAlg OFlat ⥤ CommAlg OFlat) (A : PadicTest)
     (t : ψ (CommAlgCat.of OFlat OFlat) ⟶ tilt A) :
     (gluing ψ).app A (ofPoint t) =
@@ -225,8 +225,9 @@ def discTwist : ULift.{1} Bool → (monoidAlg ℚ≥0 ⟶ monoidAlg ℚ≥0)
 lemma discTwist_comp_evalZero : discTwist χ a ≫ evalZero b = evalZero b := by
   rcases a with ⟨_ | _⟩ <;> simp only [discTwist, charTwist_comp_evalZero]
 
-/-- The operator `1 - Δ` for the twist `pointOrTorusTwist χ` sends the generator of a point of the
-point summand to `0`, since that twist is the identity there. -/
+/-- The operator `1 - Δ` for the twist `pointOrTorusTwist χ` sends the generator of a point `t`
+of the point summand to `ofPoint t - ofPoint t`, that is, to `0`, since that twist is the identity
+there. -/
 private lemma oneSub_ofPoint (A : PadicTest) (t : CommAlgCat.of OFlat OFlat ⟶ tilt A) :
     (oneSub (pointOrTorusTwist χ)).app A (ofPoint (ψ := 𝟭 _) t) =
       ofPoint (ψ := 𝟭 _) t - ofPoint (ψ := 𝟭 _) t :=
