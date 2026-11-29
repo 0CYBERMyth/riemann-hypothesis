@@ -589,6 +589,28 @@ lemma Place.IsDisintegration.setLIntegral_slab (h : P.IsDisintegration volume J 
     _ = _ := lintegral_congr fun b ↦ by
       by_cases hb : c * b.val ∈ O <;> simp [indicator, mem_W, hb]
 
+/-- Let `g` be continuous on the skew elements and `V` a neighbourhood of `g t`. For every unit `y`
+close to zero, `g (b + t)` lies in `V` for all skew `b` in `y ȳ O`, that is, with
+`(y ȳ)⁻¹ b ∈ O`. -/
+private lemma eventually_forall_apply_add_mem {g : skewAdjoint A → ℝ≥0∞} (hg : Continuous g)
+    (t : skewAdjoint A) {V : Set ℝ≥0∞} (hV : V ∈ 𝓝 (g t)) :
+    ∀ᶠ y : Aˣ in comap Units.val (𝓝 0),
+      ∀ b : skewAdjoint A, (y * star y)⁻¹.val * b.val ∈ O → g (b + t) ∈ V := by
+  have h_cont : Continuous fun z : A × A ↦
+      g (skewPart (P.element * (z.1 * star z.1) * z.2) + t) := by fun_prop
+  have small : ∀ᶠ y in 𝓝 (0 : A), ∀ r ∈ (P.integers : Set A),
+      g (skewPart (P.element * (y * star y) * r) + t) ∈ V := by
+    refine isCompact_O.eventually_forall_of_forall_eventually fun r _ ↦ ?_
+    -- At `y = 0` the argument of `g` is `t`.
+    exact h_cont.tendsto' (0, r) (g t) (congrArg g (by ext; simp)) hV
+  filter_upwards [tendsto_comap small] with y hy b hb
+  have b_eq : skewPart (P.element * (y * star y).val * ((y * star y)⁻¹.val * b.val)) = b := by
+    ext
+    rw [mul_assoc, Units.mul_inv_cancel_left]
+    simp [skewAdjoint.star_val_eq, ← add_mul]
+  rw [← b_eq]
+  exact hy _ hb
+
 /-- The mean of a continuous function over the skew elements `t + b` with `b ∈ y ȳ O` tends to its
 value at `t` as the unit `y` tends to zero. The factor, the measure of the `b` with `y ȳ b ∈ O`, is
 the inverse of the measure of the skew elements of `y ȳ O`. -/
@@ -610,21 +632,8 @@ lemma IntegralPlace.tendsto_average_skew {g : skewAdjoint A → ℝ≥0∞} (hg 
     rw [mul_left_comm, ENNReal.inv_mul_cancel (by simp) (by simp [mul_eq_top]), mul_one]
   -- The values of `g` on these elements lie in any given neighbourhood of `g t` if `y` is small.
   have near {V : Set ℝ≥0∞} (hV : V ∈ 𝓝 (g t)) : ∀ᶠ y : Aˣ in comap Units.val (𝓝 0),
-      ∀ b : skewAdjoint A, (y * star y)⁻¹.val * b.val ∈ O → g (b + t) ∈ V := by
-    have h_cont : Continuous fun z : A × A ↦
-        g (skewPart (P.element * (z.1 * star z.1) * z.2) + t) := by fun_prop
-    have small : ∀ᶠ y in 𝓝 (0 : A), ∀ r ∈ (P.integers : Set A),
-        g (skewPart (P.element * (y * star y) * r) + t) ∈ V := by
-      refine isCompact_O.eventually_forall_of_forall_eventually fun r _ ↦ ?_
-      -- At `y = 0` the argument of `g` is `t`.
-      exact h_cont.tendsto' (0, r) (g t) (congrArg g (by ext; simp)) hV
-    filter_upwards [tendsto_comap small] with y hy b hb
-    have b_eq : skewPart (P.element * (y * star y).val * ((y * star y)⁻¹.val * b.val)) = b := by
-      ext
-      rw [mul_assoc, Units.mul_inv_cancel_left]
-      simp [skewAdjoint.star_val_eq, ← add_mul]
-    rw [← b_eq]
-    exact hy _ hb
+      ∀ b : skewAdjoint A, (y * star y)⁻¹.val * b.val ∈ O → g (b + t) ∈ V :=
+    eventually_forall_apply_add_mem hg t hV
   have ball_meas (y : Aˣ) : MeasurableSet {b : skewAdjoint A | (y * star y)⁻¹.val * b.val ∈ O} :=
     isOpen_O.measurableSet.preimage (by fun_prop)
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
