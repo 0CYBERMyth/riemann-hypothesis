@@ -627,6 +627,29 @@ lemma exists_perfect_valuationRing_factor {ψ : a.obj →ₐ[S] d.obj} {k : d.ob
   let β : V →ₐ[S] b.obj := (kerLiftAlg k).comp V.val
   exact ⟨⟨.of S V, hV_perf⟩, α.toLinearMap, β.toLinearMap, rfl, inferInstance, hV_val⟩
 
+/-- Let p^♭ kill the O^♭-module N, and let I be an ideal of the perfect S-algebra a such that the
+image of p^♭ in a divides every element of I, or is radical in a. Then for every perfect S-algebra
+D the map I ⊗ D ⊗ N ⊗ 𝔪 → a ⊗ D ⊗ N ⊗ 𝔪 is zero. -/
+private lemma rTensor_ideal_subtype_eq_zero (hN : ∀ x : N, pFlat • x = 0) (I : Ideal a.obj)
+    (hI : (∀ y ∈ I, algebraMap OFlat a.obj pFlat ∣ y) ∨ IsRadical (algebraMap OFlat a.obj pFlat))
+    (D : PerfectAlg p S) :
+    (I.restrictScalars S).subtype.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)) = 0 := by
+  ext y w x m
+  -- Write `m = s • c` with `pFlat ∣ s ^ j`; then `pFlat` divides `s * y` in both cases of `hI`.
+  obtain ⟨s, c, rfl, j, hj : pFlat ∣ s ^ j⟩ := m.exists_smul_eq pFlat_ne_zero
+  obtain ⟨y', hy'⟩ : algebraMap OFlat a.obj pFlat ∣ algebraMap OFlat a.obj s * y := by
+    rcases hI with h_dvd | h_rad
+    · exact (h_dvd y y.property).mul_left _
+    · refine (h_rad j _ ?_).mul_right _
+      simpa only [map_pow] using map_dvd (algebraMap OFlat a.obj) hj
+  -- Move `s` from `m` to `y`, and `pFlat` back to `x`, which it kills by `hN`.
+  calc (y : a.obj) ⊗ₜ[S] (w ⊗ₜ[OFlat] (x ⊗ₜ[OFlat] (s • c)))
+    _ = (algebraMap OFlat a.obj s * y) ⊗ₜ[S] (w ⊗ₜ[OFlat] (x ⊗ₜ[OFlat] c)) := by
+      rw [tmul_smul, tmul_smul, ← smul_tmul, Algebra.smul_def]
+    _ = y' ⊗ₜ[S] (w ⊗ₜ[OFlat] ((pFlat • x) ⊗ₜ[OFlat] c)) := by
+      rw [hy', ← Algebra.smul_def, smul_tmul, ← tmul_smul, smul_tmul']
+    _ = 0 := by simp [hN]
+
 /-- Let φ: b → d be a map of perfect S-algebras, a a perfect S-algebra, and let p^♭ kill the
 O^♭-module N. Let I be an ideal of a such that the image of p^♭ in a divides every element of I,
 or is radical in a. Then a nonzero class z in H^n(ℤ[h_b]/ℤ[im h_d], D ↦ a ⊗ D ⊗ N ⊗ 𝔪) stays
@@ -638,22 +661,8 @@ lemma tensorPush_quotient_ne_zero (hN : ∀ x : N, pFlat • x = 0) (hz : z ≠ 
   -- It is enough that `I ⊗ D ⊗ N ⊗ 𝔪 → a ⊗ D ⊗ N ⊗ 𝔪` is zero: then the coefficients for `a` and
   -- for `a ⧸ I` are isomorphic.
   have h_zero (D : PerfectAlg p S) :
-      (I.restrictScalars S).subtype.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)) = 0 := by
-    ext y w x m
-    -- Write `m = s • c` with `pFlat ∣ s ^ j`; then `pFlat` divides `s * y` in both cases of `hI`.
-    obtain ⟨s, c, rfl, j, hj : pFlat ∣ s ^ j⟩ := m.exists_smul_eq pFlat_ne_zero
-    obtain ⟨y', hy'⟩ : algebraMap OFlat a.obj pFlat ∣ algebraMap OFlat a.obj s * y := by
-      rcases hI with h_dvd | h_rad
-      · exact (h_dvd y y.property).mul_left _
-      · refine (h_rad j _ ?_).mul_right _
-        simpa only [map_pow] using map_dvd (algebraMap OFlat a.obj) hj
-    -- Move `s` from `m` to `y`, and `pFlat` back to `x`, which it kills by `hN`.
-    calc (y : a.obj) ⊗ₜ[S] (w ⊗ₜ[OFlat] (x ⊗ₜ[OFlat] (s • c)))
-      _ = (algebraMap OFlat a.obj s * y) ⊗ₜ[S] (w ⊗ₜ[OFlat] (x ⊗ₜ[OFlat] c)) := by
-        rw [tmul_smul, tmul_smul, ← smul_tmul, Algebra.smul_def]
-      _ = y' ⊗ₜ[S] (w ⊗ₜ[OFlat] ((pFlat • x) ⊗ₜ[OFlat] c)) := by
-        rw [hy', ← Algebra.smul_def, smul_tmul, ← tmul_smul, smul_tmul']
-      _ = 0 := by simp [hN]
+      (I.restrictScalars S).subtype.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)) = 0 :=
+    rTensor_ideal_subtype_eq_zero hN I hI D
   have h_bij (D : PerfectAlg p S) :
       Bijective ((I.restrictScalars S).mkQ.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat))) :=
     ⟨ker_eq_bot.mp (by rw [rTensor_mkQ, h_zero, range_zero]),
