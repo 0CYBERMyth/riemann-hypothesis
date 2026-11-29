@@ -827,6 +827,8 @@ lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
       simp [toSquareBlockProp_def, diagonal_apply, Matrix.one_apply, ha, h_one]
     simp [h_block]
 
+/-- If `g` and `h` keep the line of `e_i` modulo `w` and one of them has a vanishing residue in the
+`(i, i)` entry, then their product keeps the line and has a vanishing residue there too. -/
 private lemma KeepsLineMod.mul_residue_eq_zero {g h : GL n (LocField w)}
     (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
     (h_zero : residueOrZero (g i i) = 0 ∨ residueOrZero (h i i) = 0) :
