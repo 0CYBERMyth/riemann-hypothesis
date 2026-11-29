@@ -284,7 +284,7 @@ noncomputable def classUnipotentToInf (c : S.Classes) :
     S.classUnipotent c →* InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU :=
   .mk' (fun γ v ↦ ⟨S.ratToInf γ v, γ.property.1.ratToInf_mem_agreeWithOneOn v⟩) (by aesop)
 
-/-- Evaluating `(classUnipotentToInf c γ v : 𝔰.G₁)` at `v` equals
+/-- The component at `v` of `classUnipotentToInf c γ`, seen in `G₁`, is
 `S.ratToInf γ v`. -/
 lemma coe_classUnipotentToInf_apply {c : S.Classes} (γ : S.classUnipotent c) (v : InfinitePlace E) :
     (classUnipotentToInf c γ v : 𝔰.G₁) = S.ratToInf γ v := rfl
