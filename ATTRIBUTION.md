@@ -59,7 +59,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/General/Analysis/MeanValueAndTaylor.lean` | `New.exists_contDiff_eventuallyEq` | `SmoothBumpFunction.contMDiff_smul`, `SmoothPartitionOfUnity.contMDiff_smul` | `Mathlib/Geometry/Manifold/BumpFunction.lean`, `Mathlib/Geometry/Manifold/PartitionOfUnity.lean` |
 | `src/Lib/General/Analysis/PackingAndSobolev.lean` | `New.encard_le_of_separated` | `Besicovitch.card_le_of_separated` | `Mathlib/MeasureTheory/Covering/BesicovitchVectorSpace.lean` |
 | `src/Lib/General/Combinatorics.lean` | `rootCoeffEval_map` | `WittVector.IsPoly.map` | `Mathlib/RingTheory/WittVector/IsPoly.lean` |
-| `src/Lib/General/Geometry/DenseComplexPoints.lean` | `New.IsSeparatingFamily.hom_ext` | `AlgebraicGeometry.ext_of_isDominant_of_isSeparated`, `AlgebraicGeometry.ext_of_fromSpecResidueField_eq` | `Mathlib/AlgebraicGeometry/Morphisms/Separated.lean` |
 | `src/Lib/General/Geometry/DenseComplexPoints.lean` | `New.exists_valuation_le_pow_of_maximalIdeal_le` | `ringKrullDim_eq_one_iff_of_isLocalRing_isDomain` | `Mathlib/RingTheory/KrullDimension/LocalRing.lean` |
 | `src/Lib/General/Geometry/DenseComplexPoints.lean` | `New.exists_valuative_arc_of_isDenseFamily` | `AlgebraicGeometry.ValuativeCriterion.Existence.specializingMap` | `Mathlib/AlgebraicGeometry/ValuativeCriterion.lean` |
 | `src/Lib/General/Geometry/DenseComplexPoints.lean` | `New.height_map_C_le_one` | `Ideal.map_height_le_one_of_mem_minimalPrimes` | `Mathlib/RingTheory/Ideal/KrullsHeightTheorem.lean` |
