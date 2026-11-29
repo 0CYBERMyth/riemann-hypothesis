@@ -861,6 +861,101 @@ lemma spaceChar_mul_spaceChar_eq_iff {E : Type} [Field E] [CMType E] [WeilData E
   rw [h_mul, ← map_inv, ← spaceChar_rankTwist h_even]
   simp only [AutChar.spaceChar, mul_left_inj, AutChar.baseChange_injective.eq_iff]
 
+/-- For a modulus `𝔪` and a tame character `𝔠` ramified exactly at `𝔪.places`, there is a
+reduction ring homomorphism `π : SemilocalField.O →+* 𝔪.ResidueRing` that is local, onto,
+compatible with `𝔠.semilocalChar` and `𝔪.reduction`, together with a continuous right inverse `ρ`
+of `evalPlaces 𝔠.ramifiedPlaces`. -/
+private lemma exists_semilocalModReduction {E : Type} [Field E] [CMType E]
+    {μ : NumberField.InfinitePlace E → ℤ} (𝔪 : Modulus E) (𝔠 : SplitTameChar E μ)
+    (h_ramified : (𝔠.ramifiedPlaces : Set (FinPlace E)) = 𝔪.places)
+    (h_reads : ReadsAt 𝔪.places (evalPlaces 𝔠.ramifiedPlaces)) :
+    ∃ (π : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces) →+* 𝔪.ResidueRing)
+      (ρ : LocProd 𝔠.ramifiedPlaces → 𝔸f E),
+      Continuous ρ ∧
+      (∀ y : LocProd 𝔠.ramifiedPlaces, evalPlaces 𝔠.ramifiedPlaces (ρ y) = y) ∧
+      IsLocalHom π ∧
+      Function.Surjective π ∧
+      (∀ u : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces), IsUnit u →
+        𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u)) ∧
+      ∀ (z : 𝔸f E) (hz : evalPlaces 𝔠.ramifiedPlaces z ∈ SemilocalField.O),
+        π ⟨evalPlaces 𝔠.ramifiedPlaces z, hz⟩ = 𝔪.reduction
+          ⟨idem 𝔪.places * z, (h_reads.mem_iff z).1 hz⟩ := by
+  -- `ρ` is a continuous section of the projection `evalPlaces 𝔠.ramifiedPlaces` to the components
+  -- at `𝔪`.
+  obtain ⟨ρ, hρ_cont, ev_ρ, ρ_ev⟩ := h_reads.exists_section.2
+  let ev : Ô E →+* SemilocalField.O := (evalPlaces 𝔠.ramifiedPlaces).restrict _ _ evalPlaces_mem_O
+  let sec (y : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces)) : Ô E :=
+    ⟨ρ y, by simpa [← ρ_ev, ev_ρ] using (h_reads.mem_iff (ρ y)).1 (by simp [ev_ρ])⟩
+  have h_sec : Function.RightInverse sec ev := fun y ↦ Subtype.ext (ev_ρ y)
+  -- Reduction modulo `𝔪` only sees these components, so it factors as `π ∘ ev`.
+  have h_ker : ker ev ≤ ker 𝔪.reduction := fun y hy ↦ by
+    rw [mem_ker, ← map_zero 𝔪.reduction]
+    exact 𝔪.reduction_congr fun w hw ↦
+      congrFun (congrArg Subtype.val hy) ⟨w, h_ramified.ge hw⟩
+  let π : SemilocalField.O →+* 𝔪.ResidueRing := ev.liftOfRightInverse sec h_sec ⟨𝔪.reduction, h_ker⟩
+  -- `π` is compatible with the residue maps, so it detects units; it is onto since
+  -- `𝔪.reduction` is onto.
+  have π_res (i : 𝔠.ramifiedPlaces) (u : SemilocalField.O) :
+      modulusResidue 𝔪 (h_ramified.le i.property) (π u) = residueAt i u :=
+    (modulusResidue_reduction 𝔪 (h_ramified.le i.property) (sec u)).trans
+      (congrArg (IsLocalRing.residue (LocInt i.val)) (Subtype.ext (congrFun (ev_ρ u) i)))
+  have π_local : IsLocalHom π := by
+    refine ⟨fun u hu ↦ isUnit_iff_residueAt_ne_zero.2 fun i ↦ ?_⟩
+    rw [← π_res]
+    exact (hu.map _).ne_zero
+  have π_surj : Function.Surjective π :=
+    𝔪.reduction_surjective.forall.2 fun y ↦ ⟨ev y, liftOfRightInverse_comp_apply ..⟩
+  -- On units both characters are the product of the residue characters `𝔠.tamePart`.
+  have π_char (u : SemilocalField.O) (hu : IsUnit u) :
+      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u) := calc
+    _ = ∏ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (residueAt i u) :=
+        𝔠.localChar_apply_of_isUnit _ u hu
+    _ = ∏ᶠ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (modulusResidue 𝔪 (h_ramified.le i.2) (π u)) := by
+        simp only [π_res, finprod_eq_prod_of_fintype]
+    _ = ∏ᶠ w : 𝔪.places, 𝔠.tamePart w (modulusResidue 𝔪 w.property (π u)) :=
+        finprod_comp_equiv (f := fun w : 𝔪.places ↦ 𝔠.tamePart w (modulusResidue 𝔪 w.2 (π u)))
+          (.subtypeEquivRight (Set.ext_iff.1 h_ramified))
+  refine ⟨π, ρ, hρ_cont, ev_ρ, π_local, π_surj, π_char, fun z hz ↦ ?_⟩
+  exact congrArg 𝔪.reduction (Subtype.ext (ρ_ev z))
+
+/-- Lifting a matrix function modulo `𝔪` to adeles agrees with lifting it along a compatible
+reduction `π : SemilocalField.O →+* 𝔪.ResidueRing` and evaluating at `𝔠.ramifiedPlaces`; the lifted
+local function is locally constant. -/
+private lemma liftFn_eq_and_isLocallyConstant_liftIntegralFn {E : Type} [Field E] [CMType E]
+    {μ : NumberField.InfinitePlace E → ℤ} (𝔪 : Modulus E) (𝔠 : SplitTameChar E μ)
+    (h_reads : ReadsAt 𝔪.places (evalPlaces 𝔠.ramifiedPlaces))
+    (π : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces) →+* 𝔪.ResidueRing)
+    (π_ev : ∀ (z : 𝔸f E) (hz : evalPlaces 𝔠.ramifiedPlaces z ∈ SemilocalField.O),
+      π ⟨evalPlaces 𝔠.ramifiedPlaces z, hz⟩ = 𝔪.reduction
+        ⟨idem 𝔪.places * z, (h_reads.mem_iff z).1 hz⟩)
+    {ρ : LocProd 𝔠.ramifiedPlaces → 𝔸f E} (hρ_cont : Continuous ρ)
+    (ev_ρ : ∀ y : LocProd 𝔠.ramifiedPlaces, evalPlaces 𝔠.ramifiedPlaces (ρ y) = y)
+    {n n' : Type} [Fintype n] [Fintype n'] (Φ : Matrix n' n 𝔪.ResidueRing → ℂ) :
+    𝔪.liftFn (Φ ∘ vecToMatrix) =
+        (fun y ↦ liftIntegralFn π Φ (vecToMatrix (evalPlaces 𝔠.ramifiedPlaces ∘ y))) ∧
+      IsLocallyConstant (liftIntegralFn π Φ) := by
+  -- Lifting from `𝔪.ResidueRing` to adeles is lifting along `π`, then reading the components.
+  have h_lift : 𝔪.liftFn (Φ ∘ vecToMatrix) = fun y ↦
+      liftIntegralFn π Φ (vecToMatrix (evalPlaces 𝔠.ramifiedPlaces ∘ y)) := by
+    ext y
+    rw [liftFn_apply, liftIntegralFn, mk'_apply]
+    have h_int : (∀ i : n' × n, idem 𝔪.places * y i ∈ Ô E) ↔
+        ∀ (i : n') (j : n), vecToMatrix (evalPlaces 𝔠.ramifiedPlaces ∘ y) i j ∈
+          SemilocalField.O := by
+      simp [vecToMatrix, h_reads.mem_iff]
+    by_cases h : ∀ i : n' × n, idem 𝔪.places * y i ∈ Ô E
+    · rw [dite_eq_left h, dite_eq_left (h_int.1 h)]
+      exact congrArg Φ (Matrix.ext fun i j ↦ (π_ev (y (i, j)) (h_int.1 h i j)).symm)
+    · rw [dite_eq_right h, dite_eq_right (mt h_int.2 h)]
+  refine ⟨h_lift, ?_⟩
+  classical
+  have h_schwartz : IsSchwartzBruhat 𝔪.places (𝔪.liftFn (Φ ∘ vecToMatrix)) :=
+    isSchwartzBruhat_liftFn 𝔪 (Φ ∘ vecToMatrix)
+  rw [h_lift] at h_schwartz
+  simpa [Function.comp_def, ev_ρ] using
+    h_schwartz.locally_constant.comp_continuous (f := fun y ↦ ρ ∘ matrixToVec y)
+      (by fun_prop [matrixToVec])
+
 variable {E : Type} [Field E] [CMType E] [WeilData E] {n a b : Type} [Fintype n] [DecidableEq n]
   [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] {s : n → ℤˣ} {t : a → ℤˣ} {t' : b → ℤˣ}
   (W : Space E n s) (V : Space E a t) (V' : Space E b t')
@@ -887,70 +982,15 @@ lemma exists_areMatched_modDatum_eq (σ : b ⊕ a ≃ n) {μ : NumberField.Infin
   -- `Φ'` and `Ψ'` are the lifts along the reduction `π` from the local integers to `𝔪.ResidueRing`.
   have h_reads : ReadsAt 𝔪.places (evalPlaces 𝔠.ramifiedPlaces) := by
     simpa only [h_ramified] using 𝔠.readsAt
-  -- `ρ` is a continuous section of the projection `evalPlaces 𝔠.ramifiedPlaces` to the components
-  -- at `𝔪`
-  obtain ⟨ρ, hρ_cont, ev_ρ, ρ_ev⟩ := h_reads.exists_section.2
-  let ev : Ô E →+* SemilocalField.O := (evalPlaces 𝔠.ramifiedPlaces).restrict _ _ evalPlaces_mem_O
-  let sec (y : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces)) : Ô E :=
-    ⟨ρ y, by simpa [← ρ_ev, ev_ρ] using (h_reads.mem_iff (ρ y)).1 (by simp [ev_ρ])⟩
-  have h_sec : Function.RightInverse sec ev := fun y ↦ Subtype.ext (ev_ρ y)
-  -- reduction modulo `𝔪` only sees these components, so it factors as `π ∘ ev`
-  have h_ker : ker ev ≤ ker 𝔪.reduction := fun y hy ↦ by
-    rw [mem_ker, ← map_zero 𝔪.reduction]
-    exact 𝔪.reduction_congr fun w hw ↦
-      congrFun (congrArg Subtype.val hy) ⟨w, h_ramified.ge hw⟩
-  let π : SemilocalField.O →+* 𝔪.ResidueRing := ev.liftOfRightInverse sec h_sec ⟨𝔪.reduction, h_ker⟩
-  -- `π` is compatible with the residue maps, so it detects units; it is onto since
-  -- `𝔪.reduction` is onto
-  have π_res (i : 𝔠.ramifiedPlaces) (u : SemilocalField.O) :
-      modulusResidue 𝔪 (h_ramified.le i.property) (π u) = residueAt i u :=
-    (modulusResidue_reduction 𝔪 (h_ramified.le i.property) (sec u)).trans
-      (congrArg (IsLocalRing.residue (LocInt i.val)) (Subtype.ext (congrFun (ev_ρ u) i)))
-  have π_local : IsLocalHom π := by
-    refine ⟨fun u hu ↦ isUnit_iff_residueAt_ne_zero.2 fun i ↦ ?_⟩
-    rw [← π_res]
-    exact (hu.map _).ne_zero
-  have π_surj : Function.Surjective π :=
-    𝔪.reduction_surjective.forall.2 fun y ↦ ⟨ev y, liftOfRightInverse_comp_apply ..⟩
-  -- on units both characters are the product of the residue characters `𝔠.tamePart`
-  have π_char (u : SemilocalField.O) (hu : IsUnit u) :
-      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u) := calc
-    _ = ∏ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (residueAt i u) :=
-        𝔠.localChar_apply_of_isUnit _ u hu
-    _ = ∏ᶠ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (modulusResidue 𝔪 (h_ramified.le i.2) (π u)) := by
-        simp only [π_res, finprod_eq_prod_of_fintype]
-    _ = ∏ᶠ w : 𝔪.places, 𝔠.tamePart w (modulusResidue 𝔪 w.property (π u)) :=
-        finprod_comp_equiv (f := fun w : 𝔪.places ↦ 𝔠.tamePart w (modulusResidue 𝔪 w.2 (π u)))
-          (.subtypeEquivRight (Set.ext_iff.1 h_ramified))
-  -- lifting from `𝔪.ResidueRing` to adeles is lifting along `π`, then reading the components
-  have π_ev (z : 𝔸f E) (hz : evalPlaces 𝔠.ramifiedPlaces z ∈ SemilocalField.O) :
-      π ⟨evalPlaces 𝔠.ramifiedPlaces z, hz⟩ = 𝔪.reduction
-        ⟨idem 𝔪.places * z, (h_reads.mem_iff z).1 hz⟩ :=
-    congrArg 𝔪.reduction (Subtype.ext (ρ_ev z))
-  have h_lift {n n' : Type} [Fintype n] [Fintype n'] (Φ : Matrix n' n 𝔪.ResidueRing → ℂ) :
-      𝔪.liftFn (Φ ∘ vecToMatrix) = fun y ↦
-        liftIntegralFn π Φ (vecToMatrix (evalPlaces 𝔠.ramifiedPlaces ∘ y)) := by
-    ext y
-    rw [liftFn_apply, liftIntegralFn, mk'_apply]
-    have h_int : (∀ i : n' × n, idem 𝔪.places * y i ∈ Ô E) ↔
-        ∀ (i : n') (j : n), vecToMatrix (evalPlaces 𝔠.ramifiedPlaces ∘ y) i j ∈
-          SemilocalField.O := by
-      simp [vecToMatrix, h_reads.mem_iff]
-    by_cases h : ∀ i : n' × n, idem 𝔪.places * y i ∈ Ô E
-    · rw [dite_eq_left h, dite_eq_left (h_int.1 h)]
-      exact congrArg Φ (Matrix.ext fun i j ↦ (π_ev (y (i, j)) (h_int.1 h i j)).symm)
-    · rw [dite_eq_right h, dite_eq_right (mt h_int.2 h)]
-  have h_locally_const : IsLocallyConstant (liftIntegralFn π Ψ) := by
-    have h_schwartz : IsSchwartzBruhat 𝔪.places (𝔪.liftFn (Ψ ∘ vecToMatrix)) :=
-      isSchwartzBruhat_liftFn 𝔪 (Ψ ∘ vecToMatrix)
-    rw [h_lift] at h_schwartz
-    simpa [Function.comp_def, ev_ρ] using
-      h_schwartz.locally_constant.comp_continuous (f := fun y ↦ ρ ∘ matrixToVec y)
-        (by fun_prop [matrixToVec])
-  refine ⟨liftIntegralFn π Φ, liftIntegralFn π Ψ, h_locally_const,
+  obtain ⟨π, ρ, hρ_cont, ev_ρ, π_local, π_surj, π_char, π_ev⟩ :=
+    exists_semilocalModReduction 𝔪 𝔠 h_ramified h_reads
+  have hΦ := liftFn_eq_and_isLocallyConstant_liftIntegralFn 𝔪 𝔠 h_reads π π_ev hρ_cont ev_ρ Φ
+  have hΨ := liftFn_eq_and_isLocallyConstant_liftIntegralFn 𝔪 𝔠 h_reads π π_ev hρ_cont ev_ρ Ψ
+  refine ⟨liftIntegralFn π Φ, liftIntegralFn π Ψ, hΨ.2,
     h_matched.lift_of_reduction π π_local π_surj π_char, fun x ↦ ?_, fun v ↦ ?_⟩
-  all_goals
-    rw [modDatum, h_lift, ← h_ramified, localDatum]
+  · rw [modDatum, hΦ.1, ← h_ramified, localDatum]
+    rfl
+  · rw [modDatum, hΨ.1, ← h_ramified, localDatum]
     rfl
 
 /-- Let `W`, `V`, `V'` have ranks `|n| = |b| + |a|` (split by `σ`), `|a| = |b| + 2e` and `|b|`. Let
