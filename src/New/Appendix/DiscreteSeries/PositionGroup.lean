@@ -459,14 +459,12 @@ theorem IsStationary.period_lower_bound_of_surjective [Fintype X] [DecidableEq X
   let f : S →* positionGroup ε v :=
     ((MonoidHom.fst (USign ε) (USign η)).comp j).codRestrict _ fun s ↦ ⟨σ s, h_lowers s⟩
   have hf_val (s : S) : (f s : USign ε) = (j s).1 := rfl
-  have hf_proper : IsProperMap f :=
-    isProperMap_of_comp_of_inj (h_proper.continuous.subtype_mk _) continuous_subtypeVal
-      h_proper Subtype.val_injective
-  have hf : Measurable f := hf_proper.continuous.measurable
+  have hf : Continuous f := h_proper.continuous.subtype_mk _
   have : (ν.map f).IsMulRightInvariant := ⟨fun g ↦ by
     obtain ⟨t, rfl⟩ : ∃ t : S, f t = g := (h_onto g g.prop).imp fun _ ↦ Subtype.ext
     conv_rhs => rw [← map_mul_right_eq_self ν t]
     simp (disch := fun_prop) only [Measure.map_map, Function.comp_def, map_mul]⟩
+  have hf_proper : IsProperMap f := isProperMap_of_comp_of_t2 hf continuous_subtypeVal h_proper
   have : IsFiniteMeasureOnCompacts (ν.map f) :=
     ν.isFiniteMeasureOnCompacts_map_of_isProperMap hf_proper
   obtain ⟨h_int, h_vol⟩ := hP.integrable_periodIntegrand_and_measure_le h_steep hB h_sign_inl
@@ -479,9 +477,9 @@ theorem IsStationary.period_lower_bound_of_surjective [Fintype X] [DecidableEq X
   have h_integrand (s : S) : hP.periodIntegrand l k (f s) =
       l.laplaceIntegrand k j (fun s : S ↦ σ s - conj (σ s)) s := by
     simp [IsPosition.periodIntegrand, HCParam.laplaceIntegrand, hf_val, h_snd, h_sum]
-  rw [integral_map hf.aemeasurable h_int.aestronglyMeasurable] at h_vol
+  rw [integral_map hf.measurable.aemeasurable h_int.aestronglyMeasurable] at h_vol
   simpa only [Set.preimage_ofPred_eq, hf_val, h_snd, h_integrand] using
-    (Measure.le_map_apply hf.aemeasurable _).trans h_vol
+    (Measure.le_map_apply hf.measurable.aemeasurable _).trans h_vol
 
 end New.DiscreteSeries
 

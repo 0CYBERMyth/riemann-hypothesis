@@ -136,15 +136,11 @@ lemma localGroupAlgebra_le_endPreserving [ThePrime ℓ] [PadicIso ℓ] {w : FinP
   have h_ne (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : v ≠ w := by
     rintro rfl
     exact hw hv
-  -- `a` has component `1` at the places above `ℓ`, which differ from `w` and `star w`.
-  have h_a_one (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : a.atPlace v = 1 := by
-    have hv_star : ↑ℓ ∈ (star v).asIdeal := by rwa [mem_star_place, star_natCast]
-    exact mem_supportedOn.mp ha v (h_ne v hv) (h_ne (star v) hv_star)
-  have h_mul : g * a ∈ integralAbove n ℓ := by
-    refine mem_localLevel.mpr fun v hv ↦ ?_
-    rw [map_mul, h_a_one v hv, mul_one]
-    exact mem_localLevel.mp hg v hv
-  exact hf (g * a) h_mul i
+  -- The support of `a` misses the places above `ℓ`, so it is trivial there.
+  have h_away : a ∈ trivialOn n {v : FinPlace E | ↑ℓ ∈ v.asIdeal} :=
+    supportedOn_le_trivialOn (fun v hv ↦
+      ⟨h_ne v hv, h_ne (star v) (by rwa [mem_star_place, star_natCast])⟩) ha
+  exact hf (g * a) ((integralAbove n ℓ).mul_mem hg (trivialOn_le_localLevel h_away)) i
 
 /-- The action of G_f on forms of weight κ on V by right translation through the components at the
 places outside `D.places` and its conjugates. -/
