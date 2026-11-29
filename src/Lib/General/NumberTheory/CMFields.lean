@@ -204,7 +204,10 @@ lemma aeval_root_finAdele_map_conj_comp [IsCMField (AdjoinRoot P)] {c : E[X]}
     (hc : AdjoinRoot.mk P c = star (root P)) (q : (𝔸f E)[X]) :
     aeval (root P : 𝔸f (AdjoinRoot P)) ((q.map conj).comp (c.map (algebraMap E (𝔸f E)))) =
       star (aeval (root P : 𝔸f (AdjoinRoot P)) q) := by
-  rw [aeval_comp, aeval_root_finAdele_map, hc, ← star_algebraMap_finAdele]
+  have h_star : aeval (root P : 𝔸f (AdjoinRoot P)) (c.map (algebraMap E (𝔸f E))) =
+      star (root P : 𝔸f (AdjoinRoot P)) := by
+    rw [aeval_root_finAdele_map, hc, star_algebraMap_finAdele]
+  rw [aeval_comp, h_star]
   exact (map_aeval_eq_aeval_map (ψ := starRingEnd _) (φ := conj)
     (RingHom.ext fun a ↦ adeleMap_star (of P) a) q _).symm
 
