@@ -3,7 +3,6 @@ module
 import TauCeti.Analysis.Matrix.Accretive
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Algebra.Field
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -36,8 +35,6 @@ integral against Lebesgue measure gives the normalised formula by rescaling.
   (`Matrix.IsAccretive.det_ne_zero`).
 * `New.Fock.normalizedVolume`: Lebesgue measure divided by `π ^ card ι`, so that `exp (-|x|²)` has
   integral `1`.
-* `New.Fock.map_mulVec_addHaar_eq_smul`: the pushforward under an invertible complex matrix
-  `u`, whose real Jacobian is `‖det u‖ ^ 2`.
 * `New.Fock.integral_gauss`: if `A` is accretive, the integral of `exp (-x* A (x - a))` is
   `(det A)⁻¹`.
 
@@ -95,13 +92,6 @@ noncomputable def normalizedVolume (ι : Type*) [Fintype ι] : Measure (ι → �
   NNReal.pi⁻¹ ^ Fintype.card ι • volume
 
 instance : (normalizedVolume ι).IsAddHaarMeasure := .nnreal_smul _ (by simp [pi_ne_zero])
-
-/-- The image of an additive Haar measure `μ` on `ι → ℂ` under an invertible complex matrix `u` is
-`|det u|⁻² μ`. -/
-lemma map_mulVec_addHaar_eq_smul [DecidableEq ι]
-    {μ : Measure (ι → ℂ)} [μ.IsAddHaarMeasure] {u : Matrix ι ι ℂ} (hu : det u ≠ 0) :
-    μ.map (fun x : ι → ℂ ↦ u *ᵥ x) = (ENNReal.ofReal (‖u.det‖ ^ 2))⁻¹ • μ :=
-  TauCeti.map_mulVec_addHaar_eq_smul hu
 
 lemma star_dotProduct_self_eq_sum : star x ⬝ᵥ x = (∑ i : ι, ‖x i‖ ^ 2 : ℝ) := by
   simp [dotProduct, conj_mul']
