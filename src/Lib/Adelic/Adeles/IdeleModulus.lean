@@ -540,13 +540,12 @@ lemma adeleNorm_locIdele (w : FinPlace L) (y : (LocField w)ˣ) :
   by_cases hv : v = w.below K
   · subst hv
     simp [localNorm, ideleAt]
-  · -- Let `e` be the image in `𝔸f L` of the idempotent at `v`. It vanishes at `w`, and
-    -- `locIdele w y` is `1` away from `w`, so `e * locIdele w y = e`.
-    let e : 𝔸f L := finAdeleIncl K L (idem {v})
-    have e_mul : e * (locIdele w y).val = e := by
-      simp_all [e, DFunLike.ext_iff, ← and_forall_ne w, adeleMap_apply, eq_comm]
-    -- Take norms and look at `v`, where the norm of `e`, a power of the idempotent, is `1`.
-    simpa [e, adeleNorm_finAdeleIncl, hv] using congrArg (adeleNorm K L · v) e_mul
+  · -- Away from the place below `w`, every local factor of the norm is one.
+    rw [Units.coe_map, adeleNorm_eq_finiteAdeleNorm,
+      TauCeti.GlobalNumberFields.finiteAdeleNorm_apply, locIdele_apply_of_ne hv]
+    refine finprod_eq_one_of_forall_eq_one fun u ↦ ?_
+    have hne : u.val ≠ w := fun h ↦ hv (h ▸ IsDedekindDomain.HeightOneSpectrum.ext u.property.over)
+    rw [locIdele_apply_of_ne hne, map_one]
 
 variable (K L) in
 /-- The norm group in the finite ideles of a number field is open. -/

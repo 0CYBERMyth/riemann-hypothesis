@@ -337,6 +337,11 @@ def QZChar.toHom : Γ →* Multiplicative QZ :=
 /-- The kernel of a continuous character `χ : Γ → ℚ/ℤ`, as a subgroup of `Γ`. -/
 abbrev QZChar.ker : Subgroup Γ := (toHom χ).ker
 
+/-- A point lies in the kernel of a continuous character into `ℚ/ℤ` exactly when the character
+vanishes there. -/
+lemma QZChar.mem_ker_iff_val_eq_zero (g : Γ) : g ∈ ker χ ↔ χ.val g = 0 :=
+  ofAdd_eq_one
+
 /-- `QZChar.toHom χ` sends `g` to `χ g`, written multiplicatively. -/
 lemma QZChar.toHom_apply (g : Γ) : toHom χ g = Multiplicative.ofAdd ((χ : Γ → QZ) g) := rfl
 

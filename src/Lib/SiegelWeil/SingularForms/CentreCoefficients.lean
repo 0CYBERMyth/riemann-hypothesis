@@ -383,7 +383,6 @@ lemma lineShift_add (a b : Matrix Unit p (𝔸 E)) :
 /-- The shift n₊(0) is the identity. -/
 lemma lineShift_zero : A.lineShift B 0 = 1 := by simp [lineShift]
 /-- The shift n₊(a) = `A.lineShift B a` is continuous in the adelic row a. -/
-
 @[fun_prop]
 lemma continuous_lineShift : Continuous (A.lineShift B) := by
   unfold lineShift

@@ -85,6 +85,39 @@ private lemma New.GaloisRep.exists_forall_mk_eq_mk_mul_conjAtSplit {E : Type} [F
   rw [h_elt]
   exact mul_mem (inv_mem h_loc) h_mem
 
+/-- Let rational unitary matrices act on the function `f` on `Gf E n` through `ξ` (`h_rat`), and
+let `f` be invariant at level `𝔑` (`h_level`). If the cosets modulo `levelGU n 𝔑` of
+`toFinGL z * invTransposeGL t` and of `toFinGL z' * invTransposeGL u` agree, then
+`ξ z (f t) = ξ z' (f u)`. -/
+private lemma New.GaloisRep.apply_eq_apply_of_mk_eq_mk {E : Type} [Field E] [CMBase E] {n W : Type}
+    [Fintype n] [DecidableEq n] [Nonempty n] [AddCommGroup W] [Module ℂ W]
+    (ξ : Representation ℂ (GL n E) W) {f : Gf E n → W} {𝔑 : 𝓞 E}
+    (h_rat : ∀ y ∈ U (1 : Matrix n n E), ∃ c : Gf E n,
+      (∀ u : Gf E n, f (c * u) = ξ y (f u)) ∧ invTransposeGL c.val = toFinGL y)
+    (h_level : ∀ u : Gf E n, invTransposeGL u.val ∈ levelGU n 𝔑 → u ∈ rightStabilizer f)
+    {z z' : GL n E} {t u : Gf E n}
+    (h_eq : (⟦toFinGL z * invTransposeGL t.val⟧ : GL n (𝔸f E) ⧸ levelGU n 𝔑) =
+      ⟦toFinGL z' * invTransposeGL u.val⟧) :
+    ξ z (f t) = ξ z' (f u) := by
+  -- With `z' = z * y`, the matrix `y` is unitary, since `u` and `t` both give definite frames for
+  -- the form `1`.
+  have h_frame (u : Gf E n) : IsSignedFrameFor (invTransposeGL u.val) 1 1 :=
+    isSignedFrameFor_one (entryConj u)
+  obtain ⟨y, rfl⟩ : ∃ a : GL n E, z * a = z' := mul_left_surjective z z'
+  have h_mem : (invTransposeGL t.val)⁻¹ * (toFinGL y * invTransposeGL u.val) ∈ levelGU n 𝔑 := by
+    simpa [mul_assoc] using QuotientGroup.eq.mp h_eq
+  have h_scalar :
+      IsScalarFrame ((invTransposeGL t.val)⁻¹ * toFinGL y * invTransposeGL u.val)⁻¹ 1 := by
+    simpa [mul_assoc] using levelGU.isScalarFrame_inv_one h_mem
+  have hy : y ∈ U (1 : Matrix n n E) := mem_unitaryGroupOf_iff.2 <|
+    ((h_frame u).conjTranspose_mul_mul_eq_smul (h_frame t) h_scalar).trans (by simp)
+  obtain ⟨c, hc_f, hc⟩ := h_rat y hy
+  have h_stab : t⁻¹ * c * u ∈ rightStabilizer f :=
+    h_level _ (by simpa [← hc, mul_assoc] using h_mem)
+  have h_fix : f (t * (t⁻¹ * c * u)) = f t := h_stab t
+  have h_ft : f t = ξ y (f u) := by simpa [← hc_f u, mul_assoc] using h_fix.symm
+  simp [h_ft]
+
 /-- Extension of a function `f` on `Gf E n`, on which rational unitary matrices act through `ξ`
 (`h_rat`) and which is invariant at level `𝔑` (`h_level`), to a function `φ` on `GL n (𝔸f E)`. `φ`
 agrees with `f` on `Gf E n` embedded by `invTransposeGL`, is right invariant under `levelGU n 𝔑`,
@@ -112,22 +145,8 @@ lemma New.GaloisRep.exists_frame_extension {E : Type} [Field E] [CMBase E] {n W 
   let φ (x : GL n (𝔸f E)) : W := Q.extend (fun p ↦ ξ p.1 (f p.2)) 0 ⟦x⟧
   -- Well defined: if `(z * y, u)` and `(z, t)` give the same coset, then `y` is unitary, since
   -- `u` and `t` both give definite frames for the form `1`.
-  have h_factors : (fun p : GL n E × Gf E n ↦ ξ p.1 (f p.2)).FactorsThrough Q := by
-    rintro ⟨z, t⟩ ⟨z', u⟩ h_eq
-    obtain ⟨y, rfl⟩ : ∃ a : GL n E, z * a = z' := mul_left_surjective z z'
-    have h_mem : (invTransposeGL t.val)⁻¹ * (toFinGL y * invTransposeGL u.val) ∈ levelGU n 𝔑 := by
-      simpa [mul_assoc] using QuotientGroup.eq.mp h_eq
-    have h_scalar :
-        IsScalarFrame ((invTransposeGL t.val)⁻¹ * toFinGL y * invTransposeGL u.val)⁻¹ 1 := by
-      simpa [mul_assoc] using levelGU.isScalarFrame_inv_one h_mem
-    have hy : y ∈ U (1 : Matrix n n E) := mem_unitaryGroupOf_iff.2 <|
-      ((h_frame u).conjTranspose_mul_mul_eq_smul (h_frame t) h_scalar).trans (by simp)
-    obtain ⟨c, hc_f, hc⟩ := h_rat y hy
-    have h_stab : t⁻¹ * c * u ∈ rightStabilizer f :=
-      h_level _ (by simpa [← hc, mul_assoc] using h_mem)
-    have h_fix : f (t * (t⁻¹ * c * u)) = f t := h_stab t
-    have h_ft : f t = ξ y (f u) := by simpa [← hc_f u, mul_assoc] using h_fix.symm
-    simp [h_ft]
+  have h_factors : (fun p : GL n E × Gf E n ↦ ξ p.1 (f p.2)).FactorsThrough Q :=
+    fun _ _ h_eq ↦ apply_eq_apply_of_mk_eq_mk ξ h_rat h_level h_eq
   have hφ {p : GL n E × Gf E n} {x : GL n (𝔸f E)} (h : Q p = ⟦x⟧) : φ x = ξ p.1 (f p.2) := by
     simp [φ, ← h, h_factors.extend_apply]
   have hφ_zero {x : GL n (𝔸f E)} (h : ¬∃ p : GL n E × Gf E n, Q p = ⟦x⟧) : φ x = 0 :=
