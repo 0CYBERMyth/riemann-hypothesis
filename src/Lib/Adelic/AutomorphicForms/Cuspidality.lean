@@ -103,8 +103,8 @@ noncomputable def cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : �
 /-- The cuspidality constant `cuspConst E n N` is at least `1`. -/
 lemma one_le_cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : ℕ) :
     1 ≤ cuspConst E n N := by
-  rw [cuspConst, rootDiscr_def, ← add_assoc]
-  bound
+  rw [cuspConst, ← add_assoc]
+  exact le_add_of_nonneg_left (by positivity [rootDiscr_pos E])
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {V : Space E n s} {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ}
