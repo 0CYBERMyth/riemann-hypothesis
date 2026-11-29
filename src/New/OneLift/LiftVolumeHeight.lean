@@ -201,12 +201,6 @@ lemma heckeValueProd_div_ne_zero (j : D.LiftIndex) (ϑ : D.Twist) :
     heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0 := by
   simp [heckeValueProd_div_eq, twistFactor_ne_zero]
 
-/-- The Hecke-value ratio for a comparison operator is nonzero. -/
-lemma IsComparisonOperator.ratio_ne_zero {j : D.LiftIndex}
-    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} :
-    (self : IsComparisonOperator j U) → ∀ ϑ : D.Twist, heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0 :=
-  fun _ ↦ heckeValueProd_div_ne_zero j
-
 /-- The adjoint of the gluing map `glue j ϑ` takes the lift of `y` at the twist `ϑ` to
 `c′_ϑ⁻¹ Θ° y`, where `c′_ϑ = twistFactor j ϑ` and `Θ° = periodLift j`. -/
 lemma adjoint_glue_goodLift (j : D.LiftIndex) (ϑ : D.Twist) (y : D.goodForms (D.spaceW j)) :
