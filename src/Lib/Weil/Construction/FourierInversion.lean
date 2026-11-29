@@ -80,7 +80,8 @@ lemma out (K H : AddSubgroup A) :
   lift x to K using hx
   simp only [← mk_eq_mk_iff_sub_mem, QuotientAddGroup.out_eq', existsUnique_eq']
 
-/-- Two indices of a representative system are equal when their difference lies in `H`. -/
+/-- Two indices `i`, `j` of a representative system `y` are equal if
+`y i - y j ∈ H`. -/
 lemma eq_of_sub_mem (hy : IsRepresentativeSystem y K H) {i j : ι} (h_mem : y i - y j ∈ H) : i = j :=
   (hy.existsUnique _ (hy.mem i)).unique (by simp) h_mem
 
