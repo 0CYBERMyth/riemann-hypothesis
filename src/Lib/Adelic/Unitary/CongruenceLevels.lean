@@ -580,7 +580,7 @@ of K₀ supported at the w_i and their conjugates whose reductions modulo the w_
 @[local grind]
 noncomputable def liftResidue : stdLevel E n := (exists_reduceFamily_eq s).choose
 
-/-- The chosen lift `liftResidue s` is supported at the places `w i`. -/
+/-- The chosen lift `liftResidue s` is supported at the places `w i` and their conjugates. -/
 lemma liftResidue_mem_supportedOn : (liftResidue s).val ∈ Gf.supportedOn n (Set.range w) :=
   (exists_reduceFamily_eq s).choose_spec.1
 
