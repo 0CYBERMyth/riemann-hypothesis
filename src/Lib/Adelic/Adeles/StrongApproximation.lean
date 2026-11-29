@@ -9,6 +9,7 @@ import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
 import Mathlib.Topology.Compactness.Paracompact
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Unitary.Defs
 public import Lib.General.Analysis.FourierTransforms
@@ -280,10 +281,9 @@ lemma one_le_prod_norm_Φ {y : E} (hy_int : IsIntegral ℤ y) (hy : y ≠ 0) :
 /-- For `E` totally complex, the trace of `x` is `∑ w, 2 Re (Φ w x)` over the infinite places `w`,
 where `Φ w` is the chosen embedding at `w`. -/
 lemma trace_eq_sum_Φ (x : E) : trace ℚ E x = ∑ w : InfinitePlace E, 2 * (Φ w x).re := by
-  -- take real parts in the sum over all embeddings, which come in conjugate pairs
-  have h_sum : (trace ℚ E x : ℂ) = ∑ σ : E →+* ℂ, σ x :=
-    (trace_eq_sum_embeddings ℂ).trans ((RingHom.equivRatAlgHom E ℂ).sum_comp fun σ ↦ σ x).symm
-  simpa [sum_embeddings_eq_sum_pairs, two_mul] using congrArg Complex.re h_sum
+  -- Pair the real parts of conjugate embeddings.
+  simpa [sum_embeddings_eq_sum_pairs, two_mul] using
+    (TauCeti.NumberField.sum_re_embeddings_eq_trace x).symm
 
 /-! ### The annihilator of the rational points -/
 
