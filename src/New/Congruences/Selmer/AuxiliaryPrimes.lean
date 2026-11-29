@@ -153,9 +153,7 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
   -- The local logarithm applies the character sending g to one to the reduced unit part.
   let lg : (LocField P)ˣ →* Multiplicative (ZMod q) := log.comp unitPartResidue
   have hu_res : unitPartResidue u = g := v.unitPartResidue_coe _ _ ⟨u, hu⟩
-  have hlg_u : lg u = ofAdd 1 := by
-    change log (unitPartResidue u) = ofAdd 1
-    rw [hu_res, h_log]
+  have hlg_u : lg u = ofAdd 1 := by simp [lg, hu_res, h_log]
   refine ⟨lg, hlg_u, fun t ht ↦ by simp [lg, h_residue_one t ht], fun t ht ↦ ?_⟩
   -- The reduced unit part is a power of g whose k-th power is one.
   obtain ⟨e, he⟩ : ∃ e : ℤ, g ^ e = unitPartResidue t := h_gen (unitPartResidue t)
