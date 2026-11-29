@@ -220,20 +220,26 @@ lemma norm_zeta_sub_one_pow {m : ℕ} (hζ : IsPrimitiveRoot ζ (p ^ (m + 1))) :
     ‖ζ - 1‖ ^ φ (p ^ (m + 1)) = ‖(p : F)‖ :=
   hζ.norm'_sub_one_pow_totient_prime_pow
 
+/-- The norm of the value of a split polynomial is the norm of its leading coefficient times
+the product of the distances from the evaluation point to its roots, counted with multiplicity. -/
+lemma norm_aeval_eq_mul_prod_norm_sub {K L : Type*} [Field K] [NormedField L] [Algebra K L]
+    {f : K[X]} (hf : f.Splits) (x : L) :
+    ‖aeval x f‖ = ‖algebraMap K L f.leadingCoeff‖ *
+      (f.roots.map fun w : K ↦ ‖x - algebraMap K L w‖).prod := by
+  nth_rw 1 [hf.eq_prod_roots]
+  simp [← normHom_apply, map_multiset_prod]
+
 /-- Let K be algebraically closed, L a normed field over K, f in K[X] with leading coefficient
 a, x in L, r ≥ 0. If ‖x − w‖ ≥ r for every root w of f, then ‖f(x)‖ ≥ ‖a‖ r^(deg f). -/
 lemma pow_le_norm_aeval {K L : Type*} [Field K] [IsAlgClosed K] [NormedField L] [Algebra K L]
     (f : K[X]) (x : L) {r : ℝ} (hr_nonneg : 0 ≤ r)
     (h_roots_far : ∀ w ∈ f.roots, r ≤ ‖x - algebraMap K L w‖) :
     ‖algebraMap K L f.leadingCoeff‖ * r ^ f.natDegree ≤ ‖aeval x f‖ := by
-  -- Factor `f` into linear factors and bound each of the `deg f` factors `x - w` below by `r`.
-  have h_norm_aeval : ‖aeval x f‖ = ‖algebraMap K L f.leadingCoeff‖ *
-      (f.roots.map fun w : K ↦ ‖x - algebraMap K L w‖).prod := by
-    nth_rw 1 [(splits f).eq_prod_roots]
-    simp [← normHom_apply, map_multiset_prod]
+  -- Bound each of the `deg f` factors `x - w` below by `r`.
+  rw [norm_aeval_eq_mul_prod_norm_sub (splits f) x]
   have h_prod : r ^ f.roots.card ≤ (f.roots.map fun w : K ↦ ‖x - algebraMap K L w‖).prod := by
     simpa using prod_map_le_prod_map₀ (fun _ ↦ r) _ (fun _ _ ↦ hr_nonneg) h_roots_far
-  grw [h_norm_aeval, ← card_roots_eq_natDegree, h_prod]
+  grw [← card_roots_eq_natDegree, h_prod]
 
 /-- Ax's theorem (a known result), the nontrivial inclusion of the Ax–Sen–Tate theorem: let `J` be
 a subgroup of `G_p`. Every `x ∈ ℂ_p` fixed by `J` lies in the closure of the image, under the
