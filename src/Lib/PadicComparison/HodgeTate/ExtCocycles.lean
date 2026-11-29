@@ -5,6 +5,7 @@ public import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 public import Lib.Cohomology.Hodge.Site
 
 /-!
@@ -400,20 +401,24 @@ component M→M' of φ. -/
 noncomputable abbrev exteriorMapSnd : ExteriorAlgebra T M →+* ExteriorAlgebra T' M' :=
   exteriorMap (LinearMap.snd T' T' M' ∘ₛₗ φ)
 
+/-- Projecting the exterior map of `φ` to the second factor gives the map induced by its
+second component. -/
+private lemma map_snd_exteriorMap (x : ExteriorAlgebra T M) :
+    ExteriorAlgebra.map (LinearMap.snd T' T' M') (exteriorMap φ x) = exteriorMapSnd φ x := by
+  have h : (ExteriorAlgebra.map (LinearMap.snd T' T' M')).toRingHom.comp (exteriorMap φ) =
+      exteriorMapSnd φ :=
+    exteriorRingHom_ext (fun _ ↦ by simp [Algebra.algebraMap_eq_smul_one]) (fun _ ↦ by simp)
+  exact DFunLike.congr_fun h x
+
 /-- The recursion: contracting `m ∧ x` gives `φ₀ m` times the image of `x`, minus `φ₁ m ∧` the
 contraction of `x`. -/
 @[simp]
 lemma contraction_ι_mul (m : M) (x : ExteriorAlgebra T M) :
     contraction φ (ExteriorAlgebra.ι T m * x) =
       (φ m).1 • exteriorMapSnd φ x - ExteriorAlgebra.ι T' (φ m).2 * contraction φ x := by
-  have h_snd : (ExteriorAlgebra.map (LinearMap.snd T' T' M')).toRingHom.comp (exteriorMap φ) =
-      exteriorMapSnd φ :=
-    exteriorRingHom_ext (fun _ ↦ by simp [Algebra.algebraMap_eq_smul_one]) (fun _ ↦ by simp)
-  have h_snd_x : ExteriorAlgebra.map (LinearMap.snd T' T' M') (exteriorMap φ x) =
-      exteriorMapSnd φ x := DFunLike.congr_fun h_snd x
   dsimp only [contraction, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply]
   rw [(exteriorMap φ).map_mul, exteriorMap_iota, contractLeft_ι_mul, map_sub, map_smul, map_mul,
-    ExteriorAlgebra.map_apply_ι, h_snd_x]
+    ExteriorAlgebra.map_apply_ι, map_snd_exteriorMap]
   rfl
 
 /-- The graded Leibniz rule for `contraction φ` along the ring map `exteriorMapSnd φ`. The sign
@@ -423,23 +428,16 @@ lemma contraction_mul {s : M' →ₗ[T'] M'} (hs : ∀ m : M', s m = -m) (x y : 
     contraction φ (x * y) =
       exteriorMap s (exteriorMapSnd φ x) * contraction φ y +
         contraction φ x * exteriorMapSnd φ y := by
-  induction x using left_induction with
-  | algebraMap r =>
-    rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, LinearMap.map_smulₛₗ,
-      LinearMap.map_smulₛₗ, contraction_one, smul_zero, zero_mul, add_zero, exteriorMap_smul,
-      exteriorMap_smul, (exteriorMapSnd φ).map_one, (exteriorMap s).map_one, smul_mul_assoc,
-      one_mul]
-    rfl
-  | add x x' ih ih' =>
-    simp only [add_mul, map_add, ih, ih']
-    abel
-  | ι_mul x m ih =>
-    -- Expand both sides by `contraction_ι_mul`; the sign comes from `s m = -m`.
-    rw [mul_assoc, contraction_ι_mul, ih, (exteriorMapSnd φ).map_mul, (exteriorMapSnd φ).map_mul,
-      (exteriorMap s).map_mul, exteriorMap_iota, exteriorMap_iota, LinearMap.comp_apply,
-      LinearMap.snd_apply, hs, map_neg, contraction_ι_mul, mul_add, neg_mul, neg_mul, sub_mul,
-      smul_mul_assoc, mul_assoc, mul_assoc]
-    abel
+  let proj := ExteriorAlgebra.map (LinearMap.snd T' T' M')
+  -- Projection carries the grade involution to the exterior map induced by negation.
+  have h_sign : proj.toRingHom.comp involute.toRingHom = (exteriorMap s).comp proj.toRingHom :=
+    exteriorRingHom_ext (fun _ ↦ by simp [proj, Algebra.algebraMap_eq_smul_one])
+      (fun _ ↦ by simp [proj, hs, ExteriorAlgebra.ι])
+  have h_sign_x : proj (involute (exteriorMap φ x)) = exteriorMap s (proj (exteriorMap φ x)) :=
+    DFunLike.congr_fun h_sign _
+  dsimp only [contraction, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply]
+  rw [(exteriorMap φ).map_mul, contractLeft_mul, map_add proj, map_mul proj, map_mul proj, h_sign_x,
+    map_snd_exteriorMap φ x, map_snd_exteriorMap φ y, add_comm]
 
 end New.Variety
 
