@@ -104,18 +104,14 @@ lemma formAdjoint_mul {p : Type} [Fintype p] {κ : p → ℤˣ} [DecidableEq p] 
   simp only [formAdjoint, conjTranspose_mul, Matrix.mul_assoc]
   rw [← Matrix.mul_assoc (signMatrix η) (signMatrix η), signMatrix_mul_self, Matrix.one_mul]
 
-/-- Taking `formAdjoint ε η` distributes over subtraction of matrices. -/
 lemma formAdjoint_sub (A A' : Matrix n m ℂ) :
     formAdjoint ε η (A - A') = formAdjoint ε η A - formAdjoint ε η A' := by
   simp only [formAdjoint, conjTranspose_sub, Matrix.mul_sub, Matrix.sub_mul]
 
-/-- Applying `formAdjoint η ε` to `formAdjoint ε η A` recovers `A`. -/
 lemma formAdjoint_formAdjoint (A : Matrix n m ℂ) : formAdjoint η ε (formAdjoint ε η A) = A := by
   simp [formAdjoint, conjTranspose_mul, IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc,
     signMatrix_mul_self, ← Matrix.mul_assoc (signMatrix ε) (signMatrix ε)]
 
-/-- The trace of `formAdjoint ε ε Y` equals the complex conjugate of
-`Y.trace`. -/
 lemma trace_formAdjoint (Y : Matrix n n ℂ) : (formAdjoint ε ε Y).trace = conj Y.trace := by
   rw [formAdjoint, trace_mul_cycle, signMatrix_mul_self, Matrix.one_mul, trace_conjTranspose,
     starRingEnd_apply]
@@ -161,21 +157,23 @@ end Adjoint
 
 namespace IsPosition
 
-/-- For a position `hP : IsPosition ε η d v i₀`, `formAdjoint ε η i₀ * i₀`
-equals `1`. -/
+/-- In a position, the adjoint `i₀†` of the isometry `i₀` satisfies `i₀† i₀ = 1`. -/
 lemma formAdjoint_mul_self (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * i₀ = 1 := by
   simpa [formAdjoint, Matrix.mul_assoc, signMatrix_mul_self] using
     congrArg (signMatrix η * ·) hP.isometry
 
-/-- For a position `hP : IsPosition ε η d v i₀`, `formAdjoint ε η i₀ * v`
-vanishes. -/
+/-- In a position, the adjoint `i₀†` of `i₀` kills the columns of `v`: `i₀† v = 0`. -/
 lemma formAdjoint_mul_vec (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * v = 0 := by
   simpa [formAdjoint, Matrix.mul_assoc] using congrArg (signMatrix η * ·) hP.orthogonal
 
+/-- In a position, the columns of `v` are orthogonal to the image of `i₀` for the form `ε`:
+`vᴴ * signMatrix ε * i₀ = 0`. -/
 lemma vec_orthogonal (hP : IsPosition ε η d v i₀) : vᴴ * signMatrix ε * i₀ = 0 := by
   simpa [IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc] using
     congrArg conjTranspose hP.orthogonal
 
+/-- In a position, the first `d` columns `initCols v` of `v` are orthogonal to the image of `i₀`
+for the form `ε`. -/
 lemma initCols_orthogonal (hP : IsPosition ε η d v i₀) : (initCols v)ᴴ * signMatrix ε * i₀ = 0 :=
   show (vᴴ * signMatrix ε * i₀).submatrix Fin.castSucc id = 0 by simp [hP.vec_orthogonal]
 
