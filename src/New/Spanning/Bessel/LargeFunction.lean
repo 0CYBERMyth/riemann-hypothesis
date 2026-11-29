@@ -839,16 +839,10 @@ large gap and formal degree `deg`: `∫ deg c_λ(a⁻¹) c_λ(g a) da = c_λ(g)`
 lemma integral_formalDegree_mul_dsCoeffInFrame_mul (h_gap : l.HasLargeGap excess) (g : 𝔰.G₁) :
     ∫ a : 𝔰.G₁, l.formalDegree * l.dsCoeffInFrame a⁻¹ * l.dsCoeffInFrame (g * a) =
       l.dsCoeffInFrame g := by
-  have h_kernel : IsIdempotentKernel fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g :=
-    isIdempotentKernel_dsCoeffInFrame h_gap
-  have h_deg : (l.formalDegree : ℂ) ≠ 0 := ofReal_ne_zero.2 (formalDegree_pos h_gap).ne'
-  have h_one : l.dsCoeffInFrame (1 : 𝔰.G₁) = 1 := by
-    rw [dsCoeffInFrame, show frameEquiv (ε := ε) 1 = 1 from frameEquiv.map_one]
-    exact dsCoeff_one
-  have h_product := h_kernel.integral_inv_mul_translate g 1
-  simp only [mul_one, h_one, div_mul_cancel₀ _ h_deg] at h_product
-  rw [← mul_right_inj' h_deg, ← h_product, ← integral_const_mul]
-  exact integral_congr_ae (.of_forall fun a ↦ mul_left_comm ..)
+  have h := dsCoeff_schur_orthogonality h_gap (frameEquiv g) 1
+  rw [← integral_comp_frameEquiv (J := 𝔰.J₁)] at h
+  simp_rw [mul_comm _ (conj _), ← dsCoeff_inv h_gap] at h
+  simpa [dsCoeffInFrame, mul_assoc, integral_const_mul] using h
 
 /-- For a parameter `l` with large gap, convolution with the kernel `deg c_λ` (formal degree times
 coefficient `c_λ = l.dsCoeffInFrame`) reproduces the integrand of `besselAverage` at each `s` in
