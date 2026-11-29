@@ -360,14 +360,13 @@ lemma New.Exchange.norm_le_half_of_firstMinimum_lt {l : NumberField.InfinitePlac
 omit [Nonempty n] in
 /-- Let `y` be a function on the group of `V` whose Petersson product with `x ↦ φ ((x ⊕ 1) ω)` is
 zero for all forms `φ` on `Z = V ⊕ ⟨1⟩` of type `l'` and level `K`, where the parameters `l' w` have
-large gaps for `2 A` and `8 (card n + 1)² < A`. Fix a real point `α` and put `c g = ∏ w, conj ((l'
-w).dsCoeff ((α w)⁻¹ * g w * ω w))`, the translated coefficient for `l'`. Then the Poincaré series
-over the rational points `γ` of `Z` of `c` times the indicator of `K` at the finite part
-(`poincareKernel`), centred at `x ⊕ 1`, has zero period against `y` over the quotient of the group
-of `V` by its rational points (`quotMeasure`). -/
+large gaps for `2 A`. Fix a real point `α` and put `c g = ∏ w, conj ((l' w).dsCoeff ((α w)⁻¹ * g w *
+ω w))`, the translated coefficient for `l'`. Then the Poincaré series over the rational points `γ`
+of `Z` of `c` times the indicator of `K` at the finite part (`poincareKernel`), centred at `x ⊕ 1`,
+has zero period against `y` over the quotient of the group of `V` by its rational points
+(`quotMeasure`). -/
 lemma New.Exchange.poincare_period_translatedCoeff_eq_zero
     {l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
-    (hA : 8 * (card n + 1) ^ 2 < A)
     (h_gap' : ∀ w : NumberField.InfinitePlace D.E, (l' w).HasLargeGap (2 * A))
     {ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y : G D.E s → ℂ}
     {K : Subgroup (Gf D.E (n ⊕ Unit))} [IsLevel K]
@@ -386,12 +385,11 @@ lemma New.Exchange.poincare_period_translatedCoeff_eq_zero
     poincareKernel (translatedCoeff l' α ω) K ((G.inlLine D.E s x)⁻¹ * γ.val * G.inlLine D.E s h)
   let deg : ℂ := ∏ w, (l' w).formalDegree
   have deg_ne : deg ≠ 0 := by simp [deg, prod_ne_zero_iff, (formalDegree_pos (h_gap' _)).ne']
-  have h_order : 8 * card (n ⊕ Unit) ^ 2 < 2 * A := by grind [card_sum, card_unit]
   let centreInv : G D.E (s ⊕ᵥ 1) := (G.sum (x, 1) * (α, 1))⁻¹
   obtain ⟨Q, hQ⟩ : ∃ Q : levelSpace (Z.formRep (typeKernel l' (s ⊕ᵥ 1))) K,
       ∀ g : G D.E (s ⊕ᵥ 1), conj (Q.val g) = ∑' γ : Z.Γ,
         typeKernel l' (s ⊕ᵥ 1) (centreInv * γ * g).1 * Set.indicator K 1 (centreInv * γ * g).2 :=
-    Z.exists_kernel_form h_order (isCuspKernel_typeKernel h_gap') centreInv K
+    Z.exists_kernel_form (isCuspKernel_typeKernel h_gap') centreInv K
   have conj_Q (h : G D.E s) :
       conj (Q.val (G.sum (h, 1) * (ω, 1))) = deg * ∑' γ : Z.Γ, term γ h := by
     rw [hQ, ← tsum_mul_left]
@@ -438,7 +436,7 @@ lemma New.Exchange.norm_realConv_translatedCoeff_le
   let slice (r : GInf D.E s) : ℂ := translatedCoeff l' α ω (inl s 1 ∘ r)
   have key : Integrable slice ∧
       ‖0 - vol • realConv slice y x‖ ≤ vol * sliceConst A α ω * S * (10 / m) := by
-    rw [← poincare_period_translatedCoeff_eq_zero h_size.rank_sq_lt h_gap' h_orth x α]
+    rw [← poincare_period_translatedCoeff_eq_zero h_gap' h_orth x α]
     exact norm_poincare_period_sub_le hy hS Fact.out hy_level h_size.pow_le_norm_gridLevelGen
       h_size.dim_le
       h_size.rank_sq_lt h_gap' (by positivity) x h_large (h_size.places_le.trans h_size.beta_le_m)

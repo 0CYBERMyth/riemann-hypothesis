@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
@@ -244,7 +245,7 @@ theorem exists_measurePreserving_freeEntries {S : Subgroup 𝔰.G₁}
     (linMatrix *ᵥ q.1, q.2 + fun a ↦ (gCol a (eStar a) ⬝ᵥ q.1).im)
   have h_linPart : MeasurePreserving linPart :=
     .skew_product (f := linMatrix.mulVec)
-      ⟨by fun_prop, by simp [Fock.map_mulVec_addHaar_eq_smul, h_det]⟩
+      ⟨by fun_prop, by simp [TauCeti.map_mulVec_addHaar_eq_smul, h_det]⟩
       (g := fun v w ↦ w + fun a ↦ (gCol a (eStar a) ⬝ᵥ v).im) (by fun_prop)
       (.of_forall fun v ↦ map_add_right_eq_self _ _)
   -- This instance is not found by search.

@@ -347,9 +347,7 @@ lemma isLocallyConstant_fiberIntegral [IsTopologicalGroup G] [IsTopologicalGroup
 lemma mem_image_tsupport_of_fiberIntegral_ne_zero {g : Γ} {y : G}
     (h_ne : fiberIntegral j ν Ψ g y ≠ 0) :
     j g * y * (j g)⁻¹ ∈ (fun p : Γ × G ↦ j p.1 * p.2 * (j p.1)⁻¹) '' tsupport Ψ.val := by
-  obtain ⟨h, hΨ⟩ : ∃ h : H, Ψ.val (g * h, (j h)⁻¹ * y * j h) ≠ 0 := by
-    by_contra! h_all
-    exact h_ne (by simp only [fiberIntegral, h_all, integral_zero])
+  obtain ⟨h, hΨ⟩ := exists_ne_zero_of_integral_ne_zero h_ne
   exact ⟨(g * h, (j h)⁻¹ * y * j h), subset_tsupport _ hΨ, by simp [mul_assoc]⟩
 
 lemma IsImage.smul (hf : IsImage j ν X Ψ f) (c : ℂ) : IsImage j ν X (c • Ψ) (c • f) :=
