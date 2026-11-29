@@ -490,10 +490,12 @@ variable {A : Type*} [CommRing A] {𝔰 : Shape}
 variable {T : 𝔰.Form A} [StarRing A]
 variable {x x' γ : T.G}
 
+/-- `𝔰.besselFrame` sends `castSucc a` to `inl a`. -/
 @[simp]
 lemma besselFrame_castSucc (a : Fin 𝔰.ϱ) : 𝔰.besselFrame (castSucc a) = inl a := by
   simp [besselFrame]
 
+/-- `𝔰.besselFrame` sends `𝔰.top` to `𝔰.z`. -/
 @[simp]
 lemma besselFrame_top : 𝔰.besselFrame 𝔰.top = 𝔰.z := by simp [besselFrame]
 
@@ -502,6 +504,7 @@ grading of the basis indices for which `New.Shape.Form.besselU` is block unitria
 lemma level_besselFrame (a : Fin (𝔰.ϱ + 1)) : level (𝔰.besselFrame a) = a := by
   induction a using lastCases <;> simp [level]
 
+/-- `𝔰.besselFrame` is injective. -/
 lemma besselFrame_injective : 𝔰.besselFrame.Injective := by simp [Injective, forall_fin_succ']
 
 /-- For the grading `level` of the basis indices, for which `besselU` is block unitriangular, the
