@@ -118,10 +118,6 @@ lemma v_ϖ : v P.ϖ.val = .exp (-1) := by
   simpa using (Q.frobData j).isPlaceOver.valuation_eq_of_localArtin_frob_pow (m := 1)
     (by simpa using (Q.frobData j).isFrob_inv) P.localArtin_ϖ
 
-/-- The Artin symbol of the tame unit is inertial, so the unit has valuation one. -/
-lemma v_tameUnit : v P.tameUnit.val = 1 :=
-  (Q.frobData j).isPlaceOver.valuation_eq_one_of_localArtin_inertia (by simp) P.localArtin_tameUnit
-
 /-- The logarithm `ind₁ g = ind g₁₁` of the first entry, on the stabiliser in `GL_N(𝔽_w)` of the
 line of the first basis vector. -/
 noncomputable abbrev indLine :
