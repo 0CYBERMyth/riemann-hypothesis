@@ -294,11 +294,10 @@ def pullSection : (𝟙_ (Over S) ⟶ A) →ₗ[O] 𝟙_ (Over S') ⟶ A' :=
 
 @[reassoc]
 lemma pullSection_comp (z : 𝟙_ (Over S) ⟶ A) : (h.pullSection z).left ≫ p.left = b ≫ z.left := by
-  have h_u : (toUnit ((Over.map b).obj (𝟙_ (Over S')))).left = b :=
-    ((toUnit ((Over.map b).obj (𝟙_ (Over S')))).w.symm.trans (Category.comp_id _)).symm
   refine (h.isPullback.lift_fst _ _ _).trans ?_
   dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-  rw [Over.comp_left, h_u]
+  rw [Over.comp_left, Over.toUnit_left]
+  simp
 
 /-- For a base change p : A' → A, a line bundle N on A and a T-point x of A', the pull-back of
 the class of p*N along x equals the pull-back of the class of N along the point p∘x of A. -/
@@ -414,17 +413,15 @@ open MonoidalCategory in
 through the zero section `ζ[B]` of `B`. -/
 lemma eq_zero_iff_factors_zero_section :
     f = 0 ↔ ∃ l : A.left ⟶ (𝟙_ (Over (Spec (CommRingCat.of R)))).left, l ≫ ζ[B].left = f.left := by
-  have h_u : (CartesianMonoidalCategory.toUnit A).left = A.hom :=
-    (Category.comp_id _).symm.trans (CartesianMonoidalCategory.toUnit A).w
   constructor
   · -- `0 : A ⟶ B` is the structure morphism of `A` followed by the zero section
     intro hf
     refine ⟨A.hom, ?_⟩
-    rw [hf, Hom.zero_def, Over.comp_left, h_u]
+    rw [hf, Hom.zero_def, Over.comp_left, Over.toUnit_left]
   · -- `l` is the structure morphism of `A`, since `ζ[B]` is a section of `B`
     rintro ⟨l, hl⟩
     apply OverMorphism.ext
-    rw [Hom.zero_def, Over.comp_left, h_u, ← hl]
+    rw [Hom.zero_def, Over.comp_left, Over.toUnit_left, ← hl]
     have hl_eq : l = A.hom := by
       rw [← Category.comp_id l]
       change l ≫ (𝟙_ (Over (Spec (CommRingCat.of R)))).hom = A.hom
@@ -481,11 +478,8 @@ lemma exists_finite_kernel_ring (hf : IsFinite f.left) :
   refine ⟨.of R P, ι, h_finite, h_flat, h_closed, h_zero, fun T y hy ↦ ?_⟩
   -- a point `y` killed by `f` and the structure morphism of `T` map to the pull-back square
   have hy_left : y.left ≫ f.left = T.hom ≫ ζ[B].left := by
-    have hyl : (y ≫ f).left = (0 : T ⟶ B).left := congrArg CommaMorphism.left hy
-    rw [Over.comp_left, Hom.zero_def, Over.comp_left] at hyl
-    have h_u : (CartesianMonoidalCategory.toUnit T).left = T.hom :=
-      (Category.comp_id _).symm.trans (CartesianMonoidalCategory.toUnit T).w
-    rwa [h_u] at hyl
+    simpa only [Over.comp_left, Hom.zero_def, Over.toUnit_left] using
+      congrArg CommaMorphism.left hy
   exact ⟨homMk (h_pb.lift y.left T.hom hy_left) (h_pb.lift_snd y.left T.hom hy_left),
     OverMorphism.ext (h_pb.lift_fst y.left T.hom hy_left)⟩
 
