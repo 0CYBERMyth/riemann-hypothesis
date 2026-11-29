@@ -155,6 +155,8 @@ abbrev _root_.New.DescentPair.genIntAdele : Ô E :=
 
 variable {N m a O} {z : r ↪ m}
 
+/-- At any finite place `w` outside `range O.chosenPlace`, the component of `O.genIdele`
+equals `1`. -/
 lemma genIdele_apply_of_notMem {w : FinPlace E} (hw : w ∉ range O.chosenPlace) :
     O.genIdele.val w = 1 := by
   obtain ⟨-, h_one, -⟩ := generator_spec (O.levelModulus 1 false)
