@@ -17,7 +17,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Lattices, colength and heights**
 
 - `New/Reduction/Lattices/Colength` (147): Colength of modules, and endomorphisms surjective up to a bounded colength
-- `New/Reduction/Lattices/Heights` (128): The height of a family over all places: products, monotonicity and the product formula
+- `New/Reduction/Lattices/Heights` (108): Height bounds for families over pairs
 - `New/Reduction/Lattices/TwistedLattice` (291): Twisted lattices
 
 **The data**

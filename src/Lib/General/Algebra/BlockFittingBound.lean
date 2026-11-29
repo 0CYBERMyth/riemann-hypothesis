@@ -91,7 +91,7 @@ lemma exists_injective_quotSpan_torsionBy {X : Type} [AddCommGroup X] [Module O 
   obtain ⟨c, rfl⟩ : a ∣ b := (ValuationRing.dvd_total a b).resolve_right fun h ↦ hz ((hb a).2 h)
   have hc : c ≠ 0 := by
     rintro rfl
-    simpa [hb] using h_tors
+    simp [hb] at h_tors
   -- The element `w = c z` is killed exactly by the multiples of `a`, so `t ↦ t w` embeds `O / a`.
   let w : torsionBy O X a := ⟨c • z, by simp [smul_smul, hb]⟩
   let mulW : O →ₗ[O] torsionBy O X a := LinearMap.toSpanSingleton O _ w

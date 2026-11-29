@@ -501,22 +501,24 @@ theorem integral_coneKernel (hv : IsSchwartzVector v) {x : ℝ} (hx : 0 < x) :
   exact integral_congr_ae (.of_forall fun h ↦ (stdKernelForm 𝔠 W V σ y g h).integral_comp_comm
     (integrable_coneIntegrand A X μ β hx hv).1)
 
-/-- For a Schwartz vector the integral of the cone kernel is continuous in the exponent `x` on every
-interval `[1, x₁]`. -/
-theorem continuousOn_integral_coneKernel (hv : IsSchwartzVector v) {x₁ : ℝ} (hx₁ : 1 ≤ x₁) :
-    ContinuousOn
+/-- For a Schwartz vector the integral of the cone kernel is real-analytic in the positive
+exponent `x`. -/
+theorem analyticOnNhd_integral_coneKernel (hv : IsSchwartzVector v) :
+    AnalyticOnNhd ℝ
       (fun x : ℝ ↦ ∫ p : G E t × maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
         coneKernel 𝔠 A X σ v y g β x p ∂V.quotMeasure.prod (haar.prod haar))
-      (Icc 1 x₁) := by
-  -- In `x` the integral is a Mellin transform that converges at both ends of the interval.
+      (Ioi 0) := by
+  -- The positive exponents `x / 2` and `x + 1` bracket `x`.
   have h_int {x : ℝ} (hx : 0 < x) :
       Integrable (coneKernel 𝔠 A X σ v y g β x) (V.quotMeasure.prod (haar.prod haar)) :=
     integrable_coneKernel A X y g β hv hx
   simp only [funext (coneKernel_eq A X y g β _)] at h_int ⊢
-  obtain ⟨-, h_cont, -⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
+  intro x hx
+  have hx_pos : 0 < x := hx
+  obtain ⟨-, -, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
     (continuous_ideleAbs_realIdele.measurable.comp measurable_snd.snd)
-    (h_int one_pos).hasFiniteIntegral (h_int (one_pos.trans_le hx₁))
-  exact h_cont
+    (h_int (half_pos hx_pos)).hasFiniteIntegral (h_int (add_pos hx_pos one_pos))
+  exact h_an x ⟨half_lt_self hx_pos, lt_add_one x⟩
 
 end
 section
@@ -640,7 +642,8 @@ theorem integral_zetaIntegrand_of_one_le
   have h_L : ContinuousOn (𝔠.character.L 𝔠.ramifiedPlaces) (Icc 1 (x + 1)) :=
     (continuousOn_L 𝔠).mono Icc_subset_Ici_self
   have h_right : ContinuousOn rhs (Icc 1 (x + 1)) :=
-    (continuousOn_integral_coneKernel A X y g β hv (by linarith)).mul
+    ((analyticOnNhd_integral_coneKernel A X y g β hv).continuousOn.mono
+      (t := Icc 1 (x + 1)) fun _ hz ↦ one_pos.trans_le hz.1).mul
       ((continuous_const.mul h_pow).continuousOn.mul (h_L.mul_const _))
   have h_left : Continuous tate :=
     h_cont.comp (by cases β <;> simp only [Bool.cond_false, Bool.cond_true] <;> fun_prop)
