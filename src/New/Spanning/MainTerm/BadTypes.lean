@@ -44,7 +44,7 @@ open Finset Fintype Real Polynomial Nat ComplexOrder
 
 attribute [local instance low] Fintype.ofFinite
 
-/-- Characterize `IsAllowedPolynomial M r c` via degree `r` and
+/-- `IsAllowedPolynomial M r c` holds iff `c.natDegree = r` and
 `TauCeti.SecondMoment.IsAllowedLabel M c`. -/
 private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c : k[X]} :
     IsAllowedPolynomial M r c ↔ c.natDegree = r ∧ TauCeti.SecondMoment.IsAllowedLabel M c := by
