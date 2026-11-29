@@ -537,8 +537,8 @@ lemma adeleNorm_locIdele (w : FinPlace L) (y : (LocField w)ˣ) :
   · subst hv
     simp [localNorm, ideleAt]
   · -- Away from the place below `w`, every local factor of the norm is one.
-    rw [Units.coe_map, adeleNorm_eq_finiteAdeleNorm, TauCeti.GlobalNumberFields.finiteAdeleNorm_apply,
-      locIdele_apply_of_ne hv]
+    rw [Units.coe_map, adeleNorm_eq_finiteAdeleNorm,
+      TauCeti.GlobalNumberFields.finiteAdeleNorm_apply, locIdele_apply_of_ne hv]
     refine finprod_eq_one_of_forall_eq_one fun u ↦ ?_
     have hne : u.val ≠ w := fun h ↦ hv (h ▸ IsDedekindDomain.HeightOneSpectrum.ext u.property.over)
     rw [locIdele_apply_of_ne hne, map_one]
