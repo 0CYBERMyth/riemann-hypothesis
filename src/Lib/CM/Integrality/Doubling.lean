@@ -198,34 +198,39 @@ end Forms
 
 variable {p : ℕ} [Fact p.Prime]
 
+/-- If `c`, `u`, `v ∈ ℂ_p` are integral, `c ^ 4 - 64` is a unit, and `u² - v²` and the second form
+of `doublingForms c` at `(u, v)` have norm less than `1`, so has `u`: a combination of the two with
+integral coefficients is `(c ^ 4 - 64) u ^ 5`. -/
+lemma norm_lt_one_of_doublingForms_lt_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
+    {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) (h₀ : ‖u ^ 2 - v ^ 2‖ < 1)
+    (h₁ : ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1) : ‖u‖ < 1 := by
+  have hc_mem : c ∈ valRingCp p := hc
+  have hu : u ∈ valRingCp p := hu
+  have hv : v ∈ valRingCp p := hv
+  let x : ℂ_[p] := c ^ 2 * u - 8 * v
+  let y : ℂ_[p] := (x * (c ^ 2 * u + 4 * v) - 64 * u ^ 2) * u
+  have hcu : c ^ 2 * u ∈ valRingCp p := mul_mem (pow_mem hc_mem 2) hu
+  have hx : x ∈ valRingCp p := sub_mem hcu (mul_mem (ofNat_mem _ 8) hv)
+  have hy : y ∈ valRingCp p :=
+    mul_mem (sub_mem (mul_mem hx (add_mem hcu (mul_mem (ofNat_mem _ 4) hv)))
+      (mul_mem (ofNat_mem _ 64) (pow_mem hu 2))) hu
+  have h_eq : (c ^ 4 - 64) * u ^ 5 =
+      x * (u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)) + y * (u ^ 2 - v ^ 2) := by
+    simp only [x, y]
+    ring
+  have h_lt : ‖(c ^ 4 - 64) * u ^ 5‖ < 1 := by
+    rw [h_eq]
+    refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
+    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hx).trans_lt h₁)
+    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hy).trans_lt h₀)
+  rw [norm_mul, h_disc, one_mul, norm_pow] at h_lt
+  exact (pow_lt_one_iff_of_nonneg (norm_nonneg u) (by norm_num)).1 h_lt
+
 /-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` take
 pairs of maximum norm `1` to pairs of maximum norm `1`. -/
 lemma norm_doublingForms_eq_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
     {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : ‖doublingForms c w‖ = 1 := by
   have hc_mem : c ∈ valRingCp p := hc
-  -- If `u`, `v` are integral and `u² - v²` and the second form at `(u, v)` have norm less than
-  -- `1`, so has `u`: a combination of the two with integral coefficients is `(c ^ 4 - 64) u ^ 5`.
-  have h_small {u v : ℂ_[p]} (hu : u ∈ valRingCp p) (hv : v ∈ valRingCp p)
-      (h₀ : ‖u ^ 2 - v ^ 2‖ < 1)
-      (h₁ : ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1) : ‖u‖ < 1 := by
-    let x : ℂ_[p] := c ^ 2 * u - 8 * v
-    let y : ℂ_[p] := (x * (c ^ 2 * u + 4 * v) - 64 * u ^ 2) * u
-    have hcu : c ^ 2 * u ∈ valRingCp p := mul_mem (pow_mem hc_mem 2) hu
-    have hx : x ∈ valRingCp p := sub_mem hcu (mul_mem (ofNat_mem _ 8) hv)
-    have hy : y ∈ valRingCp p :=
-      mul_mem (sub_mem (mul_mem hx (add_mem hcu (mul_mem (ofNat_mem _ 4) hv)))
-        (mul_mem (ofNat_mem _ 64) (pow_mem hu 2))) hu
-    have h_eq : (c ^ 4 - 64) * u ^ 5 =
-        x * (u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)) + y * (u ^ 2 - v ^ 2) := by
-      simp only [x, y]
-      ring
-    have h_lt : ‖(c ^ 4 - 64) * u ^ 5‖ < 1 := by
-      rw [h_eq]
-      refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
-      · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hx).trans_lt h₁)
-      · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hy).trans_lt h₀)
-    rw [norm_mul, h_disc, one_mul, norm_pow] at h_lt
-    exact (pow_lt_one_iff_of_nonneg (norm_nonneg u) (by norm_num)).1 h_lt
   obtain ⟨u, v⟩ := w
   have hu : u ∈ valRingCp p := (norm_fst_le (u, v)).trans hw.le
   have hv : v ∈ valRingCp p := (norm_snd_le (u, v)).trans hw.le
@@ -237,10 +242,11 @@ lemma norm_doublingForms_eq_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖
   · obtain ⟨h₀, h₁⟩ : ‖(u ^ 2 - v ^ 2) ^ 2‖ < 1 ∧
         ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1 := max_lt_iff.1 h_lt
     rw [norm_pow, pow_lt_one_iff_of_nonneg (norm_nonneg _) two_ne_zero] at h₀
-    have hu_lt : ‖u‖ < 1 := h_small hu hv h₀ h₁
-    have hv_lt : ‖v‖ < 1 := h_small hv hu (by rwa [norm_sub_rev]) (by
-      rwa [show v * u * (4 * v ^ 2 + c ^ 2 * v * u + 4 * u ^ 2) =
-        u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2) by ring])
+    have hu_lt : ‖u‖ < 1 := norm_lt_one_of_doublingForms_lt_one hc h_disc hu hv h₀ h₁
+    have hv_lt : ‖v‖ < 1 :=
+      norm_lt_one_of_doublingForms_lt_one hc h_disc hv hu (by rwa [norm_sub_rev]) (by
+        rwa [show v * u * (4 * v ^ 2 + c ^ 2 * v * u + 4 * u ^ 2) =
+          u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2) by ring])
     exact (max_lt hu_lt hv_lt).ne hw
 
 /-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` raise

@@ -737,6 +737,7 @@ noncomputable def cartanProduct (g : Φ → GL n R) :
     (((mixedCartanLeftInv n kp km).map (↑)).mulVecLin ∘ₗ
       LinearMap.pi fun p : WeylIndex n kp × WeylIndex n km ↦ entryLinearMap R R p.1 p.2)
 
+omit [DecidableEq N] [DecidableEq m] in
 /-- `cartanProduct ε g y η` is the left inverse of `New.mixedCartan` applied to the tensor
 product of the Schur images of `y` and `η`. -/
 lemma cartanProduct_apply (g : Φ → GL n R) (y : WeylIndex N kp → R) (η : WeylIndex m km → R) :
@@ -745,6 +746,7 @@ lemma cartanProduct_apply (g : Φ → GL n R) (y : WeylIndex N kp → R) (η : W
         (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ.submatrix id (ε ∘ inr)) *ᵥ η))ᵀ.vec :=
   rfl
 
+omit [DecidableEq n] in
 /-- For a weight that is `HasColumnsBelow`, the Schur matrices are multiplicative with no
 determinant factor: `S(A) S(B) = S(A B)` for `n × N` matrices `A τ` and square matrices `B τ`. -/
 lemma HasColumnsBelow.schur_mul_schur (hkp : HasColumnsBelow n N kp) (A : Φ → Matrix n N R)

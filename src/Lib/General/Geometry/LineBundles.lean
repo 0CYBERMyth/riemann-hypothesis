@@ -399,13 +399,19 @@ lemma ofSection_appLE {x : Spec A ⟶ Y} (p : Y ⟶ X) {W : Y.Opens} (h_le : W �
     (appLE_comp_appLE_assoc x p U W ⊤ h_le h (ΓSpecIso A).hom).symm
   simp [ofSection_eq h, ofSection_eq h_comp, h_eval]
 
+/-- An element `r` of a ring `B`, read as a global section of `Spec B`, has the value `φ r` at the
+point given by a ring map `φ : B ⟶ A`. -/
+lemma ofSection_ΓSpecIso_inv (φ : B ⟶ A) (r : B) :
+    ofSection ((ΓSpecIso B).inv r) A (Spec.map φ) = φ r := by
+  have h_eval : evalSection (Spec.map φ) landsIn_top = (ΓSpecIso B).hom ≫ φ :=
+    ΓSpecIso_naturality φ
+  rw [ofSection_eq landsIn_top, h_eval, CommRingCat.comp_apply, Iso.inv_hom_id_apply]
+
 /-- The function of a section `s` over `U` is regular on `U`. -/
 lemma isRegularOn_ofSection : (ofSection s).IsRegularOn U := by
   intro A B φ t ht
-  have h_eval : evalSection (Spec.map φ ≫ t) (ht.comp _) = evalSection t ht ≫ φ := by
-    rw [evalSection, evalSection, assoc, ← ΓSpecIso_naturality, appTop, app_eq_appLE]
-    exact (appLE_comp_appLE_assoc (Spec.map φ) t U ⊤ ⊤ ht le_rfl (ΓSpecIso B).hom).symm
-  simp [ofSection_eq (ht.comp _), ofSection_eq ht, h_eval]
+  rw [← ofSection_appLE t ht s landsIn_top, ofSection_eq ht, evalSection,
+    CommRingCat.comp_apply, ← ofSection_ΓSpecIso_inv φ, Iso.hom_inv_id_apply]
 
 /-- At a point that lands in `V`, a section over `U` and its restriction to `V` have the same
 value. -/
@@ -472,14 +478,6 @@ lemma landsIn_basicOpen (h : LandsIn t U) (s : Γ(X, U)) :
 at `t ≫ p`. -/
 lemma ofSection_appTop (c : Γ(X, ⊤)) (A : CommRingCat) (t : Spec A ⟶ Y) :
     ofSection (p.appTop c) A t = ofSection c A (t ≫ p) := rfl
-
-/-- An element `r` of a ring `B`, read as a global section of `Spec B`, has the value `φ r` at the
-point given by a ring map `φ : B ⟶ A`. -/
-lemma ofSection_ΓSpecIso_inv (φ : B ⟶ A) (r : B) :
-    ofSection ((ΓSpecIso B).inv r) A (Spec.map φ) = φ r := by
-  have h_eval : evalSection (Spec.map φ) landsIn_top = (ΓSpecIso B).hom ≫ φ :=
-    ΓSpecIso_naturality φ
-  rw [ofSection_eq landsIn_top, h_eval, CommRingCat.comp_apply, Iso.inv_hom_id_apply]
 
 /-- A global section `c` of the open subscheme `U`, read as a section of `X` over `U`, has at
 `x ≫ U.ι` the value of `c` at `x`. -/

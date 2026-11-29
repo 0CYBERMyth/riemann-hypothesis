@@ -78,6 +78,42 @@ noncomputable def thetaQuotient (C : CMLattice d) (σ : ℂ ≃+* ℂ) (C' : CML
 
 variable {C : CMLattice d} (σ : ℂ ≃+* ℂ) {C' : CMLattice d'}
 
+/-- Let `C`, `C'` be CM lattices and `σ` a ring automorphism of `ℂ` with `C'.a₁ = σ C.a₁`. For every
+power series `a` and every `n`, the `n`-th coefficient of `a` times the `σ`-conjugate of the Taylor
+series of `C.translatedX` is that of `a` times the Taylor series of `C'.translatedX`, and likewise
+for `translatedY`. -/
+private lemma coeff_mul_taylorVia_translatedX_and_translatedY (ha₁ : C'.a₁ = σ C.a₁) (n : ℕ)
+    (a : ℂ⟦X⟧) :
+    coeff n (a * taylorVia ↑σ C.translatedX) = coeff n (a * taylorVia (.id ℂ) C'.translatedX) ∧
+    coeff n (a * taylorVia ↑σ C.translatedY) =
+      coeff n (a * taylorVia (.id ℂ) C'.translatedY) := by
+  -- Both pairs vanish at `0` and solve the same system `x' = 2y + a₁x`, `y' = 1 + 3x² - a₁y`, so
+  -- they agree. For the induction on the coefficient allow an arbitrary factor `a`: by the product
+  -- rule the derivatives of `a x`, `a y` are combinations of 1, `x`, `y`, `x²` with such factors.
+  induction n generalizing a with
+  | zero => simp [translatedX]
+  | succ n ih =>
+    have h_succ (f : ℂ⟦X⟧) : coeff (n + 1) f = coeff n (d⁄dX f) / (n + 1) :=
+      eq_div_of_mul_eq (by norm_cast) (coeff_derivative f n).symm
+    have h_wp {e : ℕ} (B : CMLattice e) (ι : ℂ →+* ℂ) :
+        d⁄dX (a * taylorVia ι B.translatedX) = 2 * a * taylorVia ι B.translatedY +
+          (d⁄dX a + a * PowerSeries.C (ι B.a₁)) * taylorVia ι B.translatedX := by
+      simp only [Derivation.leibniz, derivative_taylorVia_translatedX, smul_eq_mul]
+      ring
+    have h_y {e : ℕ} (B : CMLattice e) (ι : ℂ →+* ℂ) :
+        d⁄dX (a * taylorVia ι B.translatedY) = a + 3 * a * taylorVia ι B.translatedX ^ 2 +
+          (d⁄dX a - a * PowerSeries.C (ι B.a₁)) * taylorVia ι B.translatedY := by
+      simp only [Derivation.leibniz, derivative_taylorVia_translatedY, smul_eq_mul]
+      ring
+    -- The induction hypothesis, used once for each factor, also covers `x²`.
+    have h_sq (b : ℂ⟦X⟧) : coeff n (b * taylorVia ↑σ C.translatedX ^ 2) =
+        coeff n (b * taylorVia (.id ℂ) C'.translatedX ^ 2) := by
+      rw [sq, ← mul_assoc, (ih _).1, mul_right_comm, (ih _).1, sq, ← mul_assoc]
+    have hσ_a₁ : (σ : ℂ →+* ℂ) C.a₁ = RingHom.id ℂ C'.a₁ := ha₁.symm
+    constructor
+    · rw [h_succ, h_succ, h_wp, h_wp, map_add, map_add, hσ_a₁, (ih _).2, (ih _).1]
+    · rw [h_succ, h_succ, h_y, h_y, map_add, map_add, map_add, map_add, hσ_a₁, h_sq, (ih _).2]
+
 /-- For CM lattices `C`, `C'` and a ring automorphism `σ` of `ℂ` with `C'.a₁ = σ C.a₁`, the Taylor
 series at 0 of `C'.translatedX` and `C'.translatedY` are obtained from those of `C` by applying `σ`
 to the coefficients. Here `translatedX` is x(z) = ℘(z + t) − ℘(t) and `translatedY` is
@@ -86,36 +122,12 @@ order two. -/
 lemma map_taylorAtZero_translatedX_and_translatedY (ha₁ : C'.a₁ = σ C.a₁) :
     (taylorAtZero C.translatedX).map ↑σ = taylorAtZero C'.translatedX ∧
     (taylorAtZero C.translatedY).map ↑σ = taylorAtZero C'.translatedY := by
-  -- Both pairs vanish at `0` and solve the same system `x' = 2y + a₁x`, `y' = 1 + 3x² - a₁y`, so
-  -- they agree. For the induction on the coefficient allow an arbitrary factor `a`: by the product
-  -- rule the derivatives of `a x`, `a y` are combinations of 1, `x`, `y`, `x²` with such factors.
+  -- Compare the coefficients, taking the factor `a = 1`.
   have h_coeff (n : ℕ) (a : ℂ⟦X⟧) :
       coeff n (a * taylorVia ↑σ C.translatedX) = coeff n (a * taylorVia (.id ℂ) C'.translatedX) ∧
       coeff n (a * taylorVia ↑σ C.translatedY) =
-        coeff n (a * taylorVia (.id ℂ) C'.translatedY) := by
-    induction n generalizing a with
-    | zero => simp [translatedX]
-    | succ n ih =>
-      have h_succ (f : ℂ⟦X⟧) : coeff (n + 1) f = coeff n (d⁄dX f) / (n + 1) :=
-        eq_div_of_mul_eq (by norm_cast) (coeff_derivative f n).symm
-      have h_wp {e : ℕ} (B : CMLattice e) (ι : ℂ →+* ℂ) :
-          d⁄dX (a * taylorVia ι B.translatedX) = 2 * a * taylorVia ι B.translatedY +
-            (d⁄dX a + a * PowerSeries.C (ι B.a₁)) * taylorVia ι B.translatedX := by
-        simp only [Derivation.leibniz, derivative_taylorVia_translatedX, smul_eq_mul]
-        ring
-      have h_y {e : ℕ} (B : CMLattice e) (ι : ℂ →+* ℂ) :
-          d⁄dX (a * taylorVia ι B.translatedY) = a + 3 * a * taylorVia ι B.translatedX ^ 2 +
-            (d⁄dX a - a * PowerSeries.C (ι B.a₁)) * taylorVia ι B.translatedY := by
-        simp only [Derivation.leibniz, derivative_taylorVia_translatedY, smul_eq_mul]
-        ring
-      -- The induction hypothesis, used once for each factor, also covers `x²`.
-      have h_sq (b : ℂ⟦X⟧) : coeff n (b * taylorVia ↑σ C.translatedX ^ 2) =
-          coeff n (b * taylorVia (.id ℂ) C'.translatedX ^ 2) := by
-        rw [sq, ← mul_assoc, (ih _).1, mul_right_comm, (ih _).1, sq, ← mul_assoc]
-      have hσ_a₁ : (σ : ℂ →+* ℂ) C.a₁ = RingHom.id ℂ C'.a₁ := ha₁.symm
-      constructor
-      · rw [h_succ, h_succ, h_wp, h_wp, map_add, map_add, hσ_a₁, (ih _).2, (ih _).1]
-      · rw [h_succ, h_succ, h_y, h_y, map_add, map_add, map_add, map_add, hσ_a₁, h_sq, (ih _).2]
+        coeff n (a * taylorVia (.id ℂ) C'.translatedY) :=
+    coeff_mul_taylorVia_translatedX_and_translatedY σ ha₁ n a
   simpa [PowerSeries.ext_iff, forall_and] using fun n ↦ h_coeff n 1
 
 /-- Let the invariant `a₁` of the CM datum `C'` be the conjugate of that of `C` by the automorphism

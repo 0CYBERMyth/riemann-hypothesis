@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import Lib.ClassField.Global.CMSplittingCharacters
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.Chebotarev
@@ -132,36 +133,31 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
       (∀ t : (LocField P)ˣ, v (t.val - 1) < 1 → lg t = 1) ∧
       ∀ t : (LocField P)ˣ, v ((t ^ k).val - 1) < 1 → lg t = 1 := by
   set g : (IsLocalRing.ResidueField (LocInt P))ˣ := (LocInt P).unitGroupToResidueFieldUnits ⟨u, hu⟩
-  have hu_unit : v u.val = 1 := (v.mem_unitGroup_iff _ u).mp hu
-  have h_unit_mem (t : (LocField P)ˣ) :
-      t * uniformizer P ^ (v t.val).log ∈ (LocInt P).unitGroup :=
-    (v.mem_unitGroup_iff ..).mpr (by simp [-WithZero.inv_exp, WithZero.exp_neg])
-  -- `unitPart` divides out the power of the uniformizer; `residueUnit` is the residue of the result
-  let unitPart : (LocField P)ˣ →* (LocInt P).unitGroup :=
-    .mk' (fun t ↦ ⟨t * uniformizer P ^ (v t.val).log, h_unit_mem t⟩) <| by
-      intro t t'
-      have h_log : (v (t * t').val).log = (v t.val).log + (v t'.val).log := by simp
-      ext1
-      simp only [Subgroup.coe_mul, h_log, zpow_add]
-      exact mul_mul_mul_comm ..
-  let residueUnit : (LocField P)ˣ →* (IsLocalRing.ResidueField (LocInt P))ˣ :=
-    (LocInt P).unitGroupToResidueFieldUnits.comp unitPart
-  have h_residue_one (t : (LocField P)ˣ) (ht : v (t.val - 1) < 1) : residueUnit t = 1 := by
+  -- Divide by the uniformiser power before taking the residue.
+  have hπ : v.ord (uniformizer P).val = 1 := by simp [Valuation.ord_def]
+  -- Use the residue field of LocInt P, in which the generator g was specified.
+  let unitPartResidue : (LocField P)ˣ →* (IsLocalRing.ResidueField (LocInt P))ˣ :=
+    v.unitPartResidue (uniformizer P) hπ
+  have h_residue_one (t : (LocField P)ˣ) (ht : v (t.val - 1) < 1) :
+      unitPartResidue t = 1 := by
     have ht_unit : v t.val = 1 := by simpa using v.map_one_add_of_lt ht
-    exact Units.ext (residue_eq_iff_valuation_sub_lt_one.mpr (by simpa [unitPart, ht_unit]))
+    have hu' := (v.mem_unitGroup_iff _ t).2 ht_unit
+    exact (v.unitPartResidue_coe _ _ ⟨t, hu'⟩).trans
+      (Units.ext (residue_eq_iff_valuation_sub_lt_one.mpr (by simpa using ht)))
   have h_order : orderOf g = q * k := by
     rw [orderOf_eq_card_of_forall_mem_zpowers h_gen, card_units, ← tsub_eq_of_eq_add_rev hk,
       ← card_ResField P]
     rfl
   have h_order_dvd : orderOf (ofAdd (1 : ZMod q)) ∣ orderOf g := by simp [h_order]
-  -- `lg` is `residueUnit` followed by the character of the residue units that sends `g` to `1`
+  -- The local logarithm sends the reduced unit part of the chosen generator to one.
   let lg : (LocField P)ˣ →* Multiplicative (ZMod q) :=
-    (monoidHomOfForallMemZpowers h_gen h_order_dvd).comp residueUnit
-  have hlg_u : lg u = ofAdd 1 := by simp [lg, residueUnit, unitPart, hu_unit, g]
+    (monoidHomOfForallMemZpowers h_gen h_order_dvd).comp unitPartResidue
+  have hu_res : unitPartResidue u = g := v.unitPartResidue_coe _ _ ⟨u, hu⟩
+  have hlg_u : lg u = ofAdd 1 := by simp [lg, hu_res]
   refine ⟨lg, hlg_u, fun t ht ↦ by simp [lg, h_residue_one t ht], fun t ht ↦ ?_⟩
-  -- `residueUnit t = g ^ e` has `k`-th power `1`, so the order `q * k` of `g` divides `e * k`
-  obtain ⟨e, he⟩ : ∃ e : ℤ, g ^ e = residueUnit t := h_gen (residueUnit t)
-  have h_residue_pow : residueUnit t ^ k = 1 := by simpa using h_residue_one _ ht
+  -- The reduced unit part is a power of g whose k-th power is one.
+  obtain ⟨e, he⟩ : ∃ e : ℤ, g ^ e = unitPartResidue t := h_gen (unitPartResidue t)
+  have h_residue_pow : unitPartResidue t ^ k = 1 := by simpa using h_residue_one _ ht
   have h_dvd : (q * k : ℤ) ∣ e * k := by
     simpa [← he, ← zpow_natCast, ← zpow_mul, ← orderOf_dvd_iff_zpow_eq_one, h_order]
       using h_residue_pow
