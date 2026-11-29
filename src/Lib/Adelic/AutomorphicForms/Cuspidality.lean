@@ -109,8 +109,7 @@ lemma one_le_cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : ℕ) :
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {V : Space E n s} {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ}
 
-/-- A matrix with entries bounded by `r` is also bounded by `t` whenever
-`r ≤ t`. -/
+/-- A matrix with entries bounded by `r` is also bounded by `t` whenever `r ≤ t`. -/
 lemma Reduction.IsIntBounded.mono {r t : ℝ} {a : Matrix n n (𝔸 E)} (ha : IsIntBounded r a)
     (h_le : r ≤ t) : IsIntBounded t a :=
   ⟨ha.1, fun w ↦ (ha.2 w).trans h_le⟩
@@ -180,8 +179,7 @@ lemma adelicCoords_gram_eq_zero (h_gram : Xᴴ * (W.J * Y) = 0) :
 lemma adelicCoords_injective (W : Space E n s) : Function.Injective W.adelicCoords :=
   fun _ _ h_eq ↦ map_injective (toAdele (E := E)).injective (W.x⁻¹.isUnit.mul_left_cancel h_eq)
 
-/-- If `X ≠ 0`, then evaluating `W.adelicCoords X` at any infinite place
-`w` is nonzero. -/
+/-- If `X ≠ 0`, then evaluating `W.adelicCoords X` at any infinite place `w` is nonzero. -/
 lemma adelicCoords_evalInf_ne_zero (hX : X ≠ 0) (w : InfinitePlace E) :
     (W.adelicCoords X).map (evalInf w) ≠ 0 := fun h_zero ↦
   hX (ext_col fun j ↦ W.eq_zero_of_vecAtPoint_fst_eq_zero (w := w)
