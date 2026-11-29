@@ -272,21 +272,20 @@ theorem exists_tsum_enorm_kernelTerm_le_height {B : ℕ} {k : GInf E s → ℂ}
   simpa only [pow_zero, mul_one] using
     h_bound Z g x 1 zero_le_one fun γ _ _ ↦ (le_prod_opNorm _).1.trans_eq (one_mul _).symm
 
-/-- If `k` has decay of order at least `13 (card n)³`, then the terms of the rational points in
+/-- If `k` has decay of order greater than `8 (card n)²`, then the terms of the rational points in
 `Z` in the kernel of `k ⊗ φ` are summable. -/
-theorem summable_kernelTerm {B : ℕ} {k : GInf E s → ℂ} (hB : 13 * card n ^ 3 ≤ B)
+theorem summable_kernelTerm {B : ℕ} {k : GInf E s → ℂ} (hB : 8 * card n ^ 2 < B)
     (φ : TestFunction (Gf E n))
     (hk : ∃ C : ℝ, ∀ g : GInf E s,
       ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
     (Z : Set (U V.J)) (g x : G E s) :
     Summable fun γ : U V.J ↦ V.kernelTerm k φ (Z.indicator 1) g γ x := by
-  obtain ⟨C, -, h_bound⟩ := V.exists_tsum_enorm_kernelTerm_le_height
-    (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) φ hk
+  obtain ⟨C, -, h_bound⟩ := V.exists_tsum_enorm_kernelTerm_le_height hB φ hk
   exact Summable.of_eNorm ((h_bound Z g x).trans_lt ENNReal.ofReal_lt_top).ne
 
 /-- For a fixed real kernel of sufficient decay, the partial kernel at `g, x` is linear in the
 finite test function. -/
-def partialKernelLinear {B : ℕ} {k : GInf E s → ℂ} (hB : 13 * card n ^ 3 ≤ B)
+def partialKernelLinear {B : ℕ} {k : GInf E s → ℂ} (hB : 8 * card n ^ 2 < B)
     (hk : ∃ C : ℝ, ∀ g : GInf E s,
       ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
     (Z : Set (U V.J)) (g x : G E s) : TestFunction (Gf E n) →ₗ[ℂ] ℂ where
@@ -298,9 +297,9 @@ def partialKernelLinear {B : ℕ} {k : GInf E s → ℂ} (hB : 13 * card n ^ 3 �
   map_smul' c φ := by
     simp [partialKernel, kernelTerm, ← tsum_mul_left, mul_left_comm _ c]
 
-/-- If `k` has decay of order at least `13 (card n)³`, then the values of `k ⊗ φ` at `x⁻¹ γ x`,
+/-- If `k` has decay of order greater than `8 (card n)²`, then the values of `k ⊗ φ` at `x⁻¹ γ x`,
 for the rational points `γ` with characteristic polynomial in `S`, are summable. -/
-theorem summable_polyTerm {B : ℕ} {k : GInf E s → ℂ} (hB : 13 * card n ^ 3 ≤ B)
+theorem summable_polyTerm {B : ℕ} {k : GInf E s → ℂ} (hB : 8 * card n ^ 2 < B)
     (φ : TestFunction (Gf E n))
     (hk : ∃ C : ℝ, ∀ g : GInf E s,
       ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
@@ -460,8 +459,8 @@ theorem exists_norm_tsum_polyTerm_le {B : ℕ} {k : GInf E s → ℂ} (hB : 13 *
   obtain ⟨J, hJ, h_level, -⟩ := TestFunction.exists_isLevel_invariant φ
   obtain ⟨κ, -, h_cusp⟩ := exists_height_le_or_cuspFrame (s := s) ⟨J, hJ.isOpen⟩
   set d := 4 * Core.numInfPlaces E * card n ^ 2
-  obtain ⟨C₀, hC₀, h₀⟩ := V.exists_tsum_enorm_kernelTerm_le_height
-    (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) φ he.decay
+  have hB_sum := eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB
+  obtain ⟨C₀, hC₀, h₀⟩ := V.exists_tsum_enorm_kernelTerm_le_height hB_sum φ he.decay
   obtain ⟨C₁, hC₁, h_moves⟩ := V.exists_tsum_enorm_kernelTerm_le_of_notMem hB φ he.decay
   obtain ⟨C₂, h_keeps⟩ := V.exists_norm_partialKernel_spanStabilizer_le hB φ he h_level
   refine ⟨max (C₀ * κ ^ d) (C₂ * κ ^ d + C₁ * κ ^ d), fun x S ↦ ?_⟩
@@ -477,8 +476,8 @@ theorem exists_norm_tsum_polyTerm_le {B : ℕ} {k : GInf E s → ℂ} (hB : 13 *
   let stab := spanStabilizer V.J A.isotropicCols
   rw [show (∑' γ, V.kernelTerm k φ (inS.indicator 1) x γ x) =
       V.partialKernel k φ (stab ∩ inS) x x + V.partialKernel k φ (inS \ stab) x x by
-    simp only [partialKernel, ← (V.summable_kernelTerm hB φ he.decay _ x x).tsum_add
-      (V.summable_kernelTerm hB φ he.decay _ x x)]
+    simp only [partialKernel, ← (V.summable_kernelTerm hB_sum φ he.decay _ x x).tsum_add
+      (V.summable_kernelTerm hB_sum φ he.decay _ x x)]
     exact tsum_congr fun γ ↦ by by_cases hγ : γ ∈ stab <;> simp [kernelTerm, Set.indicator, hγ]]
   exact le_max_of_le_right <| norm_add_le_of_le (h_keeps x δ A h_cover S)
     (norm_tsum_le_of_tsum_enorm_le (by positivity) (h_moves x δ A _ fun _ hγ ↦ hγ.2))
