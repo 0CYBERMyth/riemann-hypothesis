@@ -485,12 +485,14 @@ lemma isUnimodular_gradedLatticeBasis_gram
 the others. -/
 def stringSign (s : ℕ) (b : Fin s) : ℤˣ := if (b : ℕ) < (s + 1) / 2 then -1 else 1
 
+/-- Show `stringSign s a` evaluates to `-1` in `ℂ` when `a` is a fixed point of `Fin.rev`. -/
 private lemma stringSign_mid {s : ℕ} (a : Fin s) (ha : a = a.rev) :
     ((stringSign s a : ℤ) : ℂ) = -1 := by
   rw [Fin.ext_iff, Fin.val_rev] at ha
   have h : (a : ℕ) < (s + 1) / 2 := by omega
   simp [stringSign, h]
 
+/-- For `a ≠ a.rev`, `a.rev` lies in the first half of `Fin s` exactly when `a` does not. -/
 private lemma rev_lt_half_iff {s : ℕ} (a : Fin s) (ha : a ≠ a.rev) :
     (a.rev : ℕ) < (s + 1) / 2 ↔ ¬ (a : ℕ) < (s + 1) / 2 := by
   have h_ne : (a : ℕ) ≠ s - 1 - a := fun h ↦ ha (Fin.ext (by rw [Fin.val_rev]; omega))

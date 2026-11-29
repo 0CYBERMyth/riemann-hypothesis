@@ -48,6 +48,7 @@ of `O` into `ℤ̄_ℓ`. -/
 lemma CoeffRing.toIntQpBar_comp_inclusion {O O' : CoeffRing ℓ} (hO : O ≤ O') :
     O'.toIntQpBar.comp (Subalgebra.inclusion hO).toRingHom = O.toIntQpBar := rfl
 
+/-- In a coefficient ring `O`, `x` divides `y` if and only if `ellVal x.val ≤ ellVal y.val`. -/
 lemma CoeffRing.dvd_iff_ellVal_le {O : CoeffRing ℓ} {x y : O.val} :
     x ∣ y ↔ ellVal x.val ≤ ellVal y.val := by
   rw [dvd_iff_norm_le, ellVal_le_ellVal_iff, min_eq_left (norm_le_one y)]

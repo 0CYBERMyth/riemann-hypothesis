@@ -274,9 +274,12 @@ coordinate of the chart c. The two parts are `New.Lift.Chart.FixesThetaZ.fixesLa
 `New.Lift.Chart.FixesThetaZ.smul_theta_z`. -/
 abbrev FixesThetaZ (g : Gp p) : Prop := FixesLambda c.f g ∧ g • theta c.z = theta c.z
 
+/-- If `g : Gp p` satisfies `c.FixesThetaZ g`, then `FixesLambda c.f g`
+holds. -/
 lemma FixesThetaZ.fixesLambda {c : Chart} {g : Gp p} (h : c.FixesThetaZ g) : FixesLambda c.f g :=
   h.left
 
+/-- If `g : Gp p` satisfies `c.FixesThetaZ g`, then `g • theta c.z = theta c.z`. -/
 lemma FixesThetaZ.smul_theta_z {c : Chart} {g : Gp p} (h : c.FixesThetaZ g) :
     g • theta c.z = theta c.z :=
   h.right
@@ -337,15 +340,18 @@ injective. -/
 def seriesEquiv : (WittFq c.f)⟦X⟧ ≃ₐ[WittFq c.f] c.S :=
   AlgEquiv.ofInjective c.seriesMap c.seriesMap_injective
 
+/-- Coercing `c.seriesEquiv F` to `Ainf` equals `c.seriesMap F`. -/
 lemma coe_seriesEquiv_apply (F : (WittFq c.f)⟦X⟧) : (c.seriesEquiv F : Ainf) = c.seriesMap F := rfl
 
 /-- For a chart, the image E in S of the series X^e A + p; it equals ξ times a unit of A_inf. -/
 @[irreducible, local simp]
 def E : c.S := c.z ^ c.e * c.seriesEquiv c.unitSeries + p
 
+/-- For a chart `c`, `c.E.val` is associated to `xi` in `Ainf`. -/
 lemma associated_E_xi : Associated c.E.val xi := by
   simpa [z, coe_seriesEquiv_apply] using c.associated_xi
 
+/-- Evaluating `theta` on `c.E` gives `0`. -/
 lemma theta_E : theta c.E = 0 := theta_eq_zero_iff_xi_dvd.mpr c.associated_E_xi.dvd'
 
 lemma z_dvd_E_sub_p : c.z ∣ c.E - p := by simp [NeZero.ne]

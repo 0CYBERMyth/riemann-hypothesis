@@ -87,6 +87,8 @@ variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [WeilData E
   {Y : Grading V N X s} {Y' : Grading V' N X' s'} {Y'' : Grading V'' N X₀ s''}
 
 omit [WeilData E] in
+/-- For fixed characters `a` and `b`, the map `pairChar a b` on the product of the two
+unitary groups is continuous. -/
 @[fun_prop]
 private lemma continuous_pairChar (a b : AutChar E) :
     Continuous (pairChar (E := E) (s := ε) (s' := ε') a b) :=
@@ -94,6 +96,7 @@ private lemma continuous_pairChar (a b : AutChar E) :
     (((b⁻¹.val.continuous.comp G.continuous_det).comp continuous_fst).mul
       ((a.val.continuous.comp G.continuous_det).comp continuous_snd))
 
+/-- Show the theta function of a triple Weil translate is continuous on the group product. -/
 private lemma continuous_theta_tripleWeil (a b : AutChar E)
     (f : 𝒮 (V'.hom (flipSum V V''))) :
     Continuous fun p : G E ε × G E ε' × G E ε'' ↦
@@ -709,6 +712,7 @@ section
 variable (k : ℕ) (hk : k ≤ 2 * D.ϱ + 1) {X : Type} [Fintype X] [DecidableEq X]
   (Y' : Grading (D.spaceY (k + 1)) D.N X (2 * D.ϱ + 1 - (k + 1)))
 
+/-- Show `unfoldStage ϑ t φ ξ y k hk Y'` is continuous. -/
 lemma continuous_unfoldStage : Continuous (unfoldStage ϑ t φ ξ y k hk Y') :=
   continuous_unfoldStep (isEquivariant_unfoldStageOn ϑ t φ ξ y k hk)
 

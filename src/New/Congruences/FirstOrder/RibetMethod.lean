@@ -105,17 +105,12 @@ lemma Selmer.exists_adjugate_polynomial (ρ : Λ →ₐ[R] Matrix σ σ L)
   let ρX : Λ[X] →ₐ[R[X]] Matrix σ σ L[X] :=
     { matPolyEquiv.symm.toRingEquiv.toRingHom.comp (mapRingHom ρ.toRingHom) with
       commutes' p := by
-        ext i j m
-        change (matPolyEquiv.symm ((p.map (algebraMap R Λ)).map ρ.toRingHom) i j).coeff m =
-          (algebraMap R[X] (Matrix σ σ L[X]) p i j).coeff m
-        rw [matPolyEquiv_symm_apply_coeff, Polynomial.coeff_map, Polynomial.coeff_map]
-        change ρ (algebraMap R Λ (p.coeff m)) i j =
-          (algebraMap R[X] (Matrix σ σ L[X]) p i j).coeff m
-        rw [AlgHom.commutes, algebraMap_matrix_apply, algebraMap_matrix_apply,
-          apply_ite (fun q : L[X] ↦ q.coeff m), Polynomial.coeff_zero]
-        change (if i = j then algebraMap R L (p.coeff m) else 0) =
-          if i = j then (p.map (algebraMap R L)).coeff m else 0
-        rw [Polynomial.coeff_map] }
+        change matPolyEquiv.symm ((p.map (algebraMap R Λ)).map ρ.toRingHom) =
+          algebraMap L[X] _ (p.map (algebraMap R L))
+        apply matPolyEquiv.injective
+        rw [AlgEquiv.apply_symm_apply, Algebra.algebraMap_eq_smul_one, matPolyEquiv_smul_one,
+          Polynomial.map_map, Polynomial.map_map]
+        exact congrArg (fun f ↦ p.map f) (RingHom.ext fun r ↦ ρ.commutes r) }
   have hρX (p : Λ[X]) (i j : σ) (m : ℕ) : (ρX p i j).coeff m = ρ (p.coeff m) i j := by
     change (matPolyEquiv.symm (p.map ρ.toRingHom) i j).coeff m = ρ (p.coeff m) i j
     rw [matPolyEquiv_symm_apply_coeff, Polynomial.coeff_map]
