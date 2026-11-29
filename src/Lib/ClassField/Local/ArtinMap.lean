@@ -734,13 +734,17 @@ lemma exists_localArtin_eq {q : ℕ} {g : Γ} (hg : IsFrob A q g⁻¹) (n : ℕ)
   h.exists_localArtin_eq_of_isFrob_pow (by rwa [← hq])
 
 /-- An unramified character on the local decomposition group reads the logarithmic
-valuation times its value on arithmetic Frobenius. A uniformizer has log valuation −1. -/
+valuation times its value on arithmetic Frobenius.
+In particular a uniformiser, whose valuation has logarithm `-1`, maps to `-χ φ`. -/
 lemma abelianLift_localArtin_of_unramified (χ : QZChar (decompGroup Γ A))
     (hχ : ∀ g : decompGroup Γ A, g.val ∈ inertiaGroup Γ A → χ.val g = 0)
     {φ : decompGroup Γ A} (hφ : IsFrob A w.q φ.val) (x : (LocField w)ˣ) :
     abelianLift χ (localArtin Γ A w x) = Multiplicative.ofAdd ((v x.val).log • χ.val φ) := by
+  -- Choose a uniformiser whose local symbol is the class of inverse Frobenius.
   obtain ⟨π, hπ, symbol⟩ := h.exists_localArtin_eq_of_isFrob (g := φ.val⁻¹) (by simpa using hφ)
   have symb : localArtin Γ A w π = (φ⁻¹ : TopologicalAbelianization (decompGroup Γ A)) := symbol
+  -- The power of π cancels the valuation of x. The resulting unit has inertial
+  -- symbol, which an unramified character kills.
   obtain ⟨t, ht, unit⟩ := h.exists_mem_inertiaGroup_localArtin_eq (Γ := Γ)
     (v_mul_uniformizer_zpow_log_eq_one x hπ)
   have killed : abelianLift χ (localArtin Γ A w (x * π ^ (v x.val).log)) = 1 := by
