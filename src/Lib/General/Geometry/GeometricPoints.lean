@@ -131,7 +131,7 @@ lemma AddObj.property_of_isOpenImmersion {k : Type} {X : Scheme} [Field k] [IsAl
     obtain ⟨z, hz⟩ : ∃ z : Pt, z.left c ∈ (U : Set X)ᶜ :=
       exists_point_mem (Over.mk s) U.isOpen.isClosed_compl.isLocallyClosed ⟨x, hx⟩
     refine hz (TopologicalSpace.Opens.mem_iSup.2 ⟨z - y, a, ?_⟩)
-    have h_yz : y ≫ translation (z - y) = z := by simp [Pt, comp_add]
+    have h_yz : y ≫ translation (z - y) = z := by simp [Pt, comp_translation]
     change (translation (z - y)).left (i a) = z.left c
     rw [ha, ← Hom.comp_apply, ← comp_left, h_yz]
   refine IsZariskiLocalAtSource.of_openCover (.mkOfCovers _ _ t h_cover) fun z ↦ ?_
@@ -234,7 +234,7 @@ instance {k : Type} [Field k] [IsAlgClosed k] (A : Over (Spec ⟨k⟩)) [hA : Is
         (translation g).left.isOpenEmbedding (by simp [C.prop.1.nonempty, Set.inter_univ])⟩
       zero_vadd := by simp [HVAdd.hVAdd, preimage]
       add_vadd := by simp [P, HVAdd.hVAdd, preimage, ← Scheme.Hom.comp_apply, ← Over.comp_left,
-        add_assoc, comp_add] }
+        translation_add] }
   let G : AddSubgroup P := (AddAction.toPermHom P (irreducibleComponents A.left)).ker
   let pt : Spec ⟨k⟩ := default
   let C : irreducibleComponents A.left :=

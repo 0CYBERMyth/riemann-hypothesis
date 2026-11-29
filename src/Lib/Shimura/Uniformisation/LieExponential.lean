@@ -776,11 +776,11 @@ lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
     rw [← hxy]
     simpa [comp_nsmul] using e.range.nsmul_index_mem _
   · -- Holomorphic at `z`: `e w` is the translate of `e (-z + w)` by `e z`.
-    simpa [← comp_left, comp_add] using (h_shift z).comp_hom (translation (e z)).left
+    simpa [← comp_left, comp_translation] using (h_shift z).comp_hom (translation (e z)).left
   · -- Immersive at `z`: the translate `w ↦ e (-z + w)` by `-e z` is still constant to first order
     -- in the direction `v`, and in the chart it has derivative `1` at `z`.
     have h_still : IsFirstOrderConst (fun w ↦ (e (-z + w)).left) z v := by
-      simpa [IsFirstOrderConst, ← comp_left, add_comm, comp_add] using
+      simpa [IsFirstOrderConst, ← comp_left, add_comm, comp_translation] using
         hv.comp_hom (translation (-e z)).left
     have he_deriv_at : HasFDerivAt (φ ∘ e) (.id ℂ _) (-z + z) := by simpa using he_deriv
     have h_deriv : HasFDerivAt (φ ∘ fun w ↦ e (-z + w)) (.id ℂ _) z :=
