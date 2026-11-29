@@ -342,10 +342,10 @@ lemma ellVal_eval_eq_of_roots_eq_zero {q : (intQpBar ℓ)[X]} (hq : q.roots = 0)
     rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_lt.ne,
       max_eq_right h_lt.le, norm_neg]
   have h_norm (z : intQpBar ℓ) : ‖(q.eval z).val‖ = ‖Q.leadingCoeff‖ * (Q.roots.map norm).prod :=
-    calc ‖(q.eval z).val‖ = ‖Q.leadingCoeff * (Q.roots.map fun β ↦ z.val - β).prod‖ := by
-          rw [h_eval, (IsAlgClosed.splits Q).eval_eq_prod_roots]
-      _ = ‖Q.leadingCoeff‖ * (Q.roots.map fun β ↦ ‖z.val - β‖).prod := by
-          simp [← normHom_apply (Multiset.prod _), map_multiset_prod]
+    calc ‖(q.eval z).val‖ =
+        ‖Q.leadingCoeff‖ * (Q.roots.map fun β ↦ ‖z.val - β‖).prod := by
+          simpa [h_eval, aeval_def] using
+            Period.norm_aeval_eq_mul_prod_norm_sub (IsAlgClosed.splits Q) z.val
       _ = ‖Q.leadingCoeff‖ * (Q.roots.map norm).prod := by rw [Multiset.map_congr rfl (h_sub z)]
   exact ellVal_congr_norm ((h_norm y).trans (h_norm y').symm)
 
