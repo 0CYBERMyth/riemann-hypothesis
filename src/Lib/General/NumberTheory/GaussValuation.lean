@@ -103,6 +103,8 @@ def ellAddVal : AddValuation (intQpBar ℓ) ℝ≥0∞ :=
   .of (fun x : intQpBar ℓ ↦ ellVal x.val) ellVal_zero (by simp [ellVal]) min_ellVal_le_ellVal_add
     ellVal_val_mul
 
+/-- The additive valuation `ellAddVal` of `x : ℤ̄_ℓ` is the valuation `ellVal` of its image in
+`ℚ̄_ℓ`. -/
 lemma ellAddVal_apply (x : intQpBar ℓ) : ellAddVal x = ellVal x.val := rfl
 
 /-- The valuation `v = ellVal` of an element of `ℤ̄_ℓ = intQpBar ℓ` equals that of its negative. -/
@@ -295,6 +297,7 @@ lemma gaussVal_mul (f g : (intQpBar ℓ)[X]) :
     _ = ellVal (f.eval y).val + ellVal (g.eval y).val := by rw [eval_mul, ellVal_val_mul]
     _ = gaussVal ρ f + gaussVal ρ g := congrArg₂ (· + ·) (hy 0) (hy 1)
 
+/-- The Gauss valuation of a finite product of polynomials is the sum of their Gauss valuations. -/
 lemma gaussVal_prod (s : Finset ι) (g : ι → (intQpBar ℓ)[X]) :
     gaussVal ρ (∏ i ∈ s, g i) = ∑ i ∈ s, gaussVal ρ (g i) := by
   induction s using Finset.cons_induction <;> simp [gaussVal_one, gaussVal_mul, *]
