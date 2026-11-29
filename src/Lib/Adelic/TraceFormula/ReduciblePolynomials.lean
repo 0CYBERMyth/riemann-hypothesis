@@ -165,6 +165,25 @@ lemma geometricSide_coe_finset (hB : 13 * Fintype.card n ^ 3 ≤ B) (he : IsCusp
   rw [← Summable.tsum_finsetSum fun R _ ↦ V.summable_polyTerm hB_sum φ he.decay {R} x]
   exact tsum_congr fun γ ↦ by simp [kernelTerm, Set.indicator_apply]
 
+/-- Let `k` be a cusp kernel of order `B ≥ 13 * card n ^ 3` and `φ` a test function. At each point
+`x`, as the finite set `F` of polynomials increases, the sum of the values of `k ⊗ φ` at `x⁻¹ γ x`
+over the rational points `γ` with characteristic polynomial in `F` tends to the sum over all `γ`,
+by dominated convergence. -/
+lemma tendsto_tsum_polyTerm (hB : 13 * Fintype.card n ^ 3 ≤ B) (he : IsCuspKernel B k)
+    (φ : TestFunction (Gf E n)) (x : G E s) :
+    Tendsto (fun F : Finset E[X] ↦ ∑' γ : U V.J, V.polyTerm k φ F γ x) atTop
+      (𝓝 (∑' γ : U V.J, V.polyTerm k φ .univ γ x)) := by
+  have hB_sum := eight_mul_sq_lt_of_thirteen_mul_cube_le Fintype.card_pos hB
+  refine tendsto_tsum_of_dominated_convergence
+    (V.summable_polyTerm hB_sum φ he.decay .univ x).norm
+    (fun γ ↦ tendsto_const_nhds.congr' ?_) (.of_forall fun F γ ↦ ?_)
+  · filter_upwards [eventually_finset_mem_atTop (γ : Matrix n n E).charpoly] with F hF
+    simp [kernelTerm, hF]
+  · -- Each term is dominated by the term for the set of all polynomials.
+    simp only [polyTerm, kernelTerm, norm_mul]
+    gcongr
+    exact norm_indicator_le_of_subset (Set.subset_univ _) 1 _
+
 /-- Let `V` be a hermitian space with a point over the CM field `E`, and let `φ` be a test function
 on `G_f`. Let `k` be a cusp kernel of order `B ≥ 13 * card n ^ 3` on `G_∞`: a minimal idempotent for
 which `‖x‖^(B+1) k(x)` is integrable, `‖x‖^B k(x)` is bounded, and `α ∗ k = k` for some continuous
@@ -179,17 +198,8 @@ theorem hasSum_geometricSide (hB : 13 * Fintype.card n ^ 3 ≤ B) (he : IsCuspKe
   have : Countable E[X] := (AddMonoidAlgebra.coeff_injective.comp Function.injective_id).countable
   have h_pointwise (x : G E s) :
       Tendsto (fun F : Finset E[X] ↦ ∑' γ : U V.J, V.polyTerm k φ F γ x) atTop
-        (𝓝 (∑' γ : U V.J, V.polyTerm k φ .univ γ x)) := by
-    have hB_sum := eight_mul_sq_lt_of_thirteen_mul_cube_le Fintype.card_pos hB
-    refine tendsto_tsum_of_dominated_convergence
-      (V.summable_polyTerm hB_sum φ he.decay .univ x).norm
-      (fun γ ↦ tendsto_const_nhds.congr' ?_) (.of_forall fun F γ ↦ ?_)
-    · filter_upwards [eventually_finset_mem_atTop (γ : Matrix n n E).charpoly] with F hF
-      simp [kernelTerm, hF]
-    · -- Each term is dominated by the term for the set of all polynomials.
-      simp only [polyTerm, kernelTerm, norm_mul]
-      gcongr
-      exact norm_indicator_le_of_subset (Set.subset_univ _) 1 _
+        (𝓝 (∑' γ : U V.J, V.polyTerm k φ .univ γ x)) :=
+    V.tendsto_tsum_polyTerm hB he φ x
   obtain ⟨D, hD⟩ := V.exists_norm_tsum_polyTerm_le hB φ he
   have h_limit : Tendsto (fun F : Finset E[X] ↦ V.geometricSide hB he F φ) atTop
       (𝓝 (V.geometricSide hB he .univ φ)) :=
