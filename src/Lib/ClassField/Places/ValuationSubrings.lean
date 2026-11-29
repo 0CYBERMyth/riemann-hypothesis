@@ -617,10 +617,22 @@ section EfgFormula
 open NumberField IsDedekindDomain HeightOneSpectrum Ideal New
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [NumberField K] [NumberField L]
-  [IsGalois K L] (w : FinPlace L)
 
 /-- The place `w` of `L` lies over the place of `K` below it. -/
-instance : w.asIdeal.LiesOver (w.below K).asIdeal := ⟨rfl⟩
+instance (w : FinPlace L) : w.asIdeal.LiesOver (w.below K).asIdeal := ⟨rfl⟩
+
+/-- The finite places of `L` above `v` count the prime ideals of `𝓞 L` over the ideal of `v`. -/
+lemma New.FinPlace.ncard_above_eq_ncard_primesOver (v : FinPlace K) :
+    {u : FinPlace L | u.below K = v}.ncard = (v.asIdeal.primesOver (𝓞 L)).ncard := by
+  have h_iff (u : FinPlace L) :
+      u.below K = v ↔ u.asIdeal ∣ v.asIdeal.map (algebraMap (𝓞 K) (𝓞 L)) := by
+    rw [← liesOver_iff_dvd_map u.isPrime.ne_top]
+    refine ⟨fun hu ↦ ?_, fun hu ↦ asIdeal_injective hu.over.symm⟩
+    rw [← hu]
+    infer_instance
+  exact Set.ncard_congr' ((Equiv.subtypeEquivRight h_iff).trans (equivPrimesOver _ (ne_bot _)))
+
+variable [IsGalois K L] (w : FinPlace L)
 
 /-- For a Galois extension `L / K` of number fields and a finite place `w` of `L`: the number of
 places of `L` over the place of `K` below `w`, times the ramification index and the inertia
@@ -629,18 +641,7 @@ lemma New.FinPlace.ncard_mul_ramificationIdx_mul_inertiaDeg :
     {u : FinPlace L | u.below K = w.below K}.ncard *
         (w.asIdeal.ramificationIdx (𝓞 K) * w.asIdeal.inertiaDeg (𝓞 K)) =
       Module.finrank K L := by
-  -- This is Mathlib's formula for the prime ideals over `w.below K`: the places over it correspond
-  -- to these ideals, and all of them have the ramification index and inertia degree of `w`.
-  have h_iff (u : FinPlace L) :
-      u.below K = w.below K ↔ u.asIdeal ∣ (w.below K).asIdeal.map (algebraMap (𝓞 K) (𝓞 L)) := by
-    rw [← liesOver_iff_dvd_map u.isPrime.ne_top]
-    refine ⟨fun hu ↦ ?_, fun hu ↦ asIdeal_injective hu.over.symm⟩
-    rw [← hu]
-    infer_instance
-  have h_card : {u : FinPlace L | u.below K = w.below K}.ncard =
-      ((w.below K).asIdeal.primesOver (𝓞 L)).ncard :=
-    Set.ncard_congr' ((Equiv.subtypeEquivRight h_iff).trans (equivPrimesOver _ (ne_bot _)))
-  rw [h_card, ← IsGalois.card_aut_eq_finrank,
+  rw [ncard_above_eq_ncard_primesOver, ← IsGalois.card_aut_eq_finrank,
     ← (w.below K).asIdeal.ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn (𝓞 L),
     ramificationIdxIn_eq_ramificationIdx _ w Gal(L/K), inertiaDegIn_eq_inertiaDeg _ w Gal(L/K)]
 
