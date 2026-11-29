@@ -248,19 +248,25 @@ lemma mk_mul_eq_mk_iff (h_disj : Disjoint A₁.conjClosure A₂) {u₁ u₂ : Gf
 
 omit [WeilData E] in
 /-- Let `A₂` be disjoint from `A₁` and its conjugate. The cosets at `A₁ ∪ A₂` are the products of a
-coset at `A₁` and a coset at `A₂`. -/
-lemma bijective_mk_cosetRep_mul (h_disj : Disjoint A₁.conjClosure A₂) :
-    Function.Bijective fun p : (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂) ↦
-      (((cosetRep p.1).val * (cosetRep p.2).val : Gf E n) : Gf E n ⧸ localLevel n (A₁ ∪ A₂)) := by
-  -- The product represents the coset of `g` exactly when `p` is the pair of cosets of `g`.
-  have h_iff (p : (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂)) (g : Gf E n) :
-      (((cosetRep p.1).val * (cosetRep p.2).val : Gf E n) : Gf E n ⧸ localLevel n (A₁ ∪ A₂)) = g ↔
-        p = ((g : Gf E n ⧸ localLevel n A₁), (g : Gf E n ⧸ localLevel n A₂)) := by
-    simp [mk_mul_eq_mk_iff h_disj (cosetRep _).property (cosetRep _).property, mk_cosetRep,
-      Prod.ext_iff]
-  refine ⟨fun p p' h_eq ↦ ((h_iff p _).1 h_eq).trans ((h_iff p' _).1 rfl).symm, fun q ↦ ?_⟩
-  induction q using QuotientGroup.induction_on with
-  | H g => exact ⟨_, (h_iff _ g).2 rfl⟩
+coset at `A₁` and a coset at `A₂`. The inverse is the pair of natural quotient maps. -/
+@[simps]
+def localLevelUnionEquiv (h_disj : Disjoint A₁.conjClosure A₂) :
+    (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂) ≃
+      Gf E n ⧸ localLevel n (A₁ ∪ A₂) where
+  toFun p := ↑((cosetRep p.1).val * (cosetRep p.2).val)
+  invFun q :=
+    (Subgroup.quotientMapOfLE (s := localLevel n (A₁ ∪ A₂)) (fun _ h w hw ↦ h w (Or.inl hw)) q,
+      Subgroup.quotientMapOfLE (s := localLevel n (A₁ ∪ A₂)) (fun _ h w hw ↦ h w (Or.inr hw)) q)
+  left_inv p := by
+    have h_pair := (mk_mul_eq_mk_iff h_disj (cosetRep p.1).property (cosetRep p.2).property
+      ((cosetRep p.1).val * (cosetRep p.2).val)).1 rfl
+    exact Prod.ext (h_pair.1.symm.trans (mk_cosetRep p.1))
+      (h_pair.2.symm.trans (mk_cosetRep p.2))
+  right_inv q := by
+    induction q using QuotientGroup.induction_on with
+    | H g =>
+      exact (mk_mul_eq_mk_iff h_disj (cosetRep _).property (cosetRep _).property g).2
+        ⟨mk_cosetRep _, mk_cosetRep _⟩
 
 /-- For `M : ℕ` and a character `b`, `vacuumCoeff M b g = (b(det g) · finMultiplier g ^ M)⁻¹` is the
 factor by which a finite point `g` changes the matrix coefficient of a vacuum when `M` is the rank
