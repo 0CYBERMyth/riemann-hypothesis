@@ -73,6 +73,7 @@ attribute [local instance] gradedAlgebra
 
 /-! ### Projective space and its charts -/
 
+/-- The variable `X i` is homogeneous of degree one. -/
 lemma ProjSpace.X_mem_homogeneousSubmodule (i : ι) :
     MvPolynomial.X i ∈ homogeneousSubmodule ι ℤ 1 := isHomogeneous_X ℤ i
 
@@ -165,6 +166,8 @@ def IsHomogeneousCoords (L : LineBundle X ι) (t : Spec A ⟶ X) (v : ι → A) 
   ∀ j : ι, (LandsIn t (L.opens j) ↔ IsUnit (v j)) ∧
     ∀ k : ι, IsUnit (v j) → L.transition j k A t = v k * (v j)⁻¹ʳ
 
+/-- If `v` is a vector of homogeneous coordinates of `t`, then `t` lands in the chart `U_j`
+exactly when `v j` is a unit. -/
 lemma IsHomogeneousCoords.landsIn_iff_isUnit (hv : L.IsHomogeneousCoords t v) (j : ι) :
     LandsIn t (L.opens j) ↔ IsUnit (v j) := (hv j).1
 
@@ -172,6 +175,8 @@ lemma IsHomogeneousCoords.landsIn_iff_isUnit (hv : L.IsHomogeneousCoords t v) (j
 lemma IsHomogeneousCoords.transition_eq_mul_inverse (hv : L.IsHomogeneousCoords t v)
     (hj : IsUnit (v j)) (k : ι) : L.transition j k A t = v k * (v j)⁻¹ʳ := (hv j).2 k hj
 
+/-- A vector `v` is a vector of homogeneous coordinates of `t` once `t` lands in `U_j` exactly
+when `v j` is a unit, and `g_jk(t) = v_k/v_j` whenever `v j` is a unit. -/
 lemma IsHomogeneousCoords.intro (h_lands : ∀ j : ι, LandsIn t (L.opens j) ↔ IsUnit (v j))
     (h_ratio : ∀ j k : ι, IsUnit (v j) → L.transition j k A t = v k * (v j)⁻¹ʳ) :
     L.IsHomogeneousCoords t v := fun j ↦ ⟨h_lands j, h_ratio j⟩
@@ -279,6 +284,7 @@ gives homogeneous coordinates of t ≫ p for L. -/
 lemma pull_iff {t : Spec A ⟶ Y} :
     (L.pull p).IsHomogeneousCoords t v ↔ L.IsHomogeneousCoords (t ≫ p) v := .rfl
 
+/-- Multiplying a vector of homogeneous coordinates of `t` by a unit gives another one. -/
 lemma smul (hv : L.IsHomogeneousCoords t v) {u : A} (hu : IsUnit u) :
     L.IsHomogeneousCoords t (u • v) := by
   refine .intro (fun j ↦ by simp [hu, hv.landsIn_iff_isUnit]) fun j k h_unit ↦ ?_
@@ -301,10 +307,12 @@ lemma map (hv : L.IsHomogeneousCoords t v) {R : CommRingCat} (hL : L.IsLinearSys
   rw [h_eq]
   exact (hL.isHomogeneousCoords_transition (h_chart.comp _)).smul (hi.map φ.hom)
 
+/-- Over a local ring, a vector of homogeneous coordinates has a nonzero entry. -/
 lemma exists_ne_zero [IsLocalRing A] (hv : L.IsHomogeneousCoords t v) : ∃ i : ι, v i ≠ 0 := by
   obtain ⟨i, hi⟩ := L.exists_landsIn t
   exact ⟨i, ((hv.landsIn_iff_isUnit i).1 hi).ne_zero⟩
 
+/-- Over a local ring, a vector of homogeneous coordinates is nonzero. -/
 lemma ne_zero [IsLocalRing A] (hv : L.IsHomogeneousCoords t v) : v ≠ 0 :=
   Function.ne_iff.2 hv.exists_ne_zero
 
@@ -800,6 +808,8 @@ lemma IsLinearSystem.pi (h : ∀ a : Λ, (N a).IsLinearSystem) : (pi N).IsLinear
     simpa using IsHomogeneousCoords.pi
       (fun a ↦ (h a).isHomogeneousCoords_transition ((landsIn_iInf t).1 ht a))
 
+/-- The pull-back of the Segre product `pi N` along `p` is the Segre product of the pull-backs
+of the `N l`. -/
 lemma pull_pi : (pi N).pull p = pi fun l : Λ ↦ (N l).pull p := by ext <;> simp [Opens.coe_iInf]
 
 /-- Segre embedding: let `W` be proper over `S`, with finitely many `S`-maps `π l : W ⟶ Z l` that
@@ -826,6 +836,7 @@ lemma isProjEmbedding_pi {W : Over S} [IsProper W.hom] {Z : Λ → Over S} (π :
       (hN l).eq_of_transition_eq (ha_in l) (hb_in l) (h_factor l) (by simpa using h_base)
   exact congrArg CommaMorphism.left h_over
 
+/-- The class of the `m`-th power of `L` in the Picard group is `m` times the class of `L`. -/
 @[simp]
 lemma picClass_pow : (L.pow m).picClass = m • L.picClass := by simp [pow]
 
