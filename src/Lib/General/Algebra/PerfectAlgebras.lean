@@ -105,11 +105,14 @@ def PadicTest.perfectTilt : PadicTest ⥤ PerfectAlg p OFlat :=
 lemma natCast_eq_zero_of_algebra_oFlat [Algebra OFlat S] : (p : S) = 0 := by
   simp [← map_natCast (algebraMap OFlat S), cast_eq_zero]
 
+/-- The ring endomorphism `frobPow hp 1` is the map `x ↦ x ^ p`. -/
 lemma coe_frobPow_one (hp : (p : S) = 0) : ⇑(frobPow hp 1) = fun x : S ↦ x ^ p := by ext; simp
 
+/-- If `S` is perfect and `p = 0` in `S`, then `frobPow hp 1` is bijective. -/
 lemma bijective_frobPow_one (hp : (p : S) = 0) [PerfectRing S p] : Bijective (frobPow hp 1) := by
   simpa only [coe_frobPow_one] using PerfectRing.bijective_frobenius
 
+/-- If `p = 0` in `S` and `frobPow hp 1` is bijective, then `S` is a perfect ring. -/
 lemma perfectRing_of_bijective_frobPow (hp : (p : S) = 0) (h_bij : Bijective (frobPow hp 1)) :
     PerfectRing S p := ⟨by rwa [coe_frobPow_one] at h_bij⟩
 
@@ -131,6 +134,7 @@ lemma perfectRing_monoidAlgebra (G : Type) [AddCommMonoid G] [Module ℚ≥0 G] 
   refine perfectRing_of_bijective_frobPow natCast_eq_zero_of_algebra_oFlat ?_
   simpa [← he] using e.bijective
 
+/-- A perfect ring `S` is reduced, since `x ↦ x ^ p` is injective on it. -/
 lemma isReduced_of_perfectRing (h_perf : PerfectRing S p) : IsReduced S := by
   refine (isReduced_iff_pow_one_lt p out).2 fun x hx ↦ ?_
   exact h_perf.bijective_frobenius.injective (by simpa [ne] using hx)
@@ -157,6 +161,7 @@ lemma surjective_toLaurent_add_invert :
 /-! ### Algebras over a ring with p = 0: colimits and perfection -/
 
 omit [ThePrime p] in
+/-- If `p = 0` in `S`, then `p = 0` in every commutative `S`-algebra `B`. -/
 lemma natCast_eq_zero_of_algebra (hp : (p : S) = 0) (B : Type) [CommRing B] [Algebra S B] :
     (p : B) = 0 := by
   rw [← map_natCast (algebraMap S B), hp, map_zero]
@@ -237,6 +242,8 @@ lemma perfectRing_of_pow_surjective (hp : (p : S) = 0) [IsReduced S]
 
 /-! ### Tensor products and divisibility -/
 
+/-- If `p = 0` in the perfect ring `S`, the tensor product of two perfect `S`-algebras is
+perfect. -/
 lemma perfectRing_tensor (hp : (p : S) = 0) [PerfectRing S p] (B D : PerfectAlg p S) :
     PerfectRing (B.obj ⊗[S] D.obj) p := by
   -- The tensor product is the pushout of `B` and `D` over `S`, and all three rings are perfect.
@@ -305,6 +312,7 @@ lemma exists_injective_algHom_perfect (hp : (p : S) = 0) (k : Type) [Field k] [A
   exact eq_zero_of_pow_eq_zero (n := p ^ n) (by simpa [ne] using hn)
 
 omit [ThePrime p] in
+/-- On a perfect algebra `A`, the map `x ↦ x ^ p ^ n` is bijective for every `n`. -/
 lemma bijective_pow_prime_pow (A : PerfectAlg p S) (n : ℕ) : Bijective fun x : A.obj ↦ x ^ p ^ n :=
   (A.property.pow _ p n).bijective_frobenius
 
