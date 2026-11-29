@@ -155,7 +155,7 @@ lemma ker_theta :
   -- `θ` kills `ξ`: it commutes with `PreTilt.map`, and `θ ξ = 0` over `O_C`.
   have hξ : xi.map (algebraMap OFlat c.TiltRing) ∈ ker (fontaineTheta c.ProdRing p) :=
     mem_ker.mpr ((WittVector.theta_natural c.structureMap xi).trans (by rw [theta_xi, map_zero]))
-  -- In a `p`-saturated ideal of Witt vectors, it suffices to test divisibility on zeroth coordinates.
+  -- In a `p`-saturated ideal of Witt vectors, test divisibility on zeroth coordinates.
   refine WittVector.eq_span_singleton_of_coeff_zero_dvd _ hξ ?_ ?_
   · -- the kernel is `p`-saturated, since `p` is regular in `c.ProdRing`
     simp [c.isLeftRegular_p.mul_left_eq_zero_iff]
@@ -166,6 +166,7 @@ lemma ker_theta :
       _ ∣ c.structureMap p :=
         map_dvd _ (associated_untilt_coeff_zero ker_theta_eq_span_xi).dvd
       _ ∣ a.constantCoeff.untilt := by
+        -- modulo `p`, `a₀♯` is `θ a = 0`
         simpa [mem_ker.mp ha] using WittVector.natCast_dvd_fontaineTheta_sub_untilt a
 
 /-- For an idempotent e ≠ 1 in the ring of a p-adic test c, there is a map of tests f: c → d
