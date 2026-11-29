@@ -120,21 +120,10 @@ lemma map_subst_linearSeries_copy {p : ℕ} [Fact p.Prime] [PadicPlace p] {X : T
       (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0)).map ιₚ =
       rename (copyEmbedding b) ((taylorVia ιₚ f).subst
         (linearSeries fun x : X × Unit ↦ (ιₚ (μ x.1) : ℂ_[p]))) := by
-  have h_lhs : (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0) =
-      ∑ x : X, μ x • MvPowerSeries.X (x, b, ()) := by
-    rw [linearSeries, sum_prod_type]
-    refine sum_congr rfl fun x _ ↦ ?_
-    rw [sum_prod_type_right, Fintype.sum_unique, PUnit.default_eq_unit]
-    simp only [Prod.mk.injEq, and_true, ite_smul, zero_smul, Fintype.sum_ite_eq']
   have h_form : (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0).map
       ιₚ = rename (copyEmbedding b) (linearSeries fun x : X × Unit ↦ (ιₚ (μ x.1) : ℂ_[p])) := by
-    let fMap := MvPowerSeries.map (σ := X × Fin k × Unit) ιₚ
-    let gMap := rename (R := ℂ_[p]) (copyEmbedding (X := X) b)
-    rw [h_lhs, map_sum fMap, linearSeries,
-      map_sum gMap, sum_prod_type]
-    refine sum_congr rfl fun x _ ↦ ?_
-    rw [Fintype.sum_unique, PUnit.default_eq_unit, smul_eq_C_mul, smul_eq_C_mul,
-      RingHom.map_mul fMap, map_C, map_X, map_mul, rename_C, rename_X, copyEmbedding_apply]
+    -- Only the variables in copy `b` contribute to the mapped form.
+    simp [linearSeries, sum_prod_type, ite_smul, smul_eq_C_mul, copyEmbedding_apply]
   -- Both sides are the series of `f` substituted into the linear form in the copy `b`.
   rw [PowerSeries.map_subst (.of_constantCoeff_zero (constantCoeff_linearSeries _)), h_form]
   simp only [rename_eq_subst, PowerSeries.subst]
