@@ -91,8 +91,7 @@ lemma New.Selmer.isCyclic_range_toZModPow {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Pri
   rw [cast_toZModPow 2 (k + 2) (Nat.le_add_left 2 k)]
   have h_mem : (κ g : ℤ_[2]) - 1 ∈ RingHom.ker (toZModPow 2) := by
     rw [ker_toZModPow, Ideal.mem_span_singleton]
-    norm_num
-    exact hκ_four g
+    norm_num [hκ_four g]
   simpa [RingHom.mem_ker, map_sub, sub_eq_zero] using h_mem
 
 /-- Let ℓ be a prime and κ a continuous homomorphism from a compact group Γ to ℤ_ℓ^× with values in
