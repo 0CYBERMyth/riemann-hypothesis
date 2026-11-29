@@ -326,6 +326,7 @@ lemma exists_hom_of_cover {V : κ → Y.Opens} (hV : IsOpenCover V)
   -- On each member of the cover the rule on affine points induces a morphism.
   let F₀ (i : κ) {A : CommRingCat} (t : Spec A ⟶ (V i).toScheme) : Spec A ⟶ X :=
     F i A (t ≫ (V i).ι) landsIn_comp_incl
+  -- Every morphism of affine schemes comes from a ring map, so `h` applies to it.
   have h_nat (i : κ) {A B : CommRingCat} (φ : Spec B ⟶ Spec A) (t : Spec A ⟶ (V i).toScheme) :
       F₀ i (φ ≫ t) = φ ≫ F₀ i t := by
     obtain ⟨ψ, rfl⟩ := Spec.map_surjective φ
