@@ -154,9 +154,7 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
     exact ⟨by fun_prop, hq l⟩
   have h_analytic_integral :
       AnalyticAt ℂ (fun q ↦ ∫ l, term q l ∂Measure.count) (b, p) :=
-    analyticAt_of_eventually_differentiableAt
-      (eventually_differentiableAt_integral (integrable_count_iff.2 g_summable.abs) (by fun_prop)
-        dominated)
+    analyticAt_integral (integrable_count_iff.2 g_summable.abs) (by fun_prop) dominated
   simpa [integral_count_eq_tsum] using h_analytic_integral
 
 /-- Let `L` be a full-rank lattice in a finite-dimensional complex space `V`, and let (B, χ) be
