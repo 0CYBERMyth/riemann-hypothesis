@@ -243,12 +243,15 @@ lemma SpansLattice.hasLatticeBounds_or_latticeSplitsAt {Y : Grading V N (X ⊕ U
     (hq : ∀ w : FinPlace E, w ∈ P ∨ star w ∈ P → v (q.val w) = 1)
     (h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x) :
     Y.HasLatticeBounds q.val k x ∨ Odd s ∧ ∃ w ∈ P, Y.LatticeSplitsAt w x := by
+  have h_dual : q.val ^ k • Y.latticePlus x ≤ Y.latticePlus 1 := by
+    simpa only [star_pow, star_star] using smul_latticeMinus_le_iff.1 h_lower
   refine or_iff_not_imp_left.2 fun h_fail ↦ ?_
   obtain ⟨y, hy, hy_notMem⟩ : ∃ y ∈ Y.latticeMinus x, q.val ^ k • y ∉ Y.latticeMinus 1 := by
     by_contra! h_upper
     exact h_fail ⟨h_lower, smul_le_iff_forall.2 h_upper⟩
   -- The vector `q ^ k y` of `Λ⁺` is not in `Λ⁻`, so it generates `Λ⁺` over `Λ⁻` at some `w ∣ N`.
-  exact odd_and_exists_mem_latticeSplitsAt_of_notMem hL hπ hq h_lower hy hy_notMem
+  exact odd_and_exists_mem_latticeSplitsAt_of_notMem hL hπ hq h_lower h_dual
+    hy hy_notMem
 
 /-- Suppose that each translate `r x` by the finite Bessel subgroup `Y.besselFin` whose lattice is
 graded (closed under the projections to the grades) has the bounds `Y.HasLatticeBounds q k`. Then
