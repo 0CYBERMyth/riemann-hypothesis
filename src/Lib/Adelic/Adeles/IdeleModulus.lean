@@ -1,12 +1,14 @@
 module
 
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Places.HaarCharacter
 import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.Topology.Algebra.Algebra.Norm
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -437,21 +439,24 @@ lemma continuous_adeleNorm : Continuous (adeleNorm K L) := by
       (ModuleTopology.eq_coinduced_of_surjective h.surjective).symm⟩
   exact TauCeti.continuous_algebraNorm (𝔸f K) (𝔸f L)
 
+variable {K L} in
+/-- The adelic coordinates of a diagonal element are its field coordinates viewed as adeles. -/
+lemma adeleBasis_repr_algebraMap {ι : Type*} [Fintype ι] (b : Basis ι K L) (x : L) (i : ι) :
+    (adeleBasis b).repr (x : 𝔸f L) i = (b.repr x i : 𝔸f K) := by
+  simp [adeleBasis, ← adeleCombination_repr b]
+
+open IsDedekindDomain TauCeti.GlobalNumberFields in
+open scoped FiniteAdeleExtension in
 /-- The norm of an element `x` of `L`, regarded as a finite adele, is the field norm of `x`. -/
 @[simp]
 lemma adeleNorm_algebraMap (x : L) : adeleNorm K L x = Algebra.norm K x := by
-  -- A basis of `L / K` is also a basis of the adeles (`adeleBasis`), and multiplication by `x` has
-  -- the same matrix in both, as elements of `L` have the same coordinates in both.
-  let b : Basis (Fin (finrank K L)) K L := finBasis K L
-  have h_repr (z : L) (i : Fin (finrank K L)) :
-      (adeleBasis b).repr (z : 𝔸f L) i = (b.repr z i : 𝔸f K) := by
-    simp [adeleBasis, ← adeleCombination_repr b]
-  have h_mat : leftMulMatrix (adeleBasis b) (x : 𝔸f L) =
-      (leftMulMatrix b x).map (algebraMap K (𝔸f K)) := by
-    ext i j : 1
-    simp [leftMulMatrix_eq_repr_mul, ← h_repr, adeleBasis]
-  rw [norm_eq_matrix_det (adeleBasis b), h_mat, norm_eq_matrix_det b, RingHom.map_det]
-  rfl
+  have h_extension : finAdeleIncl K L = finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
+    eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L (continuous_adeleMap _) (by simp)
+  unfold adeleNorm adeleAlgebra
+  rw [h_extension, ← algebraMap_finiteAdeleExtensionAlgebra, toAlgebra_algebraMap]
+  -- Under scalar extension the diagonal image of `x` is `1 ⊗ x`.
+  simpa only [finiteAdeleBaseChangeAlgEquiv_symm_algebraMap, TauCeti.Algebra.norm_baseChange_tmul]
+    using (norm_eq_of_algEquiv (finiteAdeleBaseChangeAlgEquiv K L).symm (x : 𝔸f L)).symm
 
 /-- The algebra norm on finite adeles agrees with the product of local norms. -/
 private lemma adeleNorm_eq_finiteAdeleNorm (x : 𝔸f L) :
