@@ -641,6 +641,7 @@ lemma New.FinPlace.ncard_mul_ramificationIdx_mul_inertiaDeg :
     {u : FinPlace L | u.below K = w.below K}.ncard *
         (w.asIdeal.ramificationIdx (𝓞 K) * w.asIdeal.inertiaDeg (𝓞 K)) =
       Module.finrank K L := by
+  -- The primes over `w.below K` all have the ramification index and inertia degree of `w`.
   rw [ncard_above_eq_ncard_primesOver, ← IsGalois.card_aut_eq_finrank,
     ← (w.below K).asIdeal.ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn (𝓞 L),
     ramificationIdxIn_eq_ramificationIdx _ w Gal(L/K), inertiaDegIn_eq_inertiaDeg _ w Gal(L/K)]
