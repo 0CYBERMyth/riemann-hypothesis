@@ -72,6 +72,8 @@ lemma New.HasWeightNormSqLe.nonneg {κ : Φ → ℕ → ℕ} {F : MatrixPoly (Σ
   obtain ⟨ξ, -, hξ_le⟩ := hF
   exact (weylNormSq_nonneg ξ).trans hξ_le
 
+/-- The constant polynomial `1` with zero weight satisfies `HasWeightNormSqLe` for
+bound `1`. -/
 lemma New.HasWeightNormSqLe.one :
     HasWeightNormSqLe (0 : Φ → ℕ → ℕ) (1 : MatrixPoly (Σ _ : Φ, n) ℂ) 1 := by
   -- The coordinate vector is evaluation at `0`; its polynomial is an empty product of minors.
