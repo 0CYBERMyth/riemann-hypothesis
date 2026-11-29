@@ -417,8 +417,8 @@ variable {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F
   [Module.Finite k V] [Module.Finite F V]
 
 /-- The order of GL_n(k), for a finite field k with q elements, is the product of q^i (q^{i+1} − 1)
-over 0 ≤ i < n, as an identity in any field. -/
-lemma card_GL_eq_prod {n R : Type*} [Fintype n] [DecidableEq n] [Field R] :
+over 0 ≤ i < n, as an identity in any commutative ring. -/
+lemma card_GL_eq_prod {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] :
     Nat.card (GL n k) =
       ∏ i ∈ range (Fintype.card n), (Nat.card k ^ i * (Nat.card k ^ (i + 1) - 1) : R) := by
   have h_card : Nat.card (GL n k) = Nat.card (GL (Fin (card n)) k) :=
