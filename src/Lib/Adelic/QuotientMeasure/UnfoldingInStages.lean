@@ -102,9 +102,8 @@ lemma New.integral_quotMeasure_stages [T2Space H] {Z : Type*} [MeasurableSpace Z
   have h_unfold : MeasurePreserving (fun p : (Z × H) × Λ ↦ e p.2 • (i p.1.2 * T p.1.1))
       ((m.prod (Λ.quotMeasure ν)).prod count) μ := by
     -- Unfold `Λ \ H` to `H` in the second factor by `(a, l) ↦ l • a`, then apply `hT`.
-    simpa [Function.comp_def, MeasurableEquiv.prodAssoc, Subgroup.smul_def, e, mul_assoc] using
-      hT.comp (((MeasurePreserving.id m).prod measurePreserving_orbitMeasure).comp
-        (measurePreserving_prodAssoc m (Λ.quotMeasure ν) count))
+    simpa [Function.comp_def, Subgroup.smul_def, e, mul_assoc] using
+      hT.comp (measurePreserving_prod_orbitMeasure (ν := count (α := Λ)) m)
   have h_dist :
       IdentDistrib F (fun p : Z × H ↦ F (i p.2 * T p.1)) (Γ.quotMeasure μ)
         (m.prod (Λ.quotMeasure ν)) :=
