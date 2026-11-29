@@ -6,6 +6,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Tactic.Linter.Style
+import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 public import Lib.General.Geometry.LineBundles
 
@@ -447,13 +448,8 @@ structure IsFiniteKernelRing (f : A ⟶ B) (S : CommAlgCat R) (ι : specOver R S
 variable [IsSeparated B.hom]
 
 /-- The zero section of a separated commutative group scheme is a closed immersion. -/
-instance : IsClosedImmersion ζ[B].left := by
-  -- The zero section is a section of the separated morphism `B.hom`.
-  have h_id : IsClosedImmersion (ζ[B].left ≫ B.hom) := by
-    rw [Over.w ζ[B]]
-    exact (inferInstance : IsClosedImmersion (𝟙 (Spec (CommRingCat.of R))))
-  -- `MorphismProperty.of_postcomp` takes the property `@IsClosedImmersion` as its first argument
-  exact of_postcomp @IsClosedImmersion ζ[B].left B.hom (inferInstance : IsSeparated B.hom) h_id
+instance : IsClosedImmersion ζ[B].left :=
+  ζ[B].left.isClosedImmersion_of_comp_eq_id (Over.w ζ[B])
 
 /-- Let `B` be a separated commutative group scheme over `R` and `f : A ⟶ B` a finite morphism over
 `R`. The fibre of `f` over the zero section is affine: it is `Spec S` for a finite `R`-algebra `S`,

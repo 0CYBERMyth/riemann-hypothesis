@@ -44,17 +44,8 @@ omit [CMType E] in
 at `w` and `0` elsewhere is integral if and only if `v (y w) ≤ v μ`. -/
 lemma mul_singleAdele_inv_mem_Ô [NumberField E] {w : FinPlace E} {μ : LocField w} (hμ : μ ≠ 0)
     (y : 𝔸f E) : y * singleAdele w μ⁻¹ ∈ Ô E ↔ v (y w) ≤ v μ := by
-  rw [mem_Ô]
-  refine ⟨fun h ↦ ?_, fun h u ↦ ?_⟩
-  · have h_w := h w
-    rwa [show (y * singleAdele w μ⁻¹) w = y w * μ⁻¹ from by simp, map_mul, map_inv₀,
-      mul_inv_le_iff₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hμ)), one_mul] at h_w
-  · by_cases hu : u = w
-    · subst hu
-      rw [show (y * singleAdele u μ⁻¹) u = y u * μ⁻¹ from by simp, map_mul, map_inv₀,
-        mul_inv_le_iff₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hμ)), one_mul]
-      exact h
-    · simp [hu]
+  rw [mul_singleAdele_mem_Ô, mul_comm μ⁻¹, map_mul, map_inv₀,
+    mul_inv_le_iff₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hμ)), one_mul]
 
 /-- Let `A` be a finite set of places. There is a finite adele `z` with `z̄ = -z`, zero outside `A`
 and its conjugate, and with `v (z w) > 1` at every place `w` of `A` and its conjugate: `j / N`
