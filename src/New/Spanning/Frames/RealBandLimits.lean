@@ -291,13 +291,11 @@ lemma sq_lintegral_enorm_inner_le {A B : 𝔰.G₁ → EuclideanSpace ℂ I} (hA
     (∫⁻ y, ‖⟪A y, B (y * x)⟫_ℂ‖ₑ ∂besselQuotMeasure) ^ 2 ≤
       (∫⁻ y, ‖A y‖ₑ ^ 2 ∂besselQuotMeasure) * ∫⁻ y, ‖B y‖ₑ ^ 2 ∂besselQuotMeasure := by
   have hB_meas : StronglyMeasurable B := hB.stronglyMeasurable
-  have h_inv (u : (𝔰.middleGram (1 : ℂ)).besselU) (y : 𝔰.G₁) :
-      ‖B (u • y)‖ₑ ^ 2 = ‖B y‖ₑ ^ 2 := by
-    rw [Subgroup.smul_def, smul_eq_mul,
-      hB.enorm_besselS_mul (mem_partialUnitriangularGroup_of_mem_besselU u.property)]
   have h_translate : ∫⁻ y, ‖B (y * x)‖ₑ ^ 2 ∂besselQuotMeasure =
-      ∫⁻ y, ‖B y‖ₑ ^ 2 ∂besselQuotMeasure :=
-    (identDistrib_orbitMeasure_mul_right (F := fun y ↦ ‖B y‖ₑ ^ 2) x h_inv).lintegral_eq
+      ∫⁻ y, ‖B y‖ₑ ^ 2 ∂besselQuotMeasure := by
+    simpa only [Function.comp_apply, ofReal_norm] using
+      ((hB.identDistrib_norm_translate rfl (by simp) hB.map_unipotent_mul x).comp
+        (u := fun r : ℝ ↦ ENNReal.ofReal r ^ 2) (by fun_prop)).lintegral_eq
   rw [← h_translate]
   refine sq_lintegral_le (by fun_prop) (by fun_prop) fun y ↦ ?_
   rw [← mul_pow]
