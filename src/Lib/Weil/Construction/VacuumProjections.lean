@@ -557,16 +557,13 @@ lemma omega_projOn {g : G E s} (hg : ∀ w ∈ S, g.snd.atPlace w ∈ localIntGL
   -- `k` there, which keeps the lattice and its measure.
   let k : Gf E n := componentOn n S g.snd
   let F (y : n → 𝔸f E) : 𝒮 V := V.finHeisenbergOp (idem S.conjClosure • y) (V.ω g f)
-  have hk_int (w : FinPlace E) (_ : w ∈ (univ : Set (FinPlace E))) :
-      k.atPlace w ∈ localIntGL n w := by
-    rw [atPlace_componentOn]
-    split_ifs with hw
-    · -- A place of `S.conjClosure` lies in `S` or is conjugate to a place of `S`.
-      exact hw.elim (hg w) fun hw_star ↦ atPlace_star_mem_iff.mp (hg (star w) hw_star)
-    · exact one_mem _
+  have hk_int : k ∈ stdLevel E n :=
+    (mem_stdLevel_iff_of_supportedOn componentOn_mem_supportedOn).2 fun w hw ↦ by
+      simpa [k, atPlace_componentOn, show w ∈ S.conjClosure from Or.inl hw] using hg w hw
   have h_lattice : (k : Matrix n n (𝔸f E)).mulVec ⁻¹' stdLattice E n = stdLattice E n := by
     ext y
-    simpa [mem_integralBox, mem_stdLattice] using k.mulVec_mem_integralBox hk_int (x := y)
+    simpa [mem_integralBox, mem_stdLattice] using
+      k.mulVec_mem_integralBox (S := univ) (fun w _ ↦ mem_stdLevel_iff.1 hk_int w) (x := y)
   have h_measure : MeasurePreserving (k : Matrix n n (𝔸f E)).mulVec (latticeMeasure E n)
       (latticeMeasure E n) := finAction.measurePreserving k
   have hk_val : (k : Matrix n n (𝔸f E)) =
