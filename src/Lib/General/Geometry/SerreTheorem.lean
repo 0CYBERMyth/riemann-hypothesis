@@ -7,6 +7,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.RingTheory.MvPolynomial.Homogeneous
 public import Lib.Shimura.ThetaGroup
 public import Lib.Shimura.ThetaNormality.NormalGeneration
@@ -378,14 +379,10 @@ open CategoryTheory AlgebraicGeometry Limits MorphismProperty
 /-- A finite product of proper schemes over `S` is proper over `S`. -/
 instance New.isProper_pi {S : Scheme} {J : Type*} [Finite J] {A : J → Over S}
     [h : ∀ l : J, IsProper (A l).hom] : IsProper (∏ᶜ A).hom := by
-  -- Form the product in the category of proper schemes over `S`; the forgetful functor to
-  -- `Over S` preserves it.
-  let P : MorphismProperty Scheme := @IsProper
-  have : P.HasOfPostcompProperty @IsProper :=
-    HasOfPostcompProperty.of_le P @IsSeparated @IsProper.toIsSeparated
-  let A' (l : J) : P.Over ⊤ S := ⟨A l, h l⟩
-  let e := PreservesProduct.iso (Over.forget P ⊤ S) A'
-  exact (P.over_iso_iff e).mp (∏ᶜ A').prop
+  -- Proper morphisms are stable under composition and base change, so proper objects over
+  -- `S` are closed under finite products.
+  have := Over.isClosedUnderFiniteProducts @IsProper (X := S)
+  exact (MorphismProperty.overObj @IsProper).prop_product h
 
 end ProperProduct
 
