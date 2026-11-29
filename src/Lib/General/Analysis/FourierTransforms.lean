@@ -321,9 +321,9 @@ lemma New.norm_fourier_le_of_forall_notMem_eq_zero {K : Set V} (hK : IsCompact K
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun x hx ↦ by
     simpa using h_bound x hx
 
-/-- Let `c` and `q` be smooth functions of a parameter `s : T` and a point `x` in a finite-dimensional
-real inner product space `V`. Suppose `c (s, x) = 0` for `x` off the compact set `K`.
-For each `M` there is a `C` such that, for
+/-- Let `c` and `q` be smooth functions of a parameter `s : T` and a point `x` in a
+finite-dimensional real inner product space `V`. Suppose `c (s, x) = 0` for `x` off the compact
+set `K`. For each `M` there is a `C` such that, for
 `‖s‖ ≤ 1`, `‖a‖ ≤ 1`, `a ≠ 0` and every bound `D` of `‖exp (q (s, ·) / a)‖` on `K`, the Fourier
 transform of `c (s, ·) * exp (q (s, ·) / a)` at any `b`, times `(‖a‖ * (1 + ‖b‖)) ^ M`, has norm at
 most `C * D`. Proof: induction on `M`, for all parameter spaces `T`. One integration by parts in the
