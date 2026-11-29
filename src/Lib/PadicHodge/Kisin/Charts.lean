@@ -431,6 +431,7 @@ lemma exists_maxIdeal_pow_le (n : ℕ) :
 instance : IsHausdorff c.maxIdeal Ainf := by
   apply (IsHausdorff.map_algebraMap_iff (S := Ainf)).mp
   rw [map_span, image_pair]
+  -- The ideal `(p, z)` of `Ainf` is a pair of non-units, for which `Ainf` is complete.
   simpa [z] using (isAdicComplete_span_pair prime_p.not_isUnit c.not_isUnit_z).toIsHausdorff
 
 /-! ### Coordinates of `Ainf` over the ring of a chart -/
