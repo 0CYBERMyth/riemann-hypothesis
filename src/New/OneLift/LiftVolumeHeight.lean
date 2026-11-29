@@ -157,8 +157,6 @@ one. In the bound, `f = D.f` is the number of infinite places, `m = D.m` the num
 chain and `b = D.b`, with `log b = D.logB`, the weight at the infinite places in `D.bPlaces`. -/
 structure IsComparisonOperator (j : D.LiftIndex)
     (U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV) : Prop where
-  /-- The ratio of the twisted to the untwisted Hecke values of the lift is not `0`. -/
-  ratio_ne_zero (ϑ : D.Twist) : heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0
   /-- `⟨Θ_ϑ y', U_ϑ Θ_ϑ y⟩` is this ratio times `⟨y', U° y⟩`, for a positive definite operator `U°`
   on the good forms that does not depend on `ϑ`. The shape of the ratio is given by
   `exists_heckeValueProd_eq_mul_prod_ratio`. -/
@@ -197,6 +195,11 @@ lemma heckeValueProd_div_eq (j : D.LiftIndex) (ϑ : D.Twist) :
       (‖Rows.twistFactor j ϑ‖ : ℂ) ^ 2 = C / heckeValueProd j ϑ := exists_norm_twistFactor_sq_eq j
   have hC_ne : C ≠ 0 := fun h ↦ by simpa [h, twistFactor_ne_zero] using hC 1
   rw [hC, hC, div_div_div_cancel_left₀ _ _ hC_ne]
+
+/-- The twisted-to-untwisted Hecke-value ratio is nonzero at every twist. -/
+lemma heckeValueProd_div_ne_zero (j : D.LiftIndex) (ϑ : D.Twist) :
+    heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0 := by
+  simp [heckeValueProd_div_eq, twistFactor_ne_zero]
 
 /-- The adjoint of the gluing map `glue j ϑ` takes the lift of `y` at the twist `ϑ` to
 `c′_ϑ⁻¹ Θ° y`, where `c′_ϑ = twistFactor j ϑ` and `Θ° = periodLift j`. -/
@@ -539,7 +542,6 @@ the primes that do not divide `ϑ.normQ`, and `U_1` multiplies norms by at most
 `exp (3 f m b log² b)`, with `f = D.f`, `m = D.m` and `b = D.b`. -/
 theorem isComparisonOperator_comparisonOp (j : D.LiftIndex) :
     IsComparisonOperator j (comparisonOp j) where
-  ratio_ne_zero ϑ := by simp [heckeValueProd_div_eq, twistFactor_ne_zero]
   exists_inner_eq := by
     -- Take `U° = n_Aut hk² |c′_1|⁻² Θ°* Θ°`; it is positive definite, as `Θ°` is injective.
     let scale : ℝ := D.chosenGroupOrder * hookNumberMinus j ^ 2 / ‖Rows.twistFactor j 1‖ ^ 2
@@ -729,7 +731,7 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
     hU.exists_normDet_sq_mul_det_eq
   set A : ℝ := D.f * D.m * D.b * D.logB ^ 2
   let Δ (ϑ : D.Twist) : ℂ := (liftCompression (comparisonOp j) ϑ).det
-  have h_ratio : ∀ ϑ : D.Twist, heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0 := hU.ratio_ne_zero
+  have h_ratio := heckeValueProd_div_ne_zero j
   have hΔ_ne (ϑ : D.Twist) : Δ ϑ ≠ 0 :=
     right_ne_zero_of_mul ((h_cancel ϑ).trans_ne (mul_ne_zero hC (pow_ne_zero d (h_ratio ϑ))))
   have h_arch (σ : ℂ ≃+* ℂ) : ‖σ (Δ 1)‖ ≤ exp (d * (3 * A)) := hU.norm_map_det_liftCompression_le σ
