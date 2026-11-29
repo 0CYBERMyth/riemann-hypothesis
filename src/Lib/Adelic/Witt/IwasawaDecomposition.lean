@@ -269,14 +269,9 @@ lemma mul_radicalCenter {g : G E s} {c : Matrix p p (𝔸 E)} (h : H.ActsOnFrame
     (M : Matrix p p (𝔸 E)) :
     g * H.radicalCenter M = H.radicalCenter (c * M * cᴴ) * g := by
   -- As `g` preserves the form, `g k = k c` gives the adjoint relation `cᴴ lCoord g = lCoord`.
-  have h_adj : cᴴ * (H.lCoord * g.adeleMatrix) = H.lCoord :=
-    calc cᴴ * (H.lCoord * g.adeleMatrix)
-        = (H.kAdelic * c)ᴴ * stdForm E s * g.adeleMatrix := by
-          simp only [lCoord, conjTranspose_mul, Matrix.mul_assoc]
-      _ = H.kAdelicᴴ * (g.adeleMatrixᴴ * stdForm E s * g.adeleMatrix) := by
-          rw [← h, conjTranspose_mul]
-          simp only [Matrix.mul_assoc]
-      _ = H.lCoord := by rw [g.conjTranspose_adeleMatrix_mul_stdForm_mul_adeleMatrix, lCoord]
+  have h_adj : cᴴ * (H.lCoord * g.adeleMatrix) = H.lCoord := by
+    rw [← Matrix.mul_assoc, ← H.lCoord_mul_inv_adeleMatrix h, Matrix.mul_assoc,
+      ← G.adeleMatrix_mul, inv_mul_cancel, G.adeleMatrix_one, Matrix.mul_one]
   -- With `N = M - Mᴴ`, both sides have the matrix `g + k c N lCoord` (`adeleMatrix_radicalCenter`).
   apply G.ext_adeleMatrix
   simp [← g.adeleMatrix.mul_assoc, h, h_adj, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc,
