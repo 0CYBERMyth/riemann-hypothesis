@@ -101,6 +101,7 @@ def saturateBy (M : Submonoid R) (P : Submodule R X) : Submodule R X :=
   ((torsion' R (X ⧸ P) M).comap P.mkQ).copy {x : X | ∃ r ∈ M, r • x ∈ P}
     (by simp [← Quotient.mk_smul])
 
+/-- Any element of `Q` belongs to its saturation `saturateBy M Q`. -/
 lemma mem_saturateBy_of_mem {M : Submonoid R} {x : X} (hx : x ∈ Q) : x ∈ saturateBy M Q :=
   ⟨1, one_mem M, by simpa using hx⟩
 
@@ -521,8 +522,10 @@ lemma finrank_wittFq {f : ℕ+} : Module.finrank ℤ_[p] (WittFq f) = f := by
     (congrArg AddSubgroup.index h_ideal).trans (Nat.card_congr quotientPEquiv.toEquiv)
   simpa [Nat.pow_right_inj Fact.out] using h_index
 
+/-- Scalar action of the unit `zTauUnit` agrees with scalar action by `zTau`. -/
 lemma zTauUnit_smul : k.zTauUnit • x = k.zTau • x := (rfl)
 
+/-- Scalar action by `frobEUnit a` coincides with action by `(k.frobE a).val`. -/
 @[simp]
 lemma frobEUnit_smul : k.frobEUnit a • x = (k.frobE a).val • x := (rfl)
 
