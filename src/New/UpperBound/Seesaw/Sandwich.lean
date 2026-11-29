@@ -206,10 +206,8 @@ lemma latticeSplitsAt_of_generates {Y : Grading V N X s} {q : (𝔸f E)ˣ} {k : 
   exact add_mem ((Y.latticeMinus x).smul_mem ⟨_, hn⟩ h_sub_mem)
     ((Y.latticeMinus x).smul_mem ⟨_, mul_mem (idem_mem_Ô _) hc⟩ hy)
 
-/-- For `hL : Y.SpansLattice a π u`, `hπ : IsSplitSquarefree P N π`, and
-`h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x`, any `y ∈
-Y.latticeMinus x` with `q.val ^ k • y ∉ Y.latticeMinus 1` yields `Odd s` and a place
-`w₀ ∈ P` with `Y.LatticeSplitsAt w₀ x`. -/
+/-- A vector of `Λ'⁻` whose `q ^ k` multiple is not in `Λ⁻` forces `s` odd and a
+place `w₀ ∈ P` where the lattice of `x` splits. -/
 private lemma odd_and_exists_mem_latticeSplitsAt_of_notMem {E X ι : Type}
     [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
     {ε : ι → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} {Y : Grading V N (X ⊕ Unit) s}
@@ -219,8 +217,6 @@ private lemma odd_and_exists_mem_latticeSplitsAt_of_notMem {E X ι : Type}
     (h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x)
     {y : ι → 𝔸f E} (hy : y ∈ Y.latticeMinus x) (hy_notMem : q.val ^ k • y ∉ Y.latticeMinus 1) :
     Odd s ∧ ∃ w ∈ P, Y.LatticeSplitsAt w x := by
-  have h_dual : q.val ^ k • Y.latticePlus x ≤ Y.latticePlus 1 := by
-    simpa only [star_pow, star_star] using smul_latticeMinus_le_iff.1 h_lower
   have h_plus : q.val ^ k • y ∈ Y.latticePlus 1 :=
     smul_le_iff_forall.1 h_dual y (latticeMinus_le_latticePlus hy)
   obtain ⟨hs, w, hw, h_gen⟩ : Odd s ∧ ∃ w : FinPlace E, (w ∈ P ∨ star w ∈ P) ∧
