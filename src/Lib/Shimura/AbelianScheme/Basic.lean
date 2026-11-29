@@ -200,15 +200,20 @@ abbrev specOver (R B : Type) [CommRing.{0} R] [CommRing B] [Algebra R B] :
 @[simp]
 abbrev translation : A ⟶ A := 𝟙 A + toUnit A ≫ z
 
+/-- Translating a point adds the pullback of the translating section. -/
+lemma comp_translation (u : T ⟶ A) : u ≫ translation z = u + toUnit T ≫ z := by
+  rw [translation, comp_add, Category.comp_id, ← Category.assoc, comp_toUnit]
+
+/-- Successive translations add their translating sections. -/
+lemma translation_add (w : 𝟙_ (Over S) ⟶ A) :
+    translation z ≫ translation w = translation (z + w) := by
+  rw [comp_translation, translation, translation, comp_add, _root_.add_assoc]
+
 /-- Translation by `z` is an isomorphism, with inverse the translation by `-z`. -/
 instance : IsIso (translation z) where
   out := ⟨translation (-z),
-    by rw [translation, translation, comp_add, Category.comp_id, ← Category.assoc,
-        toUnit_unique ((𝟙 A + toUnit A ≫ z) ≫ toUnit A) (toUnit A), comp_neg, _root_.add_assoc,
-        add_neg_cancel, _root_.add_zero],
-    by rw [translation, translation, comp_add, Category.comp_id, ← Category.assoc,
-        toUnit_unique ((𝟙 A + toUnit A ≫ (-z)) ≫ toUnit A) (toUnit A), comp_neg, _root_.add_assoc,
-        neg_add_cancel, _root_.add_zero]⟩
+    by rw [translation_add, add_neg_cancel, translation, comp_zero, _root_.add_zero],
+    by rw [translation_add, neg_add_cancel, translation, comp_zero, _root_.add_zero]⟩
 
 namespace Pic
 
