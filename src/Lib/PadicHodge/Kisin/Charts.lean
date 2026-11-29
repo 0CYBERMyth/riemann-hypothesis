@@ -355,10 +355,6 @@ lemma seriesEquiv_symm_z : c.seriesEquiv.symm c.z = X := c.seriesEquiv.left_inv 
 
 lemma seriesEquiv_X : c.seriesEquiv X = c.z := rfl
 
-lemma seriesEquiv_symm_sub (s t : c.S) :
-    c.seriesEquiv.symm (s - t) = c.seriesEquiv.symm s - c.seriesEquiv.symm t :=
-  c.seriesEquiv.symm.toRingEquiv.map_sub s t
-
 lemma z_pow_mem_span : c.z ^ c.e ∈ span {c.E, ↑p} := by
   simp [span_insert (_ * _), mem_sup_left, mem_span_singleton]
 
@@ -631,7 +627,7 @@ lemma weierstrass_division (n : ℕ) {N : ℕ} (hN : p ^ n * c.e = N) (s : c.S) 
       -RingHom.coe_pow]
   have h_iff (r : (WittFq c.f)[X]) :
       c.frobE n ∣ s - r.aeval c.z ↔ ∃ q : (WittFq c.f)⟦X⟧, c.seriesEquiv.symm s = G * q + r := by
-    simp [G, ← map_dvd_iff c.seriesEquiv.symm, seriesEquiv_symm_sub, -map_sub,
+    simp [G, ← map_dvd_iff c.seriesEquiv.symm, map_sub c.seriesEquiv.symm, -map_sub,
       ← aeval_algHom_apply, dvd_def, sub_eq_iff_eq_add,
       aeval_def X, eval₂_C_X_eq_coe]
   -- `WittFq c.f` is complete for its maximal ideal `(p)`, so Weierstrass division applies.
