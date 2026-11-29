@@ -284,9 +284,11 @@ section Unitary
 
 variable {m n R S : Type*} [Fintype n] [CommRing R] [CommRing S] [StarRing R] [StarRing S]
 
-/-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z). -/
+/-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z),
+including for a rectangular matrix z. -/
 lemma map_conjTranspose_mul_mul (f : R →+* S) (hf : ∀ x : R, f (star x) = star (f x))
-    (z B : Matrix n n R) : (zᴴ * B * z).map f = (z.map f)ᴴ * B.map f * z.map f := by
+    (z : Matrix n m R) (B : Matrix n n R) :
+    (zᴴ * B * z).map f = (z.map f)ᴴ * B.map f * z.map f := by
   simp [conjTranspose_map _ hf]
 
 /-- The Gram matrix of XY for the form J is Yᴴ (Xᴴ J X) Y. -/
