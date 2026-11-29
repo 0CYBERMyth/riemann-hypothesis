@@ -104,23 +104,30 @@ lemma formAdjoint_mul {p : Type} [Fintype p] {κ : p → ℤˣ} [DecidableEq p] 
   simp only [formAdjoint, conjTranspose_mul, Matrix.mul_assoc]
   rw [← Matrix.mul_assoc (signMatrix η) (signMatrix η), signMatrix_mul_self, Matrix.one_mul]
 
+/-- Taking `formAdjoint ε η` distributes over subtraction of matrices. -/
 lemma formAdjoint_sub (A A' : Matrix n m ℂ) :
     formAdjoint ε η (A - A') = formAdjoint ε η A - formAdjoint ε η A' := by
   simp only [formAdjoint, conjTranspose_sub, Matrix.mul_sub, Matrix.sub_mul]
 
+/-- Applying `formAdjoint η ε` to `formAdjoint ε η A` recovers `A`. -/
 lemma formAdjoint_formAdjoint (A : Matrix n m ℂ) : formAdjoint η ε (formAdjoint ε η A) = A := by
   simp [formAdjoint, conjTranspose_mul, IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc,
     signMatrix_mul_self, ← Matrix.mul_assoc (signMatrix ε) (signMatrix ε)]
 
+/-- The trace of `formAdjoint ε ε Y` equals the complex conjugate of
+`Y.trace`. -/
 lemma trace_formAdjoint (Y : Matrix n n ℂ) : (formAdjoint ε ε Y).trace = conj Y.trace := by
   rw [formAdjoint, trace_mul_cycle, signMatrix_mul_self, Matrix.one_mul, trace_conjTranspose,
     starRingEnd_apply]
 
+/-- An integer diagonal matrix `intDiagonal w` is fixed by
+`formAdjoint ε ε`. -/
 lemma formAdjoint_intDiagonal (w : n → ℤ) : formAdjoint ε ε (intDiagonal w) = intDiagonal w := by
   have h_comm : signMatrix ε * (intDiagonal w)ᴴ = intDiagonal w * signMatrix ε := by
     simp [signMatrix, diagonal_conjTranspose, mul_comm]
   rw [formAdjoint, h_comm, Matrix.mul_assoc, signMatrix_mul_self, Matrix.mul_one]
 
+/-- Applying `formAdjoint ε ε` to the identity matrix gives `1`. -/
 lemma formAdjoint_one : formAdjoint ε ε (1 : Matrix n n ℂ) = 1 := by
   rw [formAdjoint, conjTranspose_one, Matrix.mul_one, signMatrix_mul_self]
 
@@ -154,10 +161,14 @@ end Adjoint
 
 namespace IsPosition
 
+/-- For a position `hP : IsPosition ε η d v i₀`, `formAdjoint ε η i₀ * i₀`
+equals `1`. -/
 lemma formAdjoint_mul_self (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * i₀ = 1 := by
   simpa [formAdjoint, Matrix.mul_assoc, signMatrix_mul_self] using
     congrArg (signMatrix η * ·) hP.isometry
 
+/-- For a position `hP : IsPosition ε η d v i₀`, `formAdjoint ε η i₀ * v`
+vanishes. -/
 lemma formAdjoint_mul_vec (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * v = 0 := by
   simpa [formAdjoint, Matrix.mul_assoc] using congrArg (signMatrix η * ·) hP.orthogonal
 
