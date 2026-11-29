@@ -3,16 +3,11 @@ module
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.SetTheory.Cardinal.Basic
-import Mathlib.Algebra.Module.Card
-import Mathlib.Algebra.MvPolynomial.Cardinal
 import Mathlib.Analysis.Complex.Cardinality
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.IsAlgClosed.Classification
-import Mathlib.RingTheory.Algebraic.Cardinality
-import Mathlib.RingTheory.Localization.Cardinality
 import Mathlib.Tactic.Algebraize
-import TauCeti.FieldTheory.IsAlgClosed.Automorphism
+import TauCeti.FieldTheory.IsAlgClosed.Embedding
 public import Lib.Speed
 
 /-!
@@ -90,19 +85,19 @@ lemma New.exists_ringHom_complex_extend {D : Type*} {K : Type} [CommRing D] [Cou
     {f : D →+* K} {φ : D →+* ℂ} (hf : Function.Injective f) (hφ : Function.Injective φ)
     (h_le : #K ≤ #ℂ) :
     ∃ ψ : K →+* ℂ, ψ.comp f = φ := by
-  -- The algebraic closure `L` of `K(X_z : z ∈ ℂ)` contains `K` and has the cardinality of `ℂ`, so
-  -- some isomorphism `σ : ℂ ≃ L` is compatible with the two embeddings of the countable ring `D`.
-  let F : Type := FractionRing (MvPolynomial ℂ K)
-  let L : Type := AlgebraicClosure F
-  -- a fraction field has the cardinality of the ring, which is `max (max #ℂ #K) ℵ₀`
-  have hF : #F = #ℂ := by simp [F, aleph0_le_continuum, h_le.trans_eq mk_complex]
-  have h_card : #ℂ = #L := by
-    rw [← hF]
-    refine le_antisymm (by simpa using mk_le_of_module F L) ?_
-    simpa [hF, aleph0_le_continuum] using Algebra.IsAlgebraic.cardinalMk_le_max F L
-  obtain ⟨σ, hσ⟩ := exists_ringEquiv_extend h_card φ ((algebraMap K L).comp f) hφ
-    ((algebraMap K L).injective.comp hf)
-  exact ⟨(σ.symm : L →+* ℂ).comp (algebraMap K L),
-    RingHom.ext fun a ↦ σ.symm_apply_eq.2 (hσ a).symm⟩
+  algebraize [f, φ]
+  have : FaithfulSMul D K := (faithfulSMul_iff_algebraMap_injective D K).2 hf
+  have : FaithfulSMul D ℂ := (faithfulSMul_iff_algebraMap_injective D ℂ).2 hφ
+  have : Nontrivial D := f.domain_nontrivial
+  obtain ⟨s, hs⟩ := exists_isTranscendenceBasis D K
+  obtain ⟨t, ht⟩ := exists_isTranscendenceBasis D ℂ
+  have ht_card : #ℂ = #t := by
+    simpa using IsAlgClosed.cardinal_eq_cardinal_transcendence_basis_of_aleph0_lt _ ht
+      mk_le_aleph0 (by simp [aleph0_lt_continuum])
+  -- Embed the smaller transcendence basis into a basis of ℂ over the same base ring.
+  obtain ⟨e⟩ : Nonempty (s ↪ t) := (Cardinal.le_def s t).mp
+    ((mk_le_of_injective Subtype.val_injective).trans (h_le.trans_eq ht_card))
+  obtain ⟨ψ, -⟩ := hs.exists_algHom_apply_eq (ht.1.comp e e.injective)
+  exact ⟨ψ.toRingHom, RingHom.ext ψ.commutes⟩
 
 end ComplexExtension
