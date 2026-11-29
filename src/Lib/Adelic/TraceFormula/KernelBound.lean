@@ -280,8 +280,6 @@ lemma majorant_le_mul_majorant_mul {φ : Gf E n → ℂ} {J : Subgroup (Gf E n)}
     _ = (2 ^ Core.numInfPlaces E) ^ A * majorant φ A (y * z) := by
         rw [majorant, Prod.snd_mul, h_invariant _ hz_fin, mul_left_comm]
 
--- Sealed so that definitional checks do not unfold the products over the infinite places.
-seal Finset.univ in
 /-- The majorant `|φ(y_fin)| ‖y_∞‖ ^ (-A)` of a test function `φ` is integrable for the volume on
 the adelic group as soon as its exponent `A` exceeds `8 n²`. -/
 lemma integrable_majorant (φ : TestFunction (Gf E n)) {A : ℕ} (hA : 8 * card n ^ 2 < A) :
@@ -289,8 +287,9 @@ lemma integrable_majorant (φ : TestFunction (Gf E n)) {A : ℕ} (hA : 8 * card 
   have h_place : Integrable fun z : USign s ↦ (‖z.val.val‖ ^ A)⁻¹ :=
     ((integrable_two_div_norm_pow (ε := s) hA).const_mul (2 ^ A)⁻¹).congr
       (.of_forall fun z ↦ by simp [div_eq_mul_inv, mul_pow])
+  -- `(… :)` elaborates the product lemma before it is unified with the stated integrand.
   have h_inf : Integrable fun z : GInf E s ↦ ∏ w : InfinitePlace E, (‖(z w).val.val‖ ^ A)⁻¹ :=
-    .fintype_prod fun _ ↦ h_place
+    (Integrable.fintype_prod fun _ : InfinitePlace E ↦ h_place :)
   obtain ⟨h_const, h_compact, -⟩ := φ.property
   have h_fin : Integrable φ.val := h_const.continuous.integrable_of_hasCompactSupport h_compact
   have h_eq (y : G E s) :
