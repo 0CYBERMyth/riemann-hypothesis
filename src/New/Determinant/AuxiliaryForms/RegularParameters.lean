@@ -73,9 +73,11 @@ lemma exists_isHCParam_of_le {s : n → ℤˣ} (κ : Φ → ℕ → ℕ) {e : Φ
     ∃ f : Φ → ℕ → ℕ,
       IsHCParam f (fun w : Φ ↦ e w + f w (Fintype.card n)) l ∧
       ∀ w : Φ, ∀ k > Fintype.card n, f w k = κ w k := by
+  -- Combine the upper bound on `e w` with the parity constraint on `l w i` and `card n`.
   have he (w : Φ) (i : n) : 2 * e w + 1 - Fintype.card n ≤ l w i := by
-    have := he_le w i
-    have : (l w i + Fintype.card n - 1) % 2 = 0 := Int.even_iff.mp ((hc w).parity i)
+    have h_bound := he_le w i
+    have h_even : (l w i + Fintype.card n - 1) % 2 = 0 :=
+      Int.even_iff.mp ((hc w).parity i)
     omega
   choose f h_high hf using fun w ↦
     TauCeti.exists_isDoubledHCParameter_of_le (hc w).injective (hc w).parity (he w) (κ w)
