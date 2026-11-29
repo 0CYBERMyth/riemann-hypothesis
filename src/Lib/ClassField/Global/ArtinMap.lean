@@ -295,8 +295,9 @@ lemma artinMap_map_adeleNorm {Γ' : Type} [Group Γ'] [TopologicalSpace Γ'] [Mu
     _ = abelianLift χ (φ g') := congrArg (abelianLift (comap φ χ)) hy
 
 omit [Algebra K L] in
-/-- Transport an Artin symbol through a field isomorphism. The map on the algebraic
-closure extends the inverse isomorphism and intertwines the indicated group elements. -/
+/-- Let `e : L ≃+* K`. Suppose `j` extends `e.symm` and `j (g • z) = h • j z` for every `z`.
+If the Artin symbol of `x` over `L` is the class of `h`, then the Artin symbol over `K` of
+`x.map (adeleMap e.toRingHom).toMonoidHom` is the class of `g`. -/
 lemma artinMap_map_equiv {Δ : Type} [Group Δ] [TopologicalSpace Δ]
     [MulSemiringAction Δ Ω] [IsProGalois Δ L Ω] (e : L ≃+* K)
     {x : (𝔸f L)ˣ} {g : Γ} {h : Δ} (hx : artinMap Δ x = h) (j : Ω →+* Ω)
