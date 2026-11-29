@@ -111,11 +111,12 @@ lemma mem_lattice_iff_idem_smul (T : Set (FinPlace E)) :
 end Space
 
 namespace Grading
+variable {Y : Grading V N X s}
 
+variable (Y) in
 /-- For `x` satisfying `Y.HasLatticeBounds q.val k x` with `q` invertible, intersecting
 the preimage of `(Y.latticeMinus x).map U.mkQ` under `U.mkQ` with `Y.stringProj.range`
 recovers `Y.latticeMinus x` by the modular law. -/
-variable (Y) in
 private lemma latticeMinus_recover_of_hasLatticeBounds
     (q : (𝔸f E)ˣ) (k : ℕ)
     (U : Submodule (Ô E) (ι → 𝔸f E))
