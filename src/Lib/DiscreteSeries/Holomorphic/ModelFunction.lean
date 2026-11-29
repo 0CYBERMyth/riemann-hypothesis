@@ -250,8 +250,7 @@ theorem IsHolOfWeight.integral_mul_conj_holMinorsPi (ho : IsPosFirstOrder ε o)
   rw [← integral_complex_ofReal, ← integral_mul_const]
   let r (θ : UnitAddCircle) : Φ → USign ε := fun _ ↦ diagTorus ε fun i : n ↦ θ.toCircle ^ o i
   refine integral_eq_of_probability_mean (ν := volume) (T := fun θ h ↦ r θ * h)
-    (by simp) (Continuous.measurable (by fun_prop))
-    (fun θ ↦ measurePreserving_mul_left _ (r θ)) hi fun h ↦ ?_
+    (Continuous.measurable (by fun_prop)) (fun θ ↦ measurePreserving_mul_left _ (r θ)) hi fun h ↦ ?_
   have h_rot (t : n → Circle) : conj (holMinorsPi ε u ((fun _ : Φ ↦ diagTorus ε t) * h)) =
       (∏ τ : Φ, ∏ i : n, (((t i ^ u τ i)⁻¹ : Circle) : ℂ)) * conj (holMinorsPi ε u h) := by
     simp [holMinorsPi_diagTorus_mul, ← coe_inv_eq_conj]

@@ -607,25 +607,19 @@ lemma exists_remaining_places (H : ∀ w ∈ T, w ∉ S ∧ star w ∉ S)
       u ∈ placesAbove E' Y ↔ u ∉ placesAbove E' S ∧ u ∉ placesAbove E' T := by
     simp only [placesAbove, Y, mem_preimage, mem_union, mem_compl_iff, star_star]
     tauto
-  have h_notMem_S (u : FinPlace E') (hu : u ∈ placesAbove E' T) : u ∉ placesAbove E' S := by
-    rcases hu with hu | hu
-    · exact not_or.2 (H _ hu)
-    · obtain ⟨h_star_not_S, h_not_S⟩ :
-          star (u.below E) ∉ S ∧ star (star (u.below E)) ∉ S := H _ hu
-      rw [star_star] at h_not_S
-      exact not_or.2 ⟨h_not_S, h_star_not_S⟩
+  have h_disj : Disjoint S.conjClosure T := Set.disjoint_left.2 fun w hw hT ↦
+    hw.elim (H w hT).1 (H w hT).2
+  have h_notMem_S (u : FinPlace E') (hu : u ∈ placesAbove E' T) : u ∉ placesAbove E' S :=
+    Set.disjoint_right.1 h_disj.conjClosure_right (show u.below E ∈ T.conjClosure from hu)
   have h_compl : (placesAbove E' S)ᶜ = placesAbove E' T ∪ placesAbove E' Y :=
     (union_sdiff_cancel (t := (placesAbove E' S)ᶜ) h_notMem_S).symm.trans
       (congrArg (placesAbove E' T ∪ ·) (Set.ext fun u ↦ (h_mem_Y u).symm))
   refine ⟨Y, ?_, ?_, ?_, ?_, ?_⟩
   · refine DFunLike.ext _ _ fun u ↦ ?_
     by_cases hu : u ∈ placesAbove E' T <;> simp [h_mem_Y, hu]
-  · intro g hg u hu
-    obtain ⟨-, hu_T⟩ : u ∉ placesAbove E' S ∧ u ∉ placesAbove E' T := (h_mem_Y u).1 hu
-    have hu_star : star u ∉ placesAbove E' T := by
-      simpa [below_star, and_comm] using hu_T
-    rw [mem_supportedOn.1 hg u hu_T hu_star]
-    exact one_mem _
+  · refine (Gf.supportedOn_le_trivialOn (fun u hu ↦ ?_)).trans trivialOn_le_localLevel
+    have hu_T := ((h_mem_Y u).1 hu).2
+    exact ⟨hu_T, by simpa [below_star, and_comm] using hu_T⟩
   · rw [h_compl]
     ext u
     simp only [placesAbove, mem_preimage, mem_union]
