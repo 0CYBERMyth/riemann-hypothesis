@@ -784,6 +784,49 @@ lemma finrank_reduction_eq (G : HasGoodReduction B χ v r) (hf : f ∈ B.thetaSp
     _ = finrank ℂ (span ℂ (ballMap.range : Set (V → ℂ))) := by simp
     _ = finrank ℂ (B.thetaSpace χ) := by rw [h_span]
 
+omit hf hf_ne in
+include G in
+/-- Under good reduction (`G`), if `ballMap` maps `W` onto `normBall B χ v f`, every point of
+`B.dualLattice` is congruent modulo `L` to some `pt d`, each `scaled d w = ballMap w (pt d) / s d`
+has a unit coordinate `scaled d (c d)` and is a non-unit at `w₀`, and `pt b ∈ L` has integral
+scaled values on `normBall B χ v f`, then for every `u ∈ B.dualLattice` the shifted value
+`B.thetaShift u (ballMap w₀) (pt b) / s b` has valuation `< 1`. -/
+private lemma val_thetaShift_div_lt_one_of_scaled_lt_one
+    (h_range : ballMap.range = normBall B χ v f) {I : Sort*} {pt : I → V}
+    (hpt_cover : ∀ u' : B.dualLattice, ∃ d : I, pt d - u' ∈ L)
+    {scaled : I → W → v.valuationSubring} {s : I → ℂ}
+    (hp_eq : ∀ (d : I) (w : W), (scaled d w : ℂ) = ballMap w (pt d) / s d)
+    {c : I → W} (hc : ∀ d : I, v (scaled d (c d)) = 1) {w₀ : W}
+    (h_small : ∀ d : I, v (scaled d w₀) < 1) {b : I} (hb : pt b ∈ L)
+    (h_int_b : ∀ y : V → ℂ, y ∈ normBall B χ v f → v (y (pt b) / s b) ≤ 1)
+    (hu : u ∈ B.dualLattice) :
+    v (B.thetaShift u (ballMap w₀) (pt b) / s b) < 1 := by
+  -- `pt b + u` is congruent to some `pt d`, and by quasi-periodicity the values there differ by a
+  -- factor common to all `ballMap i`.
+  obtain ⟨d, hd : pt d - (pt b + u) ∈ L⟩ :=
+    hpt_cover ⟨pt b + u, add_mem (G.le_dualLattice hb) hu⟩
+  set l : V := pt d - (pt b + u) with hl
+  have h_quasi (i : W) :
+      ballMap i (pt d) =
+        χ l * Complex.exp (B l (pt b + u) + B l l / 2) * ballMap i (pt b + u) := by
+    simpa only [hl, add_sub_cancel] using
+      (G.mem_normBall.mp (h_range.le ⟨i, rfl⟩)).left.2 l hd (pt b + u)
+  have h_shift_val (i : W) :
+      B.thetaShift u (ballMap i) (pt b) =
+        Complex.exp (-(B u (pt b) + B u u / 2)) * ballMap i (pt b + u) := by simp [thetaShift]
+  -- So the shifted values at `pt b` are proportional to `scaled d`, whose coordinate `c d` is a
+  -- unit.
+  have h_cross : scaled d (c d) * (B.thetaShift u (ballMap w₀) (pt b) / s b) =
+      scaled d w₀ * (B.thetaShift u (ballMap (c d)) (pt b) / s b) := by
+    simp only [hp_eq, h_quasi, h_shift_val]
+    ring
+  calc
+    _ = v (scaled d w₀) * v (B.thetaShift u (ballMap (c d)) (pt b) / s b) := by
+      rw [← map_mul, ← h_cross, map_mul, hc, one_mul]
+    _ < 1 :=
+      mul_lt_one_of_lt_of_le (h_small d)
+        (h_int_b _ (G.thetaShift_mem_normBall hu (h_range.le ⟨c d, rfl⟩)))
+
 include G in
 /-- Values at points meeting every class of the dual lattice modulo L detect the reduction. Here L
 is a full lattice in the complex vector space V, B a form for it, χ and f functions V → ℂ, and v a
@@ -824,32 +867,10 @@ lemma thetaNorm_lt_iff_coords (h_range : ballMap.range = normBall B χ v f) {I :
     comap (.smulRight (.proj (pt b)) (s b)⁻¹) (v.ltSubmodule 1)
   -- By the definitions of `comap` and `ltSubmodule`.
   have mem_N (y : V → ℂ) : y ∈ N ↔ v (y (pt b) / s b) < 1 := .rfl
-  have h_shift_mem (u : V) (hu : u ∈ B.dualLattice) : B.thetaShift u (ballMap w₀) ∈ N := by
-    -- pt b + u is congruent to some pt d, and by quasi-periodicity the values there differ by a
-    -- factor common to all ballMap i.
-    obtain ⟨d, hd : pt d - (pt b + u) ∈ L⟩ :=
-      hpt_cover ⟨pt b + u, add_mem (G.le_dualLattice hb) hu⟩
-    set l : V := pt d - (pt b + u) with hl
-    have h_quasi (i : W) :
-        ballMap i (pt d) =
-          χ l * Complex.exp (B l (pt b + u) + B l l / 2) * ballMap i (pt b + u) := by
-      simpa only [hl, add_sub_cancel] using
-        (G.mem_normBall.mp (h_ball_mem i)).left.2 l hd (pt b + u)
-    have h_shift_val (i : W) :
-        B.thetaShift u (ballMap i) (pt b) =
-          Complex.exp (-(B u (pt b) + B u u / 2)) * ballMap i (pt b + u) := by simp [thetaShift]
-    -- So the shifted values at pt b are proportional to scaled d, whose coordinate c d is a unit.
-    have h_cross : scaled d (c d) * (B.thetaShift u (ballMap w₀) (pt b) / s b) =
-        scaled d w₀ * (B.thetaShift u (ballMap (c d)) (pt b) / s b) := by
-      simp only [hp_eq, h_quasi, h_shift_val]
-      ring
-    rw [mem_N]
-    calc
-      _ = v (scaled d w₀) * v (B.thetaShift u (ballMap (c d)) (pt b) / s b) := by
-        rw [← map_mul, ← h_cross, map_mul, hc, one_mul]
-      _ < 1 :=
-        mul_lt_one_of_lt_of_le (h_small d)
-          (h_int b _ (G.thetaShift_mem_normBall hu (h_ball_mem (c d))))
+  have h_shift_mem (u' : V) (hu' : u' ∈ B.dualLattice) : B.thetaShift u' (ballMap w₀) ∈ N :=
+    (mem_N _).mpr <|
+      G.val_thetaShift_div_lt_one_of_scaled_lt_one h_range hpt_cover hp_eq hc h_small hb (h_int b)
+        hu'
   obtain ⟨hc_theta, hc_le⟩ := G.mem_normBall.mp (h_ball_mem (c b))
   have h_ball : ballMap (c b) ∈ normBall B χ v (ballMap w₀) :=
     G.mem_normBall.mpr ⟨hc_theta, hc_le.trans (not_lt.mp h_norm)⟩

@@ -161,6 +161,32 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
       rcases min_choice (2 * W.firstMinimum) 2⁻¹ with h_eq | h_eq <;>
         simp [h_eq, height, W, div_eq_mul_inv]
 
+/-- Let `Ω` contain a rational translate `γ g` of every `g` of height at most `2`. Then every `g`
+of height at most `2 ^ (k + 1)` has a rational `γ` and a list `l` of `k` real points of norm at
+most `2` with `γ g x⁻¹ ∈ Ω` for the product `x` of `l`, and `x` has operator norm at most `2 ^ k`
+at every infinite place. -/
+private lemma exists_reduction_of_height_le_two_pow {Ω : Set (G E t)}
+    (h_mahler : ∀ g : G E t, V.height g ≤ 2 → ∃ γ ∈ V.Γ, γ * g ∈ Ω) (k : ℕ) (g : G E t)
+    (hg : V.height g ≤ 2 ^ (k + 1)) :
+    ∃ γ ∈ V.Γ, ∃ l : List (GInf E t), l.length = k ∧ γ * g * (l.prod, 1)⁻¹ ∈ Ω ∧
+      (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 ^ k) ∧
+      ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
+  induction k generalizing g with
+  | zero =>
+    obtain ⟨γ, hγ, h_mem⟩ := h_mahler g (by simpa using hg)
+    refine ⟨γ, hγ, [], rfl, by simpa [mul_def] using h_mem, fun τ ↦ ?_, by simp⟩
+    simpa using (IsStarProjection.one _).norm_le
+  | succ k ih =>
+    -- One halving step by `y`, then the induction hypothesis at `g y⁻¹`.
+    obtain ⟨y, hy_norm, hy_height⟩ := V.exists_height_mul_inv_le_max g
+    have h_height : V.height (g * (y, 1)⁻¹) ≤ 2 ^ (k + 1) :=
+      hy_height.trans (max_le (by linarith [pow_succ (2 : ℝ) (k + 1)])
+        (le_self_pow₀ one_le_two k.succ_ne_zero))
+    obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := ih _ h_height
+    refine ⟨γ, hγ, l ++ [y], by simp, by simpa [mul_assoc] using h_mem, fun τ ↦ ?_, ?_⟩
+    · simpa [pow_succ] using norm_mul_le_of_le (hl_norm τ) (hy_norm τ)
+    · simpa [or_imp, forall_and] using ⟨hl_factors, hy_norm⟩
+
 /-- Reduction theory with a height bound: there is a compact set `Ω` such that every `g` has a
 rational `γ` and a real point `x` with `γ g x⁻¹ ∈ Ω` and operator norm at most the height of `g`
 at every infinite place. Here `x` is the product of a list `l` of real points of norm at most `2`,
@@ -178,22 +204,8 @@ theorem _root_.New.Space.exists_reduction_norm_le_height (V : Space E n' t) :
   have h_reduce (k : ℕ) (g : G E t) (hg : V.height g ≤ 2 ^ (k + 1)) :
       ∃ γ ∈ V.Γ, ∃ l : List (GInf E t), l.length = k ∧ γ * g * (l.prod, 1)⁻¹ ∈ Ω ∧
         (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 ^ k) ∧
-        ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
-    induction k generalizing g with
-    | zero =>
-      obtain ⟨γ, hγ, h_mem⟩ := h_mahler g (by simpa using hg)
-      refine ⟨γ, hγ, [], rfl, by simpa [mul_def] using h_mem, fun τ ↦ ?_, by simp⟩
-      simpa using (IsStarProjection.one _).norm_le
-    | succ k ih =>
-      -- One halving step by `y`, then the induction hypothesis at `g y⁻¹`.
-      obtain ⟨y, hy_norm, hy_height⟩ := V.exists_height_mul_inv_le_max g
-      have h_height : V.height (g * (y, 1)⁻¹) ≤ 2 ^ (k + 1) :=
-        hy_height.trans (max_le (by linarith [pow_succ (2 : ℝ) (k + 1)])
-          (le_self_pow₀ one_le_two k.succ_ne_zero))
-      obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := ih _ h_height
-      refine ⟨γ, hγ, l ++ [y], by simp, by simpa [mul_assoc] using h_mem, fun τ ↦ ?_, ?_⟩
-      · simpa [pow_succ] using norm_mul_le_of_le (hl_norm τ) (hy_norm τ)
-      · simpa [or_imp, forall_and] using ⟨hl_factors, hy_norm⟩
+        ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 :=
+    exists_reduction_of_height_le_two_pow h_mahler k g hg
   refine ⟨Ω, hΩ, fun g ↦ ?_⟩
   obtain ⟨k, h_le, h_lt⟩ := exists_nat_pow_near (one_le_height g) one_lt_two
   obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := h_reduce k g h_lt.le

@@ -400,6 +400,26 @@ residue fields. -/
 abbrev chainTamePart : (w : New.FinPlace D.E) → MulChar (ResField w) ℂ :=
   D.liftTamePart (TameChar.pow ϑ (j + 1)) (j + 1)
 
+/-- Let `k`, `k'` be integral finite points of `U(Y_j)`, `U(Y_{j+1})`. The pair character
+`New.pairChar` of the twisted characters at `(k, k')` is the product over the level places of
+`ψ (det k') / ψ (det k)` for the reductions of `k` and `k'`, where `ψ` is the tame character
+`New.Data.chainTamePart`: the tame part is trivial away from the level places. -/
+private lemma pairChar_stdLevel_eq_prod_chainTamePart (k : stdLevel D.E (D.Y j))
+    (k' : stdLevel D.E (D.Y (j + 1))) :
+    pairChar (rankTwist (D.chainChar ϑ (j + 1)) (D.Y j))
+        (rankTwist (D.chainChar ϑ (j + 1)) (D.Y (j + 1)))
+        (((1, k.val), 1, k'.val) : New.G D.E (D.signsY j) × New.G D.E (D.signsY (j + 1))) =
+      ∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
+        chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x)
+            (reduceFamily (D.levelPlaces ϑ).placeAt k' x).val.det /
+          chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x)
+            (reduceFamily (D.levelPlaces ϑ).placeAt k x).val.det := by
+  have h_tame : ∀ u ∉ Set.range (D.levelPlaces ϑ).placeAt, chainTamePart ϑ j u = 1 :=
+    (D.descentPair (TameChar.pow ϑ (j + 1)) (j + 1)).tame_eq_one
+  rw [Finset.prod_div_distrib]
+  simp [D.hasWeight_liftChar.hasWeight_rankTwist.apply_det_eq_prod
+    (D.levelPlaces ϑ).apart.injective h_tame, reduceFamily, chainTamePart, div_eq_mul_inv]
+
 /-- Let `k`, `k'` be integral finite points of `U(Y_j)`, `U(Y_{j+1})` with reductions `g`, `g'` at
 the level places. Assume `g' ι = ι g` at each of them, where `ι = inclMatrix _ (D.inclY j)` is the
 matrix of the inclusion `Y_j → Y_{j+1}`, so that `g' ι` is the submatrix of the columns of `g'`
@@ -442,23 +462,9 @@ lemma thetaKernelY_omega_pointDatumY_eq_smul {k : stdLevel D.E (D.Y j)}
         modDatum (D.spaceY j) (D.spaceY (j + 1)) 𝔪
           (Pi.single (inclMatrix 𝔪.ResidueRing (D.inclY j)) 1) Fock.vacVector :=
     (modDatum_vacVector (D.spaceY j) (D.spaceY (j + 1)) _).symm
-  -- The tame part of the character is trivial away from the level places, so on integral points
-  -- the character of the determinant is the product of the tame parts at the level places.
-  have h_tame : ∀ u ∉ Set.range (D.levelPlaces ϑ).placeAt, chainTamePart ϑ j u = 1 :=
-    (D.descentPair (TameChar.pow ϑ (j + 1)) (j + 1)).tame_eq_one
-  have h_char :
-      pairChar (rankTwist (D.chainChar ϑ (j + 1)) (D.Y j))
-          (rankTwist (D.chainChar ϑ (j + 1)) (D.Y (j + 1)))
-          (((1, k.val), 1, k'.val) : New.G D.E (D.signsY j) × New.G D.E (D.signsY (j + 1))) =
-        ∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
-          chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x)
-              (reduceFamily (D.levelPlaces ϑ).placeAt k' x).val.det /
-            chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x)
-              (reduceFamily (D.levelPlaces ϑ).placeAt k x).val.det := by
-    rw [Finset.prod_div_distrib]
-    simp [D.hasWeight_liftChar.hasWeight_rankTwist.apply_det_eq_prod
-      (D.levelPlaces ϑ).apart.injective h_tame, reduceFamily, chainTamePart, div_eq_mul_inv]
-  rw [← h_char, h_datum]
+  -- On integral points the character of the determinant is the product of the tame parts at the
+  -- level places (`pairChar_stdLevel_eq_prod_chainTamePart`).
+  rw [← pairChar_stdLevel_eq_prod_chainTamePart ϑ j k k', h_datum]
   exact Exchange.pairWeil_modDatum_single k k' h_fixes
 
 end ChainData

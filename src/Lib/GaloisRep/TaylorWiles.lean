@@ -371,17 +371,11 @@ eigenforms at `w` with the eigenvalues of `x`. -/
 lemma _root_.New.Patching.Isotypic.eventually_le_eigenformsAt_of_fg (x : Isotypic V κ)
     (U : Submodule ℂ (V.forms κ)) (hU : U.FG) :
     U ≤ x.val → ∀ᶠ w : FinPlace E in cofinite, U ≤ eigenformsAt V κ w (x.heckeEigenvalues w) := by
-  -- Each generator is such an eigenform at almost every place, and so is a finite sum.
-  refine fg_induction
-    (motive := fun U _ ↦
-      U ≤ x.val → ∀ᶠ w : FinPlace E in cofinite, U ≤ eigenformsAt V κ w (x.heckeEigenvalues w))
-    ?_ ?_ U hU
-  · intro f h_le
-    filter_upwards [Isotypic.mem_iff_eventually.mp (h_le (mem_span_singleton_self f))] with w hw
-    exact (span_singleton_le_iff_mem f _).mpr hw
-  · intro U₁ U₂ hU₁ hU₂ ih₁ ih₂ h_le
-    filter_upwards [ih₁ (le_sup_left.trans h_le), ih₂ (le_sup_right.trans h_le)] with w h₁ h₂
-    exact sup_le h₁ h₂
+  -- At almost every place, all the finitely many generators are eigenforms simultaneously.
+  obtain ⟨s, rfl⟩ := hU
+  intro h_le
+  simp only [span_le] at h_le ⊢
+  exact s.eventually_all.mpr fun f hf ↦ Isotypic.mem_iff_eventually.mp (h_le hf)
 
 omit [PadicIso ℓ] in
 /-- Almost every finite place is off the level `L`: it avoids `D.places`, its conjugates and the

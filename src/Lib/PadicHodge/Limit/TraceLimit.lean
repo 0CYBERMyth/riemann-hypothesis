@@ -168,6 +168,43 @@ projector onto the coordinates of Hodge–Tate weight `w`. -/
 private def New.Period.jumpProjector {α A : Type*} [DecidableEq α] [Ring A] (w : ℤ) (k : α → ℤ) :
     Matrix α α A :=
   diagonal fun i ↦ if w = k i then 1 else 0
+
+/-- Action of the weight-`w` projection vector `z = W · P · W⁻¹ · x` (where `P = jumpProjector w k`
+and `x` is written in the basis `ε`) on semilinear maps in the `PadicAlgCl p`-span of weight-`k'`
+coordinate forms. If `β l` evaluates on `ε` to row `l` of `(θ W)⁻¹` (where `θ = thetaBdR`), then
+every `ψ` in the `PadicAlgCl p`-span of `{β l | k l = k'}` satisfies
+`∑ s, θ (z s) * ψ (ε s) = (if w = k' then 1 else 0) * ψ x`. -/
+private lemma New.Period.sum_thetaBdR_mul_apply_eq_ite_of_mem_span {p : ℕ} [ThePrime p]
+    {T ι : Type} [AddCommGroup T] [Module ℤ_[p] T] [Fintype ι] [DecidableEq ι]
+    (ε : Basis ι ℤ_[p] T) {x : T} {w k' : ℤ} {W : (Matrix ι ι BdRPlus)ˣ} {k : ι → ℤ}
+    {z : ι → BdRPlus} (hz : z = ↑W *ᵥ jumpProjector w k *ᵥ ↑W⁻¹ *ᵥ (↑) ∘ ε.repr x)
+    {β : ι → (T →ₛₗ[(ofId ℤ_[p] ℂ_[p] : ℤ_[p] →+* ℂ_[p])] ℂ_[p])}
+    (hβW : ∀ l s : ι, β l (ε s) =
+      (↑((W.map thetaBdR.toRingHom.mapMatrix.toMonoidHom)⁻¹) : Matrix ι ι ℂ_[p]) l s)
+    {ψ : T →ₛₗ[(ofId ℤ_[p] ℂ_[p] : ℤ_[p] →+* ℂ_[p])] ℂ_[p]}
+    (hψ : ψ ∈ Submodule.span (PadicAlgCl p) (β '' {l | k l = k'})) :
+    ∑ s, thetaBdR (z s) * ψ (ε s) = (if w = k' then 1 else 0) * ψ x := by
+  -- The coordinates of `W⁻¹ z` are those of `W⁻¹ x` of weight `w`.
+  have h_coord : (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ z =
+      jumpProjector w k *ᵥ (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ (↑) ∘ ε.repr x :=
+    (congrArg _ hz).trans (inv_smul_smul W _)
+  -- Both sides of the claim are linear in the map, so it passes from these `β l` to their span.
+  induction hψ using Submodule.span_induction with
+  | mem _ h =>
+    -- For `β l` the claim is `θ` of coordinate `l` of `h_coord`.
+    obtain ⟨l, hl : k l = k', rfl⟩ := h
+    have h_coord_l : thetaBdR (((↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ z) l) =
+        thetaBdR ((jumpProjector w k *ᵥ (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ (↑) ∘ ε.repr x) l) := by
+      rw [h_coord]
+    rw [← ε.sum_repr x, map_sum]
+    simpa [-toRingHom_ofId, hβW, hl, jumpProjector, mulVec, dotProduct, smul_def, diagonal,
+      apply_ite, ite_apply, mul_comm] using h_coord_l
+  | zero => simp only [LinearMap.zero_apply, mul_zero, Finset.sum_const_zero]
+  | add ψ₁ ψ₂ _ _ h₁ h₂ =>
+    simp only [LinearMap.add_apply, mul_add, Finset.sum_add_distrib, h₁, h₂]
+  | smul a ψ' _ h =>
+    simp only [LinearMap.smul_apply, mul_smul_comm, ← Finset.smul_sum, h]
+
 /-- Trace formula for the multiplicity of a jump. Let `W · diag (t ^ k)` be a Hodge frame of `T`,
 basis `ε` (`IsHodgeFrame` for `⊤`: fixed by the twisted action of `Γ`, `W` a unit over `BdRPlus`),
 and `z = W · P · W⁻¹ · x`, where `P = jumpProjector w k` keeps the coordinates of weight `w`. For
@@ -215,31 +252,9 @@ private lemma New.Period.sum_thetaBdR_mul_trace_eq_jump_of_isHodgeFrame {p : ℕ
   let φ : hodgeTateMaps ρ (ofId ℤ_[p] ℂ_[p]) (k₁ i) :=
     hodgeTateMaps.pull (φ := algebraMap ℤ_[p] (PadicAlgCl p)) ⟨applyVec u (Pi.single c 1), by simp⟩
       (by simp [hu, -mulVec_single]) ⟨b i, hb i⟩
-  -- The coordinates of `W⁻¹ z` are those of `W⁻¹ x` of weight `w`.
-  have h_coord : (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ z =
-      jumpProjector w k *ᵥ (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ (↑) ∘ ε.repr x :=
-    (congrArg _ hz).trans (inv_smul_smul W _)
-  -- Both sides of the claim are linear in the map, so it passes from these `β l` to their span.
-  have h_span (ψ : T →ₛₗ[(ofId ℤ_[p] ℂ_[p] : ℤ_[p] →+* ℂ_[p])] ℂ_[p])
-      (hψ : ψ ∈ Submodule.span (PadicAlgCl p) (β '' {l | k l = k₁ i})) :
-      ∑ s, thetaBdR (z s) * ψ (ε s) = (if w = k₁ i then 1 else 0) * ψ x := by
-    induction hψ using Submodule.span_induction with
-    | mem _ h =>
-      -- For `β l` the claim is `θ` of coordinate `l` of `h_coord`.
-      obtain ⟨l, hl : k l = k₁ i, rfl⟩ := h
-      have h_coord_l : thetaBdR (((↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ z) l) =
-          thetaBdR ((jumpProjector w k *ᵥ (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ (↑) ∘ ε.repr x) l) := by
-        rw [h_coord]
-      rw [← ε.sum_repr x, map_sum]
-      simpa [-toRingHom_ofId, hβW, hl, jumpProjector, mulVec, dotProduct, smul_def, diagonal,
-        apply_ite, ite_apply, mul_comm] using h_coord_l
-    | zero => simp only [LinearMap.zero_apply, mul_zero, Finset.sum_const_zero]
-    | add ψ₁ ψ₂ _ _ h₁ h₂ =>
-      simp only [LinearMap.add_apply, mul_add, Finset.sum_add_distrib, h₁, h₂]
-    | smul a ψ' _ h =>
-      simp only [LinearMap.smul_apply, mul_smul_comm, ← Finset.smul_sum, h]
   simp only [Matrix.sum_apply, Matrix.smul_apply, h_entry, smul_eq_mul, diagonal_mul, jumpProjector]
-  exact h_span φ (hodgeTateMaps.mem_span_same_weight hβ φ.prop (β.mem_span _))
+  exact sum_thetaBdR_mul_apply_eq_ite_of_mem_span ε hz hβW
+    (hodgeTateMaps.mem_span_same_weight hβ φ.prop (β.mem_span _))
 
 /-- Integrality of the projection onto one jump. Let `U * Y = W · diag (t ^ k)` be a Hodge frame
 (`IsHodgeFrame`) with `det Y = 1` and `U * U' = e • 1`, and let `y` over `Amax ⊗ R` map to `Y`

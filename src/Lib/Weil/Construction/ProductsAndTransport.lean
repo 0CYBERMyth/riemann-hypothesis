@@ -366,10 +366,6 @@ lemma apply_finVec (x : n → 𝔸f E) : D.φ (finVec x) = finVec (D.finEquiv x)
 𝒮(V) sending the coefficient function c to σ∘c∘φ. -/
 def map : 𝒮 V₁ →SL[σ] 𝒮 V := IsVacuum.transport D.beta_phi D.vacuumFn_apply
 
-omit [RingHomIsometric σ] in
-private lemma phi_sub (a b : n → 𝔸 E) : D.φ (a - b) = D.φ a - D.φ b :=
-  eq_sub_of_add_eq ((D.φ.map_add (a - b) b).symm.trans (congrArg D.φ (sub_add_cancel a b)))
-
 private lemma map_val (f : 𝒮 V₁) (z : n → 𝔸 E) :
     (D.map (V := V) f).val z = σ (f.val (D.φ z)) := rfl
 
@@ -397,7 +393,7 @@ image of f, for all x and f. -/
 lemma map_rho (x : n → 𝔸 E) (f : 𝒮 V₁) : D.map (V₁.ϱ (D.φ x) f) = V.ϱ x (D.map f) := by
   -- At a point `z` both sides are `β x z` times `σ` of the value of `f` at `D.φ (z - x)`.
   refine ext fun z ↦ ?_
-  rw [map_val, rho_val, rho_val, map_val, map_mul, D.beta_phi, D.phi_sub]
+  rw [map_val, rho_val, rho_val, map_val, map_mul, D.beta_phi, map_sub D.φ]
 
 /-- For a change of adelic coordinates `D` from signs `s₁` to signs `s` (a map φ = A × B that keeps
 the Heisenberg bicharacter β up to `σ`, where A keeps the Gaussian and B keeps Ô^n), the induced map
@@ -436,7 +432,7 @@ lemma map_omega {g : G E s} {g₁ : G E s₁}
   dsimp only [Rep.moveBy]
   rw [heisenbergOp_apply, heisenbergOp_apply, vacElem_apply, vacElem_apply,
     smul_eq_adeleMatrix_mulVec, smul_eq_adeleMatrix_mulVec, map_mul, map_mul, h_val,
-    ← h_phi_mulVec y, D.beta_phi, ← D.phi_sub, h_vac]
+    ← h_phi_mulVec y, D.beta_phi, ← map_sub D.φ, h_vac]
 
 /-- For a change of coordinates with archimedean part A and twist σ, the continuous σ-semilinear
 map from the Fock space of signs s₁ to that of signs s sending v to σ∘v∘A. -/

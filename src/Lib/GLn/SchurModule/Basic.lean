@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
+import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.JetPairing
 public import Lib.Speed
 
@@ -385,14 +386,8 @@ lemma pderiv_linSubst {σ m R : Type} [CommRing R] [Fintype m] (z : Matrix m σ 
     (p : MvPolynomial σ R) (i : m) :
     (linSubst z p).pderiv i = ∑ a : σ, z i a • linSubst z (p.pderiv a) := by
   classical
-  -- By induction from the variables; the step for `p * X j` is the Leibniz rule.
-  induction p using MvPolynomial.induction_on with
-  | C r => simp [linSubst]
-  | add p q hp hq => simp [hp, hq, sum_add_distrib]
-  | mul_X p j hp =>
-    have h_X : linSubst z (X j) = ∑ t : m, z t j • X t := by simp [linSubst]
-    simp [Derivation.leibniz, hp, h_X, Finset.mul_sum, sum_add_distrib, Pi.single_apply,
-      apply_ite, mul_comm, add_comm]
+  rw [linSubst, pderiv_aeval]
+  simp [pderiv_X, Pi.single_apply, smul_eq_C_mul, mul_comm]
 
 /-- For an `m × σ` matrix `z` over the commutative ring `R`, the substitutions by `z` and by `zᵀ`
 (`New.linSubst`) are adjoint for the Fock form `⟨p, q⟩ = p(∂) q (0)`. -/

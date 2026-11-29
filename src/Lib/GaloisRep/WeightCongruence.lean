@@ -550,6 +550,101 @@ private lemma padicComponents_apply_mem_iSup_adjoin (T : Set (InfinitePlace E)) 
     (exists_placeOfEmb_extension (weightEmbedding ιℓ.toRingHom τ.val)).choose_spec
   exact mem_of_le_of_mem (le_iSup _ τ) (h_image _)
 
+open scoped Classical in
+/-- The `l`-adic twist matrix at `c * k` carrying the character `θ k` and the `weylRep` action off
+`T`. -/
+private def offPlaceTwist {K : Subgroup (Gf E (Fin N))} (θ : K →* ℂ) (T : Set (InfinitePlace E))
+    (c : Gf E (Fin N)) (k : K) :
+    Matrix (WeylIndex (Fin N) κ.1) (WeylIndex (Fin N) κ.1) (PadicAlgCl l) :=
+  ιℓ (θ k) • weylRep κ.1 κ.2 (Tᶜ.mulIndicator (padicComponents (c * (k : Gf E (Fin N)))⁻¹))
+
+open scoped Classical in
+/-- The linear operator sending a function `φ : K → PadicAlgCl l` to the transporter sum
+`(g, i) ↦ ∑` over `γ` in `transporter K (stdSpace E (Fin N)).embFin c g` of
+`offPlaceTwist κ θ T c (c⁻¹ * γ * g) i y * φ (c⁻¹ * γ * g)`. -/
+private def transporterLinearMap {K : Subgroup (Gf E (Fin N))} [IsLevel K] (θ : K →* ℂ)
+    (T : Set (InfinitePlace E)) (c : Gf E (Fin N)) (y : WeylIndex (Fin N) κ.1) :
+    (K → PadicAlgCl l) →ₗ[PadicAlgCl l] Gf E (Fin N) × WeylIndex (Fin N) κ.1 → PadicAlgCl l :=
+  LinearMap.pi fun x : Gf E (Fin N) × WeylIndex (Fin N) κ.1 ↦
+    let q (γ : transporter K (stdSpace E (Fin N)).embFin c x.1) : K :=
+      ⟨_, mem_transporter.1 γ.property⟩
+    dotProductEquiv _ _ (fun γ ↦ offPlaceTwist κ θ T c (q γ) x.2 y) ∘ₗ .funLeft _ _ q
+
+open scoped Classical in
+/-- `padicModel κ κ 1 f.val` equals a sum over double cosets `StdClasses K` and coordinates `y` of
+`transporterLinearMap` applied to the `T`-component twist of `f`. -/
+private lemma padicModel_eq_sum_transporterLinearMap {K : Subgroup (Gf E (Fin N))} [IsLevel K]
+    (θ : K →* ℂ) (T : Set (InfinitePlace E)) (f : (stdSpace E (Fin N)).forms κ) :
+    padicModel κ κ 1 f.val = ∑ c : StdClasses K,
+      ((transporter K (stdSpace E (Fin N)).embFin c.out c.out).card : PadicAlgCl l)⁻¹ •
+        ∑ y, transporterLinearMap κ θ T c.out y fun k ↦
+          (weylRep κ.1 κ.2 (T.mulIndicator (padicComponents (c.out * (k : Gf E (Fin N)))⁻¹)) *ᵥ
+            (ιℓ (θ k⁻¹) • ιℓ ∘ f.val (c.out * k))) y := by
+  -- `s c g` is the finite set of rational `γ` with `c⁻¹ γ g ∈ K`; it has as many elements as
+  -- `classAut` at `c` if `c` and `g` have the same double coset, and is empty otherwise.
+  let s (c g : Gf E (Fin N)) := transporter K (stdSpace E (Fin N)).embFin c g
+  let Φ (c : Gf E (Fin N)) (k : K) : WeylIndex (Fin N) κ.1 → PadicAlgCl l :=
+    weylRep κ.1 κ.2 (T.mulIndicator (padicComponents (c * (k : Gf E (Fin N)))⁻¹)) *ᵥ
+      (ιℓ (θ k⁻¹) • ιℓ ∘ f.val (c * k))
+  -- Each transporter contributes the value at `g`, by the equivariance of `f` under `γ`.
+  obtain ⟨-, hf_equiv⟩ := f.property
+  have h_term (c g : Gf E (Fin N)) (γ : s c g) :
+      offPlaceTwist κ θ T c ⟨_, mem_transporter.1 γ.property⟩ *ᵥ
+        Φ c ⟨_, mem_transporter.1 γ.property⟩ = fun i ↦ padicModel κ κ 1 f (g, i) := by
+    simp +contextual [Φ, offPlaceTwist, padicModel, mul_assoc, (hf_equiv · g),
+      comp_weightRep_eq_weylRep_mulVec, ← (weylRep ..).map_mul, Pi.mul_def, Pi.inv_def,
+      ((Group.isUnit _).map θ).ne_zero, mulVec_smul, mulIndicator, smul_mulVec]
+  -- Only the class of `g` contributes at `g`, with as many terms as `s c c` has elements.
+  change padicModel κ κ 1 f.val = ∑ c : StdClasses K,
+      ((s c.out c.out).card : PadicAlgCl l)⁻¹ •
+        ∑ y, transporterLinearMap κ θ T c.out y (Φ c.out · y)
+  simp [transporterLinearMap, s, ↓card_transporter, dotProduct, sum_comm, ← mulVec_apply_eq_sum,
+    h_term, -mem_classAut, -MonoidHom.coe_range, funext_iff, HasFiniteType.finite_aut,
+    DoubleCoset.out_eq', Nat.card_pos.ne']
+
+open scoped Classical in
+/-- The image under `transporterLinearMap κ θ T c y` of a matrix coefficient of weight `(a, b)` on
+`T` is `padicModel κ ν M φ` for a weight `ν` equal to `(a, b)` on `T` and `κ` off `T`, an
+intertwining matrix `M`, and a delta form `φ` of level `K` and character `θ`. -/
+private lemma exists_padicModel_eq_transporterLinearMap_weylRep_coeff
+    {K : Subgroup (Gf E (Fin N))} [IsLevel K] {θ : K →* ℂ} (hθ : θ =ᶠ[nhds 1] 1)
+    (T : Set (InfinitePlace E)) (c : Gf E (Fin N)) (y : WeylIndex (Fin N) κ.1)
+    (a : T → ℕ → ℕ) (b : T → ℤ) (β ξ : WeylIndex (Fin N) a → PadicAlgCl l) :
+    ∃ (ν : Weight E) (φ : levelSpace ((stdSpace E (Fin N)).formTranslation ν) K θ)
+      (M : Matrix (WeylIndex (Fin N) κ.1) (WeylIndexFamily (fun _ ↦ Fin N) ν.1) (PadicAlgCl l)),
+      (∀ τ ∉ T, ν.1 τ = κ.1 τ ∧ ν.2 τ = κ.2 τ) ∧
+      (∀ (τ : InfinitePlace E) (hτ : τ ∈ T), ν.1 τ = a ⟨τ, hτ⟩) ∧
+      (∀ z : InfinitePlace E → GL (Fin N) (PadicAlgCl l), (∀ τ ∈ T, z τ = 1) →
+        weylRep κ.1 κ.2 z * M * weylRep ν.1 ν.2 z⁻¹ = M) ∧
+      padicModel κ ν M φ.val = transporterLinearMap κ θ T c y fun k ↦
+        β ⬝ᵥ weylRep a b (fun τ : T ↦ padicComponents (c * k.val)⁻¹ τ) *ᵥ ξ := by
+  let e {α} := Equiv.piEquivPiSubtypeProd (· ∈ T) α
+  let ν : Weight E := (e.symm (a, (e κ.1).2), e.symm (b, (e κ.2).2))
+  obtain ⟨ρ, hρ⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T ν.1
+    (e.apply_symm_apply _)
+  obtain ⟨σ, hσ⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T κ.1 rfl
+  -- `M` contracts the `T`-factor with `β`; `φ` is the form on the class of `c` made from `ξ ⊗ e_y`.
+  let M : Matrix (WeylIndex (Fin N) κ.1) (WeylIndexFamily (fun _ ↦ Fin N) ν.1) (PadicAlgCl l) :=
+    (vecMulVec (col 1 (σ y).1) β ⊗ₖ 1).submatrix σ ρ
+  let φ : levelSpace ((stdSpace E _).formTranslation ν) K θ := deltaForm (o := ⟨hθ⟩) _ _ _ c
+    (ιℓ.symm ∘ ((replicateCol _ ξ ⊗ₖ 1).submatrix ρ σ *ᵥ Pi.single y 1))
+  refine ⟨ν, φ, M, by simp +contextual [ν, e], by simp +contextual [ν, e], fun x hx ↦ ?_, ?_⟩
+  · simp [M, ν, e, *, ← Pi.one_def, ← map_mul, Pi.mul_def, ← mul_kronecker_mul]
+  · -- Both sides are sums over `transporter K embFin c g` (the model of `φ` by the definition of
+    -- `deltaForm`); compare term by term.
+    ext
+    refine (map_sum (.proj _ ∘ₛₗ padicModel _ ν M ∘ₛₗ .const ∘ₛₗ .applyₗ _) ..).trans ?_
+    refine (sum_coe_sort ..).symm.trans (Finset.sum_congr rfl fun γ _ ↦ ?_)
+    rw [dite_eq_left (mem_transporter.1 γ.property)]
+    -- First move the action of `γ` into `weylRep`, then multiply out the Kronecker products.
+    -- `map_inv` cannot rewrite `weylRep _ _ (padicComponents _)⁻¹`: matrices are not a
+    -- `DivisionMonoid`.
+    simp [padicModel, Function.comp_def _ (_ ∘ _), comp_weightRep_eq_weylRep_mulVec ν, ← map_mul,
+      -mulVec_single, ← (weylRep _ _ _).mul_assoc, M.mul_assoc, -map_inv]
+    simp [M, ν, e, *, ← Pi.one_def, -mulVec_mulVec, mul_assoc, offPlaceTwist,
+      vecMulVec_mulVec, ← replicateCol_mulVec, ← mul_kronecker_mul, Matrix.one_apply]
+    split <;> ring
+
 /-- Let `K` be an open subgroup of `New.stdLevel`, `θ` a character of `K` trivial near `1`, `T` a
 set of infinite places and `f` a form of weight `κ` fixed by every `d ∈ K` whose components
 (`New.padicComponents`) over `T` are `1`, with `θ d = 1` for these `d`. Suppose the span of `D`
@@ -574,98 +669,51 @@ lemma padicModel_mem_uniformClosure {K : Subgroup (Gf E (Fin N))} (hK : IsLevel 
         padicModel κ ν M φ ∈ span (PadicAlgCl l) D) :
     padicModel κ κ 1 f.val ∈ uniformClosure D := by
   classical
-  -- On the class of `c` write the model of `f` at `c k` as `R c k *ᵥ Φ c k`, where `R` carries the
-  -- places off `T` and `Φ` depends only on `padicComponents` over `T`. Summing over rational
-  -- elements expresses the model of `f` by bounded operators `L c y` applied to the coordinates of
-  -- `Φ c`. These are limits of matrix coefficients, which `L c y` sends to functions as in `hD`.
-  -- `s c g` is the finite set of rational `γ` with `q c g γ = c⁻¹ γ g ∈ K`. It has as many elements
-  -- as `classAut` at `c` if `c` and `g` have the same double coset, and is empty otherwise.
-  let s (c g : Gf E (Fin N)) := transporter K (stdSpace E (Fin N)).embFin c g
-  let q (c g : Gf E (Fin N)) (γ : s c g) : K := ⟨_, mem_transporter.1 γ.property⟩
-  -- `u c` is locally constant, since elements near `1` fix `f` and have `θ = 1`.
-  let u (c : Gf E (Fin N)) (k : K) : PadicAlgCl l × (WeylIndex (Fin N) κ.1 → PadicAlgCl l) :=
-    (ιℓ (θ k), ιℓ (θ k⁻¹) • ιℓ ∘ f.val (c * k))
-  have hu (c : Gf E (Fin N)) : Continuous (u c) := continuous_character_smul_form κ hθ f c
-  let R (c : Gf E (Fin N)) (k : K) :
-      Matrix (WeylIndex (Fin N) κ.1) (WeylIndex (Fin N) κ.1) (PadicAlgCl l) :=
-    (u c k).1 • weylRep κ.1 κ.2 (Tᶜ.mulIndicator (padicComponents (c * (k : Gf E (Fin N)))⁻¹))
-  let Φ (c : Gf E (Fin N)) (k : K) : WeylIndex (Fin N) κ.1 → PadicAlgCl l :=
-    weylRep κ.1 κ.2 (T.mulIndicator (padicComponents (c * (k : Gf E (Fin N)))⁻¹)) *ᵥ (u c k).2
-  -- `L c y φ (g, i) = ∑ γ ∈ s c g, R c (q c g γ) i y * φ (q c g γ)`.
-  let L (c : Gf E (Fin N)) (y : WeylIndex (Fin N) κ.1) := LinearMap.pi fun x : _ × _ ↦
-    dotProductEquiv _ _ (fun γ ↦ R c (q c x.1 γ) x.2 y) ∘ₗ .funLeft _ _ (q c x.1)
-  -- Each transporter contributes the value at `g`, by the equivariance of `f` under `γ`.
-  obtain ⟨-, hf_equiv⟩ := f.property
-  have h_term (c g : Gf E (Fin N)) (γ : s c g) :
-      R c (q c g γ) *ᵥ Φ c (q c g γ) = fun i ↦ padicModel κ κ 1 f (g, i) := by
-    simp +contextual [Φ, R, u, q, padicModel, mul_assoc, (hf_equiv · g),
-      comp_weightRep_eq_weylRep_mulVec,
-      ← (weylRep ..).map_mul, Pi.mul_def, Pi.inv_def, ((Group.isUnit _).map θ).ne_zero, mulVec_smul,
-      mulIndicator, smul_mulVec]
-  -- Only the class of `g` contributes at `g`, with as many terms as `s c c` has elements.
-  have h_sum : padicModel κ κ 1 f.val = ∑ c : StdClasses K,
-      ((s c.out c.out).card : PadicAlgCl l)⁻¹ • ∑ y, L c.out y (Φ c.out · y) := by
-    simp [L, s, ↓card_transporter, dotProduct, sum_comm, ← mulVec_apply_eq_sum, h_term,
-      -mem_classAut, -MonoidHom.coe_range, funext_iff, HasFiniteType.finite_aut,
-      DoubleCoset.out_eq', Nat.card_pos.ne']
-  rw [h_sum]
+  -- On the class of `c` write the model of `f` at `c k` via `offPlaceTwist` (carrying places off
+  -- `T`) and `Φ k` (depending only on `padicComponents` over `T`). Summing over rational elements
+  -- expresses `padicModel` via bounded operators `transporterLinearMap`, which send matrix
+  -- coefficients of free weights to models covered by `hD`.
+  rw [padicModel_eq_sum_transporterLinearMap κ θ T f]
   refine sum_mem fun c₀ _ ↦ smul_mem _ _ (sum_mem fun y _ ↦ ?_)
   generalize c₀.out = c
-  obtain ⟨hR, hΦ⟩ : Continuous (fun k i ↦ R c k i y) ∧ Continuous (fun k ↦ Φ c k y) := by
-    dsimp [R, Φ, weylRep, mulIndicator]
+  -- `u` is locally constant, since elements near `1` fix `f` and have `θ = 1`.
+  let u (k : K) : PadicAlgCl l × (WeylIndex (Fin N) κ.1 → PadicAlgCl l) :=
+    (ιℓ (θ k), ιℓ (θ k⁻¹) • ιℓ ∘ f.val (c * k))
+  have hu : Continuous u := continuous_character_smul_form κ hθ f c
+  let Φ (k : K) : WeylIndex (Fin N) κ.1 → PadicAlgCl l :=
+    weylRep κ.1 κ.2 (T.mulIndicator (padicComponents (c * (k : Gf E (Fin N)))⁻¹)) *ᵥ (u k).2
+  obtain ⟨hR, hΦ⟩ :
+      Continuous (fun k i ↦ offPlaceTwist κ θ T c k i y) ∧ Continuous (fun k ↦ Φ k y) := by
+    dsimp [offPlaceTwist, Φ, weylRep, mulIndicator]
+    have hθ_cont : Continuous fun k : K ↦ ιℓ (θ k) := continuous_fst.comp hu
     constructor <;> fun_prop
-  -- `Φ c` factors through the components `z` over `T`, by `h_fix`.
+  -- `Φ` factors through the components `z` over `T`, by `h_fix`.
   let z : C(K, T → GL (Fin N) (PadicAlgCl l)) := .mk fun k τ ↦ padicComponents (c * k.val)⁻¹ τ
-  have h_factor : (fun k ↦ Φ c k y).FactorsThrough z := fun k ↦ by
+  have h_factor : (fun k ↦ Φ k y).FactorsThrough z := fun k ↦ by
     refine (mul_left_surjective k).forall.2 fun d hd ↦ ?_
-    -- `simp_all` works with `hd` and `h_fix` only
+    -- `simp_all` works with `hd` and `h_fix` only.
     clear * - hd h_fix
     simp_all +unfoldPartialApp [funext_iff, z, Φ, u, ← mul_assoc, (h_fix ..).1 _, mulIndicator]
   -- By `padicComponents_apply_mem_iSup_adjoin` the entries of `z` over `τ` lie in the finite
-  -- extension of `ℚ_[l]` generated by an image of `E`; take the compositum over `τ`. So `Φ c · y`
-  -- is a uniform limit from the span of the matrix coefficients `β ⬝ᵥ weylRep a b (z ·) *ᵥ ξ` with
-  -- free shifted weights. `R` is bounded on the compact `K`, so `L c y` is bounded by the
-  -- ultrametric inequality.
+  -- extension of `ℚ_[l]` generated by an image of `E`; take the compositum over `τ`. So `Φ · y` is
+  -- a uniform limit from the span of the matrix coefficients `β ⬝ᵥ weylRep a b (z ·) *ᵥ ξ` with
+  -- free shifted weights. `offPlaceTwist` is bounded on the compact `K`, so `transporterLinearMap`
+  -- is bounded by the ultrametric inequality.
   obtain ⟨B, hB, hR_le⟩ := (isCompact_range hR).isBounded.exists_pos_norm_le
-  refine map_mem_uniformClosure_of_bound _ hB (fun φ δ hδ hφ x ↦ ?_) ?_
+  refine map_mem_uniformClosure_of_bound (transporterLinearMap κ θ T c y) hB
+    (fun φ δ hδ hφ x ↦ ?_) ?_
     (mem_uniformClosure_weylRep_coeff z _
       (fun k τ i j ↦ padicComponents_apply_mem_iSup_adjoin T (c * k.val)⁻¹ τ i j)
       hΦ h_factor)
   · exact norm_sum_le_of_forall_le_of_nonneg (by positivity) fun γ _ ↦
-      norm_mul_le_of_le ((norm_le_pi_norm (fun i ↦ R c (q c x.1 γ) i y) x.2).trans
-        (hR_le _ ⟨q c x.1 γ, rfl⟩)) (hφ _)
-  -- A matrix coefficient of weight `(a, b)` on `T`; let `ν` be `(a, b)` on `T` and `κ` elsewhere.
-  rintro _ ⟨a, b, β, ξ, h_free, rfl⟩
-  let e {α} := Equiv.piEquivPiSubtypeProd (· ∈ T) α
-  let ν : Weight E := (e.symm (a, (e κ.1).2), e.symm (b, (e κ.2).2))
-  obtain ⟨ρ, hρ⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T ν.1
-    (e.apply_symm_apply _)
-  obtain ⟨σ, hσ⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T κ.1 rfl
-  -- `M` contracts the `T`-factor with `β`; `φ` is the form on the class of `c` made from `ξ ⊗ e_y`.
-  let M : Matrix (WeylIndex (Fin N) κ.1) (WeylIndexFamily (fun _ ↦ Fin N) ν.1) (PadicAlgCl l) :=
-    (vecMulVec (col 1 (σ y).1) β ⊗ₖ 1).submatrix σ ρ
-  let φ : levelSpace ((stdSpace E _).formTranslation ν) K θ := deltaForm (o := ⟨hθ⟩) _ _ _ c
-    (ιℓ.symm ∘ ((replicateCol _ ξ ⊗ₖ 1).submatrix ρ σ *ᵥ Pi.single y 1))
-  have hM (x : _ → GL (Fin N) (PadicAlgCl l)) (hx : ∀ τ ∈ T, x τ = 1) :
-      weylRep κ.1 κ.2 x * M * weylRep ν.1 ν.2 x⁻¹ = M := by
-    simp [M, ν, e, *, ← Pi.one_def, ← map_mul, Pi.mul_def, ← mul_kronecker_mul]
-  suffices h_eq : padicModel κ ν M φ.val = L c y (fun k ↦ β ⬝ᵥ weylRep a b (z k) *ᵥ ξ) by
+      norm_mul_le_of_le ((norm_le_pi_norm (fun i ↦ offPlaceTwist κ θ T c
+        ⟨_, mem_transporter.1 γ.property⟩ i y) x.2).trans (hR_le _ ⟨_, rfl⟩)) (hφ _)
+  · rintro _ ⟨a, b, β, ξ, h_free, rfl⟩
+    obtain ⟨ν, φ, M, hν_off, hν_on, hM, h_eq⟩ :=
+      exists_padicModel_eq_transporterLinearMap_weylRep_coeff κ hθ T c y a b β ξ
+    dsimp only [z, ContinuousMap.coe_mk]
     rw [← h_eq]
-    exact hD ν _ φ.2 (by simp +contextual [ν, e]) (by simpa +contextual [ν, e] using h_free) M hM
-  -- Both sides are sums over `s c g` (the model of `φ` by the definition of `deltaForm`); compare
-  -- term by term.
-  ext
-  refine (map_sum (.proj _ ∘ₛₗ padicModel _ ν M ∘ₛₗ .const ∘ₛₗ .applyₗ _) ..).trans ?_
-  refine (sum_coe_sort ..).symm.trans (Finset.sum_congr rfl fun γ _ ↦ ?_)
-  rw [dite_eq_left (q _ _ γ).property]
-  -- First move the action of `γ` into `weylRep`, then multiply out the Kronecker products.
-  -- `map_inv` cannot rewrite `weylRep _ _ (padicComponents _)⁻¹`: matrices are not a
-  -- `DivisionMonoid`.
-  simp [padicModel, Function.comp_def _ (_ ∘ _), comp_weightRep_eq_weylRep_mulVec ν, ← map_mul,
-    -mulVec_single, ← (weylRep _ _ _).mul_assoc, M.mul_assoc, -map_inv]
-  simp [M, ν, e, z, *, ← Pi.one_def, -mulVec_mulVec, mul_assoc, q, R, vecMulVec_mulVec,
-    ← replicateCol_mulVec, ← mul_kronecker_mul, Matrix.one_apply]
-  split <;> ring
+    exact hD ν φ.val φ.2 hν_off (fun τ hτ ↦ by simpa [hν_on τ hτ] using h_free ⟨τ, hτ⟩) M hM
 
 end New
 

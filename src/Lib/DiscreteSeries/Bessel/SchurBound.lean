@@ -2,13 +2,12 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Function.Holder
-import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.MeasureTheory.Group.Convolution.Pointwise
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.DiscreteSeries.Bessel.Basic
 
@@ -162,26 +161,19 @@ theorem integrable_convolve (hx : Integrable x) (hz : Integrable z) :
     Integrable (convolve x z) :=
   (integral_skew_product (map_mul_right_eq_self _) (hz.comp_inv.mul_prod hx)).1
 
-/-- On a second countable locally compact group G with two-sided Haar measure, for F : G → E
-bounded and strongly measurable, E a Hilbert space, and x integrable, y ↦ ∫ x(a⁻¹) F(ya) da
-is continuous. -/
+omit [CompleteSpace E] in
+/-- On a second countable locally compact group `G` with two-sided Haar measure, let `E` be a
+complex inner product space. If `F : G → E` is bounded and strongly measurable and `x` is
+integrable, then `y ↦ ∫ x(a⁻¹) F(ya) da` is continuous. -/
 theorem IsBoundedMeasurable.continuous_convolve (hF : IsBoundedMeasurable F)
     (hx : Integrable x) : Continuous (convolve F x) := by
-  -- `convolve F x y` pairs the translate by `y` of `a ↦ x a⁻¹` in `L¹` with `F` in `L^∞`, and
-  -- translation is continuous in `L¹`.
-  have h_pairing : Continuous fun y : G ↦ (lsmul ℂ ℂ).lpPairing volume 1 ∞
-      (DomMulAct.mk y⁻¹ • hx.comp_inv.toL1) hF.memLp_top.toLp := by fun_prop
-  refine h_pairing.congr fun y ↦ ?_
-  -- Write the pairing as an integral and substitute `a ↦ y * a`.
-  have h_ae : (fun a : G ↦ (DomMulAct.mk y⁻¹ • hx.comp_inv.toL1) a • hF.memLp_top.toLp F a)
-      =ᵐ[volume] fun a : G ↦ x (y⁻¹ * a)⁻¹ • F a :=
-    (AEEqFun.coeFn_mk ..).smul hF.memLp_top.coeFn_toLp
-  calc
-    _ = ∫ a : G, x (y⁻¹ * a)⁻¹ • F a := (lpPairing_eq_integral ..).trans (integral_congr_ae h_ae)
-    _ = convolve F x y := by
-      rw [← integral_mul_left_eq_self _ y]
-      simp [convolve]
+  -- Invert both arguments of the convolution and then the evaluation point.
+  have h_inv : MemLp (fun a : G ↦ F a⁻¹) ∞ volume := (hF.comp measurable_inv).memLp_top
+  unfold convolve
+  simpa [Function.comp_def] using
+    (hx.comp_inv.continuous_integral_smul_comp_inv_mul h_inv).comp continuous_inv
 
+omit [CompleteSpace E] in
 /-- The convolution of a bounded strongly measurable function with an integrable function is
 bounded and strongly measurable. -/
 theorem IsBoundedMeasurable.convolve_right (hF : IsBoundedMeasurable F) (hx : Integrable x) :

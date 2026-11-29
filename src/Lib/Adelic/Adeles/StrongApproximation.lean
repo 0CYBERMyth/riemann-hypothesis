@@ -9,6 +9,7 @@ import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
 import Mathlib.Topology.Compactness.Paracompact
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Unitary.Defs
 public import Lib.General.Analysis.FourierTransforms
@@ -280,10 +281,9 @@ lemma one_le_prod_norm_Φ {y : E} (hy_int : IsIntegral ℤ y) (hy : y ≠ 0) :
 /-- For `E` totally complex, the trace of `x` is `∑ w, 2 Re (Φ w x)` over the infinite places `w`,
 where `Φ w` is the chosen embedding at `w`. -/
 lemma trace_eq_sum_Φ (x : E) : trace ℚ E x = ∑ w : InfinitePlace E, 2 * (Φ w x).re := by
-  -- take real parts in the sum over all embeddings, which come in conjugate pairs
-  have h_sum : (trace ℚ E x : ℂ) = ∑ σ : E →+* ℂ, σ x :=
-    (trace_eq_sum_embeddings ℂ).trans ((RingHom.equivRatAlgHom E ℂ).sum_comp fun σ ↦ σ x).symm
-  simpa [sum_embeddings_eq_sum_pairs, two_mul] using congrArg Complex.re h_sum
+  -- Pair the real parts of conjugate embeddings.
+  simpa [sum_embeddings_eq_sum_pairs, two_mul] using
+    (TauCeti.NumberField.sum_re_embeddings_eq_trace x).symm
 
 /-! ### The annihilator of the rational points -/
 
@@ -622,6 +622,27 @@ lemma IsDualFamily.integral_mul_le_of_sum_norm_le {E : Type*} [Field E] [NumberF
     (sum_le_sum fun ξ _ ↦ re_le_norm (coeff ξ G)).trans (h_sum_le Y)
   simpa [G, ← ofReal_mul, integral_complex_ofReal] using h_re_le
 
+/-- Let `F ≥ 0` on `𝔸 E`, let `T` be a finite subset of the image `ratAdeles E` of `E`, and let
+`η ≥ 0` on `𝔸 E ⧸ E` be such that every class at which `η` is not zero contains a point `u` with
+`c ≤ ∑ t ∈ T, F (t + u)`. Then at each `x`, the sum of `η x * F (g + x)` over the `g` in `E` (the
+integral for the counting measure) is at least `η x * c`: keep the terms with `g + x = t + u`. -/
+private lemma mul_le_integral_count_mul_add {E : Type*} [Field E] [NumberField E]
+    [PlaceEmbedding E] {c : ℝ} {F : 𝔸 E → ℝ} (hF_nonneg : 0 ≤ F) {T : Finset (ratAdeles E)}
+    {η : C(𝔸 E ⧸ ratAdeles E, ℝ)} (hη_nonneg : ∀ q : 𝔸 E ⧸ ratAdeles E, 0 ≤ η q)
+    (hη_supp : ∀ x : 𝔸 E, η x ≠ 0 → ∃ u : 𝔸 E, x - u ∈ ratAdeles E ∧ c ≤ ∑ t ∈ T, F (t + u))
+    (x : 𝔸 E) (hx : Integrable (fun g : ratAdeles E ↦ η x * F (g + x)) count) :
+    η x * c ≤ ∫ g : ratAdeles E, η x * F (g + x) ∂count := by
+  obtain h_zero | h_pos : η x = 0 ∨ 0 < η x := (hη_nonneg x).eq_or_lt'
+  · simp [h_zero]
+  -- Keep the terms `g` with `g + x = t + u` for `t ∈ T`.
+  obtain ⟨u, hux, hu⟩ := hη_supp x h_pos.ne'
+  calc η x * c ≤ η x * ∑ t ∈ T, F (t + u) := by gcongr
+    _ = ∑ g ∈ T.map (addRightEmbedding (-⟨x - u, hux⟩)), η x * F (g + x) := by
+      simp [add_assoc, mul_sum]
+    _ ≤ ∫ g : ratAdeles E, η x * F (g + x) ∂count :=
+      sum_le_hasSum _ (fun g _ ↦ mul_nonneg h_pos.le (hF_nonneg (g + x)))
+        (by simpa [count] using hasSum_integral_measure (μ := dirac) hx)
+
 /-- Lower bound for `∫ η F` by folding the integral over `E`. Let `F ≥ 0` be integrable on `𝔸 E`
 (for its `volume` measure, which is also used for `∫ x, η x * F x`), let `T` be a finite subset of
 the image `ratAdeles E` of `E`, and let `η` be continuous on `𝔸 E ⧸ E` with values in `[0, 1]` and
@@ -651,17 +672,8 @@ lemma IsDualFamily.mul_le_integral_mul_of_le_sum {E : Type*} [Field E] [NumberFi
         (hF.bdd_mul (by fun_prop) (.of_forall fun x ↦ hη_le x))
   -- The inner sum over `E` is at least `η x * c`.
   have h_inner (x : 𝔸 E) (hx : Integrable (fun g : ratAdeles E ↦ η x * F (g + x)) count) :
-      η x * c ≤ ∫ g : ratAdeles E, η x * F (g + x) ∂count := by
-    obtain h_zero | h_pos : η x = 0 ∨ 0 < η x := (hη_nonneg x).eq_or_lt'
-    · simp [h_zero]
-    -- Keep the terms `g` with `g + x = t + u` for `t ∈ T`.
-    obtain ⟨u, hux, hu⟩ := hη_supp x h_pos.ne'
-    calc η x * c ≤ η x * ∑ t ∈ T, F (t + u) := by gcongr
-      _ = ∑ g ∈ T.map (addRightEmbedding (-⟨x - u, hux⟩)), η x * F (g + x) := by
-        simp [add_assoc, mul_sum]
-      _ ≤ ∫ g : ratAdeles E, η x * F (g + x) ∂count :=
-        sum_le_hasSum _ (fun g _ ↦ mul_nonneg h_pos.le (hF_nonneg (g + x)))
-          (by simpa [count] using hasSum_integral_measure (μ := dirac) hx)
+      η x * c ≤ ∫ g : ratAdeles E, η x * F (g + x) ∂count :=
+    mul_le_integral_count_mul_add hF_nonneg hη_nonneg hη_supp x hx
   rw [hJ_eq, ← integral_mul_const, ← h_fold]
   exact integral_mono_ae (hη_int.mul_const c) h_int.integral_prod_left
     (h_int.prod_right_ae.mono h_inner)

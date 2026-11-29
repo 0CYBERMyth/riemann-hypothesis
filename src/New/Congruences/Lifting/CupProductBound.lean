@@ -577,6 +577,23 @@ lemma JumpLattice.tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul {L : JumpLatti
   rw [← Nat.sub_add_cancel h_height, pow_add, mul_smul]
   exact smul_mem _ _ (h_tau x (frobKisinAinf_zero.le (mem_withOrders_stdOrders_iff.1 hx).1))
 
+/-- Let `L` be a lattice over the coefficient ring `O` on which all of `Γ` acts trivially. Then
+each vector `1 ⊗ t` lies in the Kisin module of `L`: it is invariant, so the forms take values in
+`hodgeFil 0` and in `valueField 0` on it. -/
+private lemma mk_one_mem_kisinModule_of_trivial {L : JumpLattice O}
+    (h_triv : ∀ (g : Γ) (t : L.Carrier), L.ρ g t = t) (t : L.Carrier) :
+    DiagTensor.mk 1 t ∈ L.kisinModule := by
+  have h_fixed (μ : L.Functional) (hμ : μ ∈ L.forms) :
+      μ (DiagTensor.mk 1 t) ∈ hodgeFil 0 ∧ μ (DiagTensor.mk 1 t) ∈ valueField 0 :=
+    mem_hodgeFil_zero_and_mem_valueField_zero_of_fixed fun g ↦ by simpa [h_triv] using hμ t g
+  have h_saturate : DiagTensor.mk 1 t ∈ saturateBy (Submonoid.powers tau) L.ainfLattice :=
+    mem_saturateBy_of_mem (mk_one_mem_ainfLattice t)
+  have h_forms (n : ℕ) (μ : L.Functional) (hμ : μ ∈ L.forms) :
+      μ (φ ^ (n + 1) • DiagTensor.mk 1 t) ∈ hodgeFil 0 := by
+    simpa [h_triv] using (h_fixed μ hμ).1
+  -- So `1 ⊗ t` lies in `kisinAinf`, and forms take values in `valueField 0` on it.
+  exact ⟨⟨h_saturate, h_forms⟩, fun μ hμ ↦ (h_fixed μ hμ).2⟩
+
 /-- On a Kummer chart `k` of `Γ` with ring `𝔖 = k.S ⊂ A_inf`, let `L` be a lattice over the
 coefficient ring `O` on which all of `Γ` acts trivially. Its Kisin module is `𝔖 ⊗ L`: the
 `k.S`-span of the vectors `1 ⊗ t`. -/
@@ -584,17 +601,8 @@ lemma JumpLattice.kisinModule_eq_span_of_trivial {L : JumpLattice O}
     (h_triv : ∀ (g : Γ) (t : L.Carrier), L.ρ g t = t) :
     L.kisinModule = Submodule.span k.S (Set.range (DiagTensor.mk 1)) := by
   -- Each `1 ⊗ t` is invariant, so forms take values in `hodgeFil 0` and in `valueField 0` on it.
-  have h_mk (t : L.Carrier) : DiagTensor.mk 1 t ∈ L.kisinModule := by
-    have h_fixed (μ : L.Functional) (hμ : μ ∈ L.forms) :
-        μ (DiagTensor.mk 1 t) ∈ hodgeFil 0 ∧ μ (DiagTensor.mk 1 t) ∈ valueField 0 :=
-      mem_hodgeFil_zero_and_mem_valueField_zero_of_fixed fun g ↦ by simpa [h_triv] using hμ t g
-    have h_saturate : DiagTensor.mk 1 t ∈ saturateBy (Submonoid.powers tau) L.ainfLattice :=
-      mem_saturateBy_of_mem (mk_one_mem_ainfLattice t)
-    have h_forms (n : ℕ) (μ : L.Functional) (hμ : μ ∈ L.forms) :
-        μ (φ ^ (n + 1) • DiagTensor.mk 1 t) ∈ hodgeFil 0 := by
-      simpa [h_triv] using (h_fixed μ hμ).1
-    -- So `1 ⊗ t` lies in `kisinAinf`, and forms take values in `valueField 0` on it.
-    exact ⟨⟨h_saturate, h_forms⟩, fun μ hμ ↦ (h_fixed μ hμ).2⟩
+  have h_mk (t : L.Carrier) : DiagTensor.mk 1 t ∈ L.kisinModule :=
+    mk_one_mem_kisinModule_of_trivial h_triv t
   refine le_antisymm (fun x hx ↦ ?_) (Submodule.span_le.2 (Set.range_subset_iff.2 h_mk))
   -- The height is `0`, so `x` lies in `A_inf ⊗ L`. The retraction `coordRetract` fixes `x` and
   -- replaces each coefficient `a` by `k.coord₀ a ∈ k.S`.

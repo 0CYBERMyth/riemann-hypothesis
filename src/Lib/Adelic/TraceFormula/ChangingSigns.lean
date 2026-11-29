@@ -306,8 +306,7 @@ lemma gram_aeval_eq_map_mul_aeval {ν : ℚ} {β : Matrix n n E}
   let Y : Matrix n n (𝔸f E) := y.val.map j
   -- by Cayley–Hamilton the congruences become equations at `y`
   have h_mul : y.val * aeval y.val c = (ν : E) • (1 : Matrix n n E) := by
-    simpa [sub_eq_zero, algebraMap_eq_smul_one] using
-      aeval_eq_zero_of_dvd_aeval_eq_zero hc y.val.aeval_self_charpoly
+    simpa [algebraMap_eq_smul_one] using aeval_eq_of_charpoly_dvd_sub hc
   -- `c(y)` is the adjoint of `y`, hence `ḡ(c(y))` is that of `g(y)`
   have h_adj : β.map j * aeval Y (c.map j) = Yᴴ * β.map j := by
     rw [← map_aeval_matrix, ← Matrix.map_mul, mul_aeval_eq_conjTranspose_mul h h_mul,
