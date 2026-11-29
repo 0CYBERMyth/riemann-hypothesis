@@ -771,37 +771,30 @@ lemma OFlat.exists_pow_coeff_eq_zero (h : ¬IsUnit t) (k : ℕ) :
       (PreTilt.coeff_iterate_frobenius 0 k t)
   exact ⟨p ^ k * N, by rwa [pow_mul, h_pow]⟩
 
+/-- The tilt is complete for a nonunit: a power has vanishing zeroth coordinate and defines
+the same adic topology. -/
+lemma OFlat.isAdicComplete_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
+    IsAdicComplete (span {t}) OFlat := by
+  obtain ⟨n, hn⟩ := exists_pow_coeff_eq_zero h 0
+  have : IsAdicComplete (span {t} ^ (n + 1)) OFlat := by
+    rw [span_singleton_pow]
+    apply Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero
+    change PreTilt.coeff 0 (t ^ (n + 1)) = 0
+    rw [map_pow, pow_succ, hn, zero_mul]
+  exact .of_pow_le_of_pow_le (I := span {t} ^ (n + 1)) (k := n + 1) (l := 1)
+    le_rfl ((pow_one _).trans_le (Ideal.pow_le_self n.succ_ne_zero))
+
 /-- If `t ∈ O^♭` is not a unit, then `O^♭` is `t`-adically separated. -/
 lemma OFlat.isHausdorff_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
-    IsHausdorff (span {t}) OFlat := by
-  -- An element `x` divisible by all powers of `t` has all coordinates zero, since each coordinate
-  -- of `t` is nilpotent.
-  choose N hN using exists_pow_coeff_eq_zero h
-  refine ⟨fun x hx ↦ Perfection.ext fun k ↦ ?_⟩
-  have h_coeff_dvd : PreTilt.coeff k (t ^ N k) ∣ PreTilt.coeff k (x - 0) :=
-    map_dvd (PreTilt.coeff k) ((TauCeti.sModEq_span_singleton_pow_iff ..).mp (hx (N k)))
-  rw [map_pow, hN k, zero_dvd_iff, sub_zero] at h_coeff_dvd
-  exact h_coeff_dvd.trans (map_zero (PreTilt.coeff k)).symm
+    IsHausdorff (span {t}) OFlat :=
+  (isAdicComplete_span_singleton_of_not_isUnit h).toIsHausdorff
 
 /-- If `t ∈ O^♭` is not a unit, then the map `(x_j) ↦ (x_j - t x_{j+1})` on sequences in `O^♭` is
 surjective. -/
 lemma OFlat.shiftDiff_surjective_of_not_isUnit (h : ¬IsUnit t) :
     Surjective (shiftDiff OFlat t) := by
-  -- Solve the equation in each coordinate, where `t` is nilpotent; by uniqueness the solutions
-  -- are compatible under Frobenius, so they form a sequence in `O^♭`.
-  intro b
-  choose N hN using exists_pow_coeff_eq_zero h
-  have h_exists (k : ℕ) : ∃! u : ℕ → ModP OC p,
-      shiftDiff (ModP OC p) (PreTilt.coeff k t) u = fun n ↦ PreTilt.coeff k (b n) :=
-    existsUnique_shiftDiff_eq_of_pow_eq_zero (hN k) _
-  choose u hu h_unique using h_exists
-  have h_frob (k : ℕ) : u (k + 1) ^ p = u k := by
-    apply h_unique k
-    -- raise the equation for `k + 1` to the power `p`
-    simpa [funext_iff, shiftDiff, sub_pow_char, mul_pow] using congrArg (· ^ p) (hu (k + 1))
-  -- for each `n`, the coordinates `u k n` form an element of the tilt
-  let y : ℕ → OFlat := fun n ↦ ⟨fun k ↦ u k n, fun k ↦ congrFun (h_frob k) n⟩
-  exact ⟨y, funext fun n ↦ Perfection.ext fun k ↦ congrFun (hu k) n⟩
+  have := isAdicComplete_span_singleton_of_not_isUnit h
+  exact Fact.out
 
 /-- If a ∈ A_inf satisfies θ(φ^j a) = 0 for all j ≥ 0, then μ divides a in A_inf. -/
 lemma mu_dvd_of_theta_frobEnd {a : Ainf} (h_theta : ∀ j : ℕ, theta (frobEnd^[j] a) = 0) :
