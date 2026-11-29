@@ -584,7 +584,8 @@ lemma denseRange_localArtin : DenseRange (localArtin Γ A w) := by
   simp [abelianLift_mk, h_zero]
 
 /-- If `f` is locally constant on `Γ`, each of its values on the decomposition group at `A` is
-attained by a representative of a local Artin symbol. -/
+attained by a representative of a local Artin symbol. The local Artin map has dense range in the
+abelianisation of the decomposition group, and the quotient map sends each fibre to an open set. -/
 lemma exists_localArtin_eq_of_isLocallyConstant {C : Type*} {f : Γ → C}
     (hf : IsLocallyConstant f) {g : Γ} (hg : g ∈ decompGroup Γ A) :
     ∃ (x : (LocField w)ˣ) (s : decompGroup Γ A),
