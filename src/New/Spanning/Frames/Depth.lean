@@ -165,6 +165,29 @@ lemma le_depth_iff {D : ℝ≥0∞} : D ≤ F.depth a x y ↔ volume (F.stablePr
   (measurable_measure_prodMk_left isOpen_setOf_mem_stableProducts.measurableSet).inv
 
 open U in
+/-- Let w be a common vector for g, x and v such that σ w, the combination of the columns of
+`F.orthonormalPart` with coefficients w moved by σ, is orthogonal to the e_b, b < a. Then the
+product ⟨y_X, w⟩ lies in `F.stableProducts a (σ * g) x`, where y = `orbitPoint a.castSucc σ` and
+y_X is the vector of the products of the columns of `F.orthonormalPart` with y. -/
+private lemma dotProduct_mem_stableProducts {v : Matrix (Fin 𝔰.ϱ) F.FreeIndex A}
+    {w : F.FreeIndex → A} (hw : w ∈ F.commonVectors g x v)
+    (h_orth : IsOrthogonalBelow a (σ *ᵥ F.orthonormalPart *ᵥ w : 𝔰.BesselIndex → A)) :
+    star (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ orbitPoint a.castSucc σ) ⬝ᵥ w ∈
+      F.stableProducts a (σ * g) x := by
+  have h_short : F.IsShortFrom (σ * g) (σ * g * x) (σ *ᵥ F.orthonormalPart *ᵥ w) := by
+    obtain ⟨-, hw_short⟩ := hw
+    simpa [IsShortFrom, mul_assoc] using hw_short
+  have h_frame : σ *ᵥ orbitPoint a.castSucc σ = Pi.single (𝔰.besselFrame a.castSucc) 1 :=
+    orbitPoint_eq_iff.1 rfl
+  have h_form : (σ *ᵥ F.orthonormalPart *ᵥ w : 𝔰.BesselIndex → A) (eStar a) =
+      star (orbitPoint a.castSucc σ) ⬝ᵥ T.splitGram *ᵥ F.orthonormalPart *ᵥ w := by
+    rw [← form_mulVec_mulVec σ, h_frame]
+    simp [-mulVec_mulVec]
+  refine ⟨_, h_short.isStable h_orth, h_form.trans ?_⟩
+  simp only [star_mulVec_dotProduct, conjTranspose_conjTranspose,
+    IsHermitianUnit.conjTranspose_eq]
+
+open U in
 /-- Let X' be the span of the columns of `F.orthonormalPart`, and let W be the set of common vectors
 for g, x and v: the w in X' killed by the rows of v and short from g and g x. Let φ(u) bound the
 inverse volume of ⟨u, W⟩, and let σ move W to vectors orthogonal to the e_b, b < a. Then the depth
@@ -180,19 +203,8 @@ lemma IsCommonBound.depth_le {v : Matrix (Fin 𝔰.ϱ) F.FreeIndex A}
   -- For a common vector `w`, the vector `σ w` is stable, and `⟨e_a, σ w⟩ = ⟨y, w⟩`.
   have h_mem (w : F.FreeIndex → A) (hw : w ∈ F.commonVectors g x v) :
       star (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ orbitPoint a.castSucc σ) ⬝ᵥ w ∈
-        F.stableProducts a (σ * g) x := by
-    have h_short : F.IsShortFrom (σ * g) (σ * g * x) (σ *ᵥ F.orthonormalPart *ᵥ w) := by
-      obtain ⟨-, hw_short⟩ := hw
-      simpa [IsShortFrom, mul_assoc] using hw_short
-    have h_frame : σ *ᵥ orbitPoint a.castSucc σ = Pi.single (𝔰.besselFrame a.castSucc) 1 :=
-      orbitPoint_eq_iff.1 rfl
-    have h_form : (σ *ᵥ F.orthonormalPart *ᵥ w : 𝔰.BesselIndex → A) (eStar a) =
-        star (orbitPoint a.castSucc σ) ⬝ᵥ T.splitGram *ᵥ F.orthonormalPart *ᵥ w := by
-      rw [← form_mulVec_mulVec σ, h_frame]
-      simp [-mulVec_mulVec]
-    refine ⟨_, h_short.isStable (h_orth w hw), h_form.trans ?_⟩
-    simp only [star_mulVec_dotProduct, conjTranspose_conjTranspose,
-      IsHermitianUnit.conjTranspose_eq]
+        F.stableProducts a (σ * g) x :=
+    dotProduct_mem_stableProducts hw (h_orth w hw)
   refine le_trans ?_ (hφ.inv_volume_le _)
   rw [depth]
   gcongr
