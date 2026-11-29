@@ -294,4 +294,27 @@ lemma artinMap_map_adeleNorm {Γ' : Type} [Group Γ'] [TopologicalSpace Γ'] [Mu
       = abelianLift (comap φ χ) (artinMap Γ' y) := hy_mem
     _ = abelianLift χ (φ g') := congrArg (abelianLift (comap φ χ)) hy
 
+omit [Algebra K L] in
+/-- Transport an Artin symbol through a field isomorphism. The map on the algebraic
+closure extends the inverse isomorphism and intertwines the indicated group elements. -/
+lemma artinMap_map_equiv {Δ : Type} [Group Δ] [TopologicalSpace Δ]
+    [MulSemiringAction Δ Ω] [IsProGalois Δ L Ω] (e : L ≃+* K)
+    {x : (𝔸f L)ˣ} {g : Γ} {h : Δ} (hx : artinMap Δ x = h) (j : Ω →+* Ω)
+    (hj : ∀ a : K, j (algebraMap K Ω a) = algebraMap L Ω (e.symm a))
+    (hg : ∀ z : Ω, j (g • z) = h • j z) :
+    artinMap Γ (x.map (adeleMap e.toRingHom).toMonoidHom) = g := by
+  let : Algebra K L := e.symm.toRingHom.toAlgebra
+  -- The degree-one norm inverts the inclusion induced by the inverse isomorphism.
+  have back : finAdeleIncl K L (adeleMap e.toRingHom x.val) = x.val := by
+    change adeleMap e.symm.toRingHom (adeleMap e.toRingHom x.val) = x.val
+    rw [adeleMap_adeleMap, show e.symm.toRingHom.comp e.toRingHom = RingHom.id L by
+      ext a; exact e.symm_apply_apply a, adeleMap_id]
+  have norm : x.map (adeleNorm K L) = x.map (adeleMap e.toRingHom).toMonoidHom := by
+    apply Units.ext
+    change adeleNorm K L x.val = adeleMap e.toRingHom x.val
+    conv_lhs => rw [← back, adeleNorm_finAdeleIncl]
+    rw [finrank_of_bijective_algebraMap e.symm.bijective, pow_one]
+  rw [← norm]
+  exact artinMap_map_adeleNorm hx j hj hg
+
 end New
