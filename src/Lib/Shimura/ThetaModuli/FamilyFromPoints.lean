@@ -198,9 +198,9 @@ lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [
   -- The fibre is a reduced group scheme over an algebraically closed field.
   have h_geom : Smooth (pullback.snd π t) := by
     let G := Over.mk (pullback.snd π t)
-    letI : AddObj G := pullbackAddObj t
+    let : AddObj G := pullbackAddObj t
     -- Write the group law multiplicatively on the same functor of points.
-    letI : GrpObj G := GrpObj.ofRepresentableBy G (yonedaAddGrpObj G ⋙ AddGrpCat.toGrp)
+    let : GrpObj G := GrpObj.ofRepresentableBy G (yonedaAddGrpObj G ⋙ AddGrpCat.toGrp)
       (yonedaAddGrpObjRepresentableBy G)
     exact TauCeti.AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed_of_isReduced _
   obtain ⟨U, hU, htU⟩ : ∃ V : S.Opens, IsAffineOpen V ∧ LandsIn t V := exists_isAffineOpen_landsIn t
