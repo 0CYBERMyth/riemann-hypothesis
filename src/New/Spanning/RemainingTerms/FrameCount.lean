@@ -303,7 +303,6 @@ be an infinite place of the CM field `E`. Let the frame vectors `z⁻¹ f_k` at 
 at most `B` divided by the scale factors `S.basisScale v` of the normalised basis. Its length is at
 most `B b ^ (1 + 23 ϱ + 37 n)` divided by the norm of the scale factor of any frame vector `a`,
 where `b = S.b` and `n = ϱ + 1`. -/
-
 lemma norm_sum_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰.G₁}
     (h_box : z ∈ frameBox S.frameBoxRadius) (v : InfinitePlace E) {x : Fin (𝔰.ϱ + 1) → ℂ} {B : ℝ}
     (hx : ∀ k : Fin (𝔰.ϱ + 1), ‖x k‖ ≤ B) (a : Fin (𝔰.ϱ + 1)) :
