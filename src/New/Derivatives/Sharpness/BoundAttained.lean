@@ -120,10 +120,15 @@ lemma map_subst_linearSeries_copy {p : ℕ} [Fact p.Prime] [PadicPlace p] {X : T
       (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0)).map ιₚ =
       rename (copyEmbedding b) ((taylorVia ιₚ f).subst
         (linearSeries fun x : X × Unit ↦ (ιₚ (μ x.1) : ℂ_[p]))) := by
+  have h_lhs : (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0) =
+      ∑ x : X, μ x • MvPowerSeries.X (x, b, ()) := by
+    simp only [linearSeries, ite_smul, zero_smul, sum_prod_type, Finset.sum_ite_eq', mem_univ,
+      ↓reduceIte]
   have h_form : (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0).map
       ιₚ = rename (copyEmbedding b) (linearSeries fun x : X × Unit ↦ (ιₚ (μ x.1) : ℂ_[p])) := by
-    -- Only the variables in copy `b` contribute to the mapped form.
-    simp [linearSeries, sum_prod_type, ite_smul, smul_eq_C_mul, copyEmbedding_apply]
+    rw [h_lhs]
+    simp only [smul_eq_C_mul, map_sum, map_mul, map_C, map_X, linearSeries, sum_prod_type,
+      univ_unique, PUnit.default_eq_unit, sum_singleton, rename_C, rename_X, copyEmbedding_apply]
   -- Both sides are the series of `f` substituted into the linear form in the copy `b`.
   rw [PowerSeries.map_subst (.of_constantCoeff_zero (constantCoeff_linearSeries _)), h_form]
   simp only [rename_eq_subst, PowerSeries.subst]
