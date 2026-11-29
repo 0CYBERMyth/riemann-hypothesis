@@ -244,12 +244,12 @@ lemma finite_range_nsmul_torsion {α : Type*} {p : torsionPoints L → α} (hn :
 
 /-- A full-rank lattice `L` in `V` is cocompact: some compact set meets every coset of `L`. -/
 lemma isCocompact_of_isFullRankLattice : L.toAddSubgroup.IsCocompact := by
-  -- The fractional parts for a basis `b` of `L` lie in the ball of radius `∑ i, ‖b i‖`.
   let b := (finBasis ℤ L).ofZLatticeBasis ℝ
-  refine ⟨_, isCompact_closedBall 0 (∑ i, ‖b i‖), fun x ↦ ⟨-floor b x, ?_, ?_⟩⟩
-  · exact ((finBasis ℤ L).ofZLatticeBasis_span ℝ).le (-floor b x).property
-  · -- the fractional part `x - floor b x` has norm at most `∑ i, ‖b i‖`
-    simpa [neg_add_eq_sub, ZSpan.fract_apply] using norm_fract_le b x
+  refine ⟨b.parallelepiped, b.parallelepiped.isCompact, fun x ↦ ?_⟩
+  -- Every coset meets the fundamental domain, which lies in the compact parallelepiped.
+  obtain ⟨z, hz, -⟩ := exist_unique_vadd_mem_fundamentalDomain b x
+  exact ⟨z, ((finBasis ℤ L).ofZLatticeBasis_span ℝ).le z.property,
+    fundamentalDomain_subset_parallelepiped b hz⟩
 
 /-- A set is dense if it contains lattices of arbitrarily small mesh. The mesh is given by a
 continuous linear map `d` arbitrarily close to zero, with a left inverse `c` identifying the
