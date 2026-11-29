@@ -191,6 +191,7 @@ def singleAdele : LocField w →ₙ+* 𝔸f E where
 
 @[simp] lemma singleAdele_same (x : LocField w) : singleAdele w x w = x := dite_eq_left rfl
 
+/-- Evaluating a single-place finite adele at a distinct place gives zero. -/
 @[simp]
 lemma singleAdele_of_ne {v w : FinPlace E} (hv : v ≠ w) (x : LocField w) : singleAdele w x v = 0 :=
   dite_eq_right hv
@@ -246,16 +247,19 @@ lemma v_algebraMap_eq_valuation {w : FinPlace K} (x : K) :
     v (algebraMap K (LocField w) x) = w.valuation K x :=
   valued_coe ..
 
+/-- An element of the completion lies in `LocInt w` if and only if its valuation is at most `1`. -/
 lemma mem_LocInt {w : FinPlace K} {x : adicCompletion K w} : x ∈ LocInt w ↔ v x ≤ 1 := .rfl
 
 /-- On the ring of integers of K, the valuation of the completion at w is the w-adic valuation. -/
 lemma v_algebraMap_eq_intValuation : v (algebraMap K (LocField w) x) = w.intValuation x := by
   simp [valuation_of_algebraMap]
 
+/-- If an integer `x` of `K` does not lie in `w.asIdeal`, its completion valuation at `w` is `1`. -/
 lemma v_algebraMap_eq_one {w : FinPlace K} {x : 𝓞 K} (hx : x ∉ w.asIdeal) :
     v (algebraMap K (LocField w) x) = 1 :=
   (v_algebraMap_eq_intValuation x).trans (intValuation_eq_one_iff.2 hx)
 
+/-- The valuation on the completion `LocField w` is continuous. -/
 @[local fun_prop] lemma continuous_v {w : FinPlace K} : Continuous (v : LocField w → ℤᵐ⁰) :=
   continuous_valuation_of_surjective (w.valuedAdicCompletion_surjective K)
 

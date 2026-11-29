@@ -102,6 +102,8 @@ noncomputable def principalMinor (y : Matrix n n ℂ) (p : n → Prop) [Decidabl
 
 variable {x b : Matrix n n ℂ} {p : n → Prop} [DecidablePred p] {ε : n → ℤˣ} (g : USign ε)
 
+/-- The norm of the determinant of a complex square matrix is at most its operator norm raised
+to the power of the number of indices. -/
 theorem norm_det_le_norm_pow : ‖x.det‖ ≤ ‖x‖ ^ card n := by
   simpa only [ContinuousLinearMap.det, coe_toEuclideanCLM_eq_toEuclideanLin, toEuclideanLin,
     LinearMap.det_toLpLin, finrank_euclideanSpace, l2_opNorm_toEuclideanCLM] using
@@ -186,12 +188,16 @@ theorem DiscreteSeries.principalMinor_of_forall_not (hp : ∀ i : n, ¬p i) :
     principalMinor x p = 1 := by
   simp [principalMinor_eq_det, hp]
 
+/-- Every principal minor of the identity matrix is `1`. -/
 @[simp]
 theorem principalMinor_one : principalMinor 1 p = 1 := by simp
 
+/-- A principal minor of the transpose equals the same principal minor of the matrix. -/
 @[simp]
 theorem principalMinor_transpose : principalMinor xᵀ p = principalMinor x p := det_transpose _
 
+/-- A principal minor of the conjugate transpose is the complex conjugate of the same principal
+minor of the matrix. -/
 @[simp]
 theorem principalMinor_conjTranspose : principalMinor xᴴ p = conj (principalMinor x p) :=
   det_conjTranspose _
@@ -207,6 +213,8 @@ theorem principalMinor_mul (h_zero : ∀ i j k : n, p i → ¬p j → p k → x 
     aesop (add simp [Matrix.mul_apply, Matrix.ext_iff.symm]) (add simp sum_eq_zero)
   simp [principalMinor, toBlock_mul_eq_add p p, ← det_mul, h_cross, toSquareBlockProp]
 
+/-- Principal minors are invariant under reindexing both rows and columns by an equivalence
+`e`. -/
 theorem principalMinor_submatrix (e : m ≃ n) :
     principalMinor (x.submatrix e e) (fun i : m ↦ p (e i)) = principalMinor x p :=
   det_submatrix_equiv_self e.subtypeEquivOfSubtype (x.toSquareBlockProp p)
@@ -276,6 +284,7 @@ instance : IsHermitianInvolution (n := n) 1 where
   isHermitian := by simp
   mul_self := by simp
 
+/-- A hermitian involution has nonzero determinant. -/
 theorem IsHermitianInvolution.det_ne_zero [IsHermitianInvolution J] : J.det ≠ 0 :=
   det_ne_zero_of_left_inverse mul_self
 
@@ -337,8 +346,10 @@ theorem norm_fromBlocks_zero_zero {m : Type*} [Fintype m] [DecidableEq m]
 variable {J : Matrix n n ℂ}
   [IsHermitianInvolution (n := n) J] (g : U J)
 
+/-- A hermitian involution is a unit. -/
 theorem IsHermitianInvolution.isUnit : IsUnit J := .of_mul_eq_one _ mul_self
 
+/-- A hermitian involution is a unitary matrix. -/
 theorem IsHermitianInvolution.mem_unitary : J ∈ unitary (Matrix n n ℂ) := by
   simp [Unitary.mem_iff, isHermitian.star_eq, mul_self]
 

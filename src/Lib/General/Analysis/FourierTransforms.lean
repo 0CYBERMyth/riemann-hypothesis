@@ -306,32 +306,36 @@ lemma fderiv_mul_exp_div_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   rw [(hg.hasFDerivAt.fun_mul (hh.hasFDerivAt.mul_const a⁻¹).cexp).fderiv]
   simp [add_comm, mul_comm]
 
-/-- A function `f` on `ℂ^n` that vanishes off the compact set `K` and is bounded by `B` on `K` has
-Fourier transform of norm at most `B` times the volume of `K` at every point: the Fourier integral
-is an integral over `K` of a function of norm at most `B`. -/
-lemma New.norm_fourier_le_of_forall_notMem_eq_zero {n : Type} [Fintype n]
-    {K : Set (EuclideanSpace ℂ n)} (hK : IsCompact K) {f : EuclideanSpace ℂ n → ℂ} {B : ℝ}
-    (h_zero : ∀ x ∉ K, f x = 0) (h_bound : ∀ x ∈ K, ‖f x‖ ≤ B) (b : EuclideanSpace ℂ n) :
+universe u
+
+variable {V : Type u} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V]
+
+/-- If `f` vanishes off a compact set `K` and is bounded there by `B`, its Fourier transform
+has norm at most `B` times the volume of `K` at every point. -/
+lemma New.norm_fourier_le_of_forall_notMem_eq_zero {K : Set V} (hK : IsCompact K) {f : V → ℂ}
+    {B : ℝ} (h_zero : ∀ x ∉ K, f x = 0) (h_bound : ∀ x ∈ K, ‖f x‖ ≤ B) (b : V) :
     ‖𝓕 f b‖ ≤ B * volume.real K := by
   rw [fourier_eq, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
     fun x hx ↦ by simp [h_zero x hx]]
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun x hx ↦ by
     simpa using h_bound x hx
 
-/-- Let `c` and `q` be smooth functions of a parameter `s : T` and a point `x : ℂ^n`, with
-`c (s, x) = 0` for `x` off the compact set `K`. For each `M` there is a `C` such that, for
+/-- Let `c` and `q` be smooth functions of a parameter `s : T` and a point `x` in a
+finite-dimensional real inner product space `V`. Suppose `c (s, x) = 0` for `x` off the compact
+set `K`. For each `M` there is a `C` such that, for
 `‖s‖ ≤ 1`, `‖a‖ ≤ 1`, `a ≠ 0` and every bound `D` of `‖exp (q (s, ·) / a)‖` on `K`, the Fourier
 transform of `c (s, ·) * exp (q (s, ·) / a)` at any `b`, times `(‖a‖ * (1 + ‖b‖)) ^ M`, has norm at
 most `C * D`. Proof: induction on `M`, for all parameter spaces `T`. One integration by parts in the
 direction `v` of `b` gives a function of the same kind, with `v` and `a` as further parameters. -/
-lemma New.exists_pow_mul_norm_fourier_le {n T : Type} [Fintype n] [NormedAddCommGroup T]
-    [NormedSpace ℝ T] [ProperSpace T] {K : Set (EuclideanSpace ℂ n)} (hK : IsCompact K) (M : ℕ)
-    {c q : T × EuclideanSpace ℂ n → ℂ} (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q)
-    (h_zero : ∀ (s : T) (x : EuclideanSpace ℂ n), x ∉ K → c (s, x) = 0) :
-    ∃ C : ℝ, ∀ (b : EuclideanSpace ℂ n) (s : T) (a : ℂ) (D : ℝ), ‖s‖ ≤ 1 → ‖a‖ ≤ 1 → a ≠ 0 →
+lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
+    [NormedSpace ℝ T] [ProperSpace T] {K : Set V} (hK : IsCompact K) (M : ℕ)
+    {c q : T × V → ℂ} (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q)
+    (h_zero : ∀ (s : T) (x : V), x ∉ K → c (s, x) = 0) :
+    ∃ C : ℝ, ∀ (b : V) (s : T) (a : ℂ) (D : ℝ), ‖s‖ ≤ 1 → ‖a‖ ≤ 1 → a ≠ 0 →
       (∀ x ∈ K, ‖Complex.exp (q (s, x) / a)‖ ≤ D) →
       (‖a‖ * (1 + ‖b‖)) ^ M *
-        ‖𝓕 (fun x : EuclideanSpace ℂ n ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖ ≤ C * D := by
+        ‖𝓕 (fun x : V ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖ ≤ C * D := by
   induction M generalizing T with
   | zero =>
     -- Bound the integral by the supremum of the integrand times the volume of `K`.
@@ -344,10 +348,10 @@ lemma New.exists_pow_mul_norm_fourier_le {n T : Type} [Fintype n] [NormedAddComm
   | succ M ih =>
     -- With `F = c · exp (q / a)` one has `a • (I • F + ∂_{v} F) = c' · exp (q / a)`; the new
     -- amplitude `c'` is smooth in `x` and in the parameters `(s, v, a)`, and vanishes off `K`.
-    let c' : (T × EuclideanSpace ℂ n × ℂ) × EuclideanSpace ℂ n → ℂ := fun ((s, v, a), x) ↦
+    let c' : (T × V × ℂ) × V → ℂ := fun ((s, v, a), x) ↦
       a * (I * c (s, x) + fderiv ℝ (fun y ↦ c (s, y)) x v) +
         c (s, x) * fderiv ℝ (fun y ↦ q (s, y)) x v
-    have h_supp : ∀ (p : T × EuclideanSpace ℂ n × ℂ) (x : EuclideanSpace ℂ n), x ∉ K →
+    have h_supp : ∀ (p : T × V × ℂ) (x : V), x ∉ K →
         c' (p, x) = 0 := fun (s, v, a) x hx ↦ by
       have h_near : (fun y ↦ c (s, y)) =ᶠ[nhds x] fun _ ↦ 0 :=
         Filter.eventuallyEq_of_mem (hK.isClosed.compl_mem_nhds hx) (h_zero s)
@@ -355,11 +359,11 @@ lemma New.exists_pow_mul_norm_fourier_le {n T : Type} [Fintype n] [NormedAddComm
     obtain ⟨C, hC⟩ :=
       ih (c := c') (q := fun ((s, _), x) ↦ q (s, x)) (by fun_prop) (by fun_prop) h_supp
     refine ⟨C, fun b s a D hs ha_le ha_ne hD ↦ ?_⟩
-    let v : EuclideanSpace ℂ n := ‖b‖⁻¹ • b
-    let F : 𝓢(EuclideanSpace ℂ n, ℂ) := HasCompactSupport.toSchwartzMap
+    let v : V := ‖b‖⁻¹ • b
+    let F : 𝓢(V, ℂ) := HasCompactSupport.toSchwartzMap
       (f := fun x ↦ c (s, x) * (q (s, x) / a).exp)
       (.intro hK fun x hx ↦ by simp [h_zero s x hx]) (by fun_prop)
-    have h_parts (x : EuclideanSpace ℂ n) :
+    have h_parts (x : V) :
         c' ((s, v, a), x) * (q (s, x) / a).exp = (a • (I • F + ∂_{v} F)) x := by
       have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
       have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)

@@ -117,10 +117,12 @@ theorem measurePreserving_toCorner [Fintype n] : MeasurePreserving (toCorner n) 
 def joinCol (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) : Matrix ι n ℂ :=
   joinCols e (p.1, toCol ι ℂ p.2)
 
+/-- The entry of `joinCol e p` in a column `e (.inl a)` is the entry of `p.1` in column `a`. -/
 @[simp]
 theorem joinCol_inl (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) (a : n₁) :
     joinCol e p i (e (.inl a)) = p.1 i a := by simp [joinCol, joinCols]
 
+/-- The entry of `joinCol e p` in the column `e (.inr ())` is the entry of `p.2`. -/
 @[simp]
 theorem joinCol_inr (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) :
     joinCol e p i (e (.inr ())) = p.2 i := by simp [joinCol, joinCols]
@@ -214,10 +216,12 @@ def hermOfReal (t : Matrix n n ℝ) : Matrix n n ℂ := -I • skewOfReal t
 def gramCoords (J : Matrix ι ι ℂ) (Y : Matrix ι n ℂ) : Matrix n n ℝ :=
   skewCoords (I • (Yᴴ * J * Y))
 
+/-- The matrix `hermOfReal t` is hermitian: it equals its conjugate transpose. -/
 @[simp]
 theorem conjTranspose_hermOfReal (t : Matrix n n ℝ) : (hermOfReal t)ᴴ = hermOfReal t := by
   simp [hermOfReal, conjTranspose_smul]
 
+/-- The real coordinates `skewCoords` of `I • hermOfReal t` are `t`. -/
 @[simp]
 theorem skewCoords_I_smul_hermOfReal (t : Matrix n n ℝ) : skewCoords (I • hermOfReal t) = t := by
   simp [hermOfReal, smul_smul]
@@ -301,9 +305,12 @@ def skewAddHerm : (Matrix n n ℝ × Matrix n n ℝ) ≃ₗ[ℝ] Matrix n n ℂ 
       smul_smul (-I), neg_mul, I_mul_I, neg_neg, one_smul]
     module
 
+/-- Evaluation of `skewAddHerm` on a pair `(t, s)`: `skewOfReal s + 2⁻¹ • hermOfReal t`. -/
 theorem skewAddHerm_apply (t s : Matrix n n ℝ) :
     skewAddHerm (t, s) = skewOfReal s + (2⁻¹ : ℂ) • hermOfReal t := rfl
 
+/-- Evaluation of the inverse of `skewAddHerm` on `Z`: the pair
+`(skewCoords (I • (Z + Zᴴ)), skewCoords (2⁻¹ • (Z - Zᴴ)))`. -/
 theorem skewAddHerm_symm_apply (Z : Matrix n n ℂ) :
     skewAddHerm.symm Z = (skewCoords (I • (Z + Zᴴ)), skewCoords ((2⁻¹ : ℂ) • (Z - Zᴴ))) := rfl
 
