@@ -147,8 +147,6 @@ private lemma Polynomial.dual_sum_pow_mul {k : Type} [Field k] {d h : ℕ}
   simp_rw [hL]
   simp
 
--- Keeps definitional checks from unfolding the Ext groups.
-seal CategoryTheory.Abelian.Ext in
 /-- Applying `hodgeTateMap d` to the pull-back of a cross product `x × y` along `scaledGraph t f g`
 expands as a polynomial in `t` of degree `d`, whose `t ^ j` coefficient is the diagonal pull-back of
 the cross product of `λ_{d - j} (g^* y)` and `λ_j (f^* x)` with the Koszul sign and binomial weight
@@ -164,8 +162,9 @@ private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} {E
             (cup exteriorAlg.mulPairing x y e :)))) =
       ∑ j ∈ range (d + 1), t ^ j •
         PairH.map (freeAb.map (lift (𝟙 W) (𝟙 W)) ≫ freeAb.prod W W)
-          ((d.choose j • (-1 : k) ^ ((q + j) * (d - j)) • HodgeTatePair.cross
-            (hodgeTateMap (d - j) (HodgeH.map (freeAbMap g) y.baseChange)))
+          ((d.choose j • (-1 : k) ^ ((q + j) * (d - j)) •
+            HodgeTatePair.cross (M := HodgeTatePair.pairAlg ⋙ freeAb.obj W)
+              (hodgeTateMap (d - j) (HodgeH.map (freeAbMap g) y.baseChange)))
             (hodgeTateMap j (HodgeH.map (freeAbMap f) x.baseChange))) := by
   let Δ := PairH.map (freeAb.map (lift (𝟙 W) (𝟙 W)) ≫ freeAb.prod W W)
   refine (congrArg (hodgeTateMap (N := freeAb W) d)

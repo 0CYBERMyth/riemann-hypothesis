@@ -45,9 +45,10 @@ Notions from other files:
 
 ## Implementation notes
 
-Several declarations are preceded by `seal Abelian.Ext Abelian.Ext.instAddCommGroup in`. Sealing
-the Ext groups and their group structure makes unification compare Ext groups by their arguments
-instead of unfolding them into the derived category, which is slow.
+`exists_move_kernel_of_eq_imp_eq` is preceded by
+`seal TorsionCoeff.mulClass Abelian.Ext Abelian.Ext.instAddCommGroup in`. Sealing the product
+`mulClass`, the Ext groups and their group structure makes unification compare them by their
+arguments instead of unfolding them into the derived category, which is slow.
 
 ## Relation to the literature
 
@@ -398,7 +399,6 @@ lemma map_foldr_etaAt {X : C ⥤ Type 1} {J : Type*}
 
 variable (h : M.HasLineFormula) {φ} {M' : TorsionCoeff (φ ⋙ g)} (β : φ ⋙ M.functor ⟶ M'.functor)
 
-seal CategoryTheory.Abelian.Ext CategoryTheory.Abelian.Ext.instAddCommGroup in
 /-- Restriction along `φ` followed by the product with a class `T` from `M.functor` restricted along
 `φ` to `M'.functor` commutes with the two maps `x ↦ x · 1` and `x ↦ x · η` to the cohomology over
 the points of the line. -/
@@ -419,7 +419,10 @@ lemma lineBasis_naturality (T : TotalH ((restrictAlong φ).obj M.functor) M'.fun
   change comp (map (restrictAlong π') (comp (map (restrictAlong φ) x) T))
         (M'.lineBasis i).toTotalH =
       comp (map (restrictAlong ψ) (comp (map (restrictAlong π) x) (M.lineBasis i).toTotalH))
-        (map (restrictAlong π') T)
+        -- `(… :)` elaborates `map … T` on its own first: compared with the expected type while a
+        -- functor of `T` is still unknown, it fails and is retried at each unfolding step of
+        -- `Abelian.Ext`.
+        (map (restrictAlong π') T :)
   rw [map_comp_assoc, map_comp_assoc, map_restrictAlong_restrictAlong,
     map_restrictAlong_restrictAlong]
   cases i
@@ -427,7 +430,7 @@ lemma lineBasis_naturality (T : TotalH ((restrictAlong φ).obj M.functor) M'.fun
     rw [TorsionCoeff.lineBasis_false, TorsionCoeff.lineBasis_false]
     refine congrArg (comp (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)) ⋙ φ)) x)) ?_
     exact (M.onElements.etaAt_naturality (precomp φ (projLineAlong g)) M'.onElements
-      (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)))) T)
+      (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)))) T :)
       (freeAb.map (tautologicalSection (X := projLineAlong g)))).symm
   · -- the class `1` is the identity, so the products with it drop out
     have h_id : (M.lineBasis true).toTotalH =
@@ -804,7 +807,6 @@ lemma isFiniteLerayHirsch_of_retract [HasFlatValues N] (r : ι → NaturalOp 0 (
 
 /-! ### Pairs in a power of the projective line -/
 
-seal Abelian.Ext Abelian.Ext.instAddCommGroup in
 /-- `D.IsFiniteLerayHirsch` passes from `N` to `ℤ[(ℙ¹)^m]/ℤ[U]`, `U = I.topPoints`, given classes
 `β i` from it to `N`, operations `T i` with `d` parameters in `ℙ¹` from its quotient by `ℓ` to `N`,
 and `σ` sending parameters to coordinates, such that (`h_sum_eq_foldr`) for every stage `t` with
@@ -856,20 +858,20 @@ lemma isFiniteLerayHirsch_of_integrate_params (β : ι → TotalH (relFreeAb I.t
         (.homClass (𝟙 _)) y
     have h_proj :
         r (pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π _)) x) =
-          pullbackAlong ((elementsProj X ⋙ t.toTestOver).whiskerLeft (abCoker.π _)) (r x) :=
+          pullbackAlong ((elementsProj X ⋙ t.toTestOver).whiskerLeft (abCoker.π _)) (r x :) :=
       mapThenComp_comp map_homClass
     refine (isBijective_relFreeAb_tautologicalSection
       (I.topPoints.whisker t.toTestOver)).bijective_totalH.injective ?_
     -- After `r`, the left side is the sum of the operations at `t'` applied to `r x`.
     have h_sum_r :
-        r (∑ i, (ρ i).app t ((T i).app t x)) = ∑ i, (ρ i).app t' ((T i).app t' (r x)) := by
+        r (∑ i, (ρ i).app t ((T i).app t x)) = ∑ i, (ρ i).app t' ((T i).app t' (r x :)) := by
       rw [map_sum]
       exact Finset.sum_congr rfl fun i _ ↦ (h_nat (ρ i) _).trans (congrArg _ (h_nat (T i) x))
     change comp _ (r _) = comp _ (r _)
     refine (congrArg (comp _) h_sum_r).trans ?_
     refine Eq.trans ?_ (congrArg (comp _) h_proj).symm
     -- This is `h_sum_eq_foldr` at `t'` and the tautological section `a ↦ a.2` of `X`.
-    exact h_sum_eq_foldr t' ⟨fun a ↦ a.val, fun f ↦ f.map_val⟩ (r x)
+    exact h_sum_eq_foldr t' ⟨fun a ↦ a.val, fun f ↦ f.map_val⟩ (r x :)
   | succ d ih =>
     -- Apply the induction hypothesis to the integrated operations.
     refine ih (fun j ↦ σ j.succ) (fun i ↦ (T i).integrate) fun t q' w ↦ ?_
@@ -896,7 +898,9 @@ lemma isFiniteLerayHirsch_of_integrate_params (β : ι → TotalH (relFreeAb I.t
     simp only [map_comp_assoc, map_restrictAlong_restrictAlong, map_homClass,
       TorsionCoeff.map_etaAt_onElements, foldr_succ, foldr_eq_finRange_foldr] at h_sum_eq_foldr ⊢
     -- Restriction to the line passes through the fold factor by factor.
-    conv_rhs => erw [← map_add, ← map_add, map_foldr_etaAt, map_pullbackAlong]
+    conv_rhs =>
+      erw [← map_add, ← map_add, map_foldr_etaAt (X := projLineAlong t.toTestOver),
+        map_pullbackAlong (Φ := restrictAlong (elementsProj (projLineAlong t.toTestOver)))]
     -- The integrands agree by `h_sum_eq_foldr` over the points of the line, with the tautological
     -- point as first parameter.
     -- (`apply`: compares the statement with the goal once; `exact congrArg _ (…)` does it twice)

@@ -309,8 +309,7 @@ lemma pointMap_ofSelf_bijective :
 end
 
 /-! ### The projective line formula over a valuation ring -/
--- Without the seal, unification unfolds these functors, Ext groups, and their group structure.
-seal locConstCoeff projLine CategoryTheory.Abelian.Ext addCommGroupH in
+
 /-- If every non-zero element of A is a unit in every test g(d) (so every g(d) lies over the generic
 point of A) and `New.Variety.etaOneClass` vanishes at the residue field of A at its generic point
 (`residueTest (TestOver.ofSelf A) ⊥`, with A seen as a test over itself), then y · η = 0 over the
@@ -346,7 +345,9 @@ lemma lerayHirsch_lineBasis_single_false_eq_zero_of_etaOneClass_eq_zero {C : Typ
         (Theory.locallyConstant.toTorsionCoeff.onElements
           (X := projLineAlong (𝟭 (TestOver A)))).functor)
       M.onElements.functor :=
-    TotalH.map (restrictAlong (elementsProj (projLineAlong g))) T
+    -- `(… :)` elaborates the map on its own first: compared with the stated type while a functor
+    -- of `T` is still unknown, it fails and is retried at each unfolding step of `Abelian.Ext`.
+    (TotalH.map (restrictAlong (elementsProj (projLineAlong g))) T :)
   rw [h_one]
   change pullbackAlong
     (oneLocConst (g := elementsProj (g ⋙ ringOf (𝟭 (TestOver A)) ⋙ projLine) ⋙ g))
