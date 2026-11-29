@@ -882,11 +882,7 @@ lemma exists_isTameAtLevel_intAdeleMap :
     -- of `y`, which is in `P`.
     have h_pow_val (k : ℕ) (a : Ô E') :
         ((intAdeleMap σ ^ k) a).val = (adeleMap (σ : E' →+* E') ^ k) a.val := by
-      induction k with
-      | zero => rfl
-      | succ k ih =>
-        rw [pow_succ', pow_succ']
-        exact congrArg (adeleMap (σ : E' →+* E')) ih
+      rw [RingHom.coe_pow, intAdeleMap_iterate]
     have h_smul : ((σ ^ i • y : 𝓞 E') : E') = (σ ^ i) (y : E') := rfl
     have h_map : algebraMap (𝓞 E') (Ô E') ((σ ^ i) • y - y) =
         (intAdeleMap σ ^ i) (algebraMap (𝓞 E') (Ô E') y) - algebraMap (𝓞 E') (Ô E') y := by
