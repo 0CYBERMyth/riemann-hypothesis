@@ -87,7 +87,8 @@ variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [WeilData E
   {Y : Grading V N X s} {Y' : Grading V' N X' s'} {Y'' : Grading V'' N X₀ s''}
 
 omit [WeilData E] in
-/-- Show `pairChar` is continuous in its character arguments `a` and `b`. -/
+/-- For characters `a` and `b`, the function `pairChar a b` on the product of the two
+unitary groups is continuous. -/
 @[fun_prop]
 private lemma continuous_pairChar (a b : AutChar E) :
     Continuous (pairChar (E := E) (s := ε) (s' := ε') a b) :=
