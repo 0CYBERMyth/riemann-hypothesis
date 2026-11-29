@@ -396,7 +396,7 @@ lemma isAdmissibleCombination_translatedPointDatumY (ϑ : D.TameChar) {y : ∀ k
     rw [← G.onHom_fin]
     rfl
   have hg : g ∈ localLevel _ {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} :=
-    fun w hw ↦ G.onHom_atPlace_mem (hy k w hw) (hy (k + 1) w hw)
+    G.onHom_mem_localLevel (hy k) (hy (k + 1))
   -- The number `c` is a quotient of values, at the determinants of `y (k + 1)` and `y k`, of
   -- characters that have a weight.
   have hc_int : c ∈ integralAway ϑ.normQ := fun l _ hl ι ↦ by

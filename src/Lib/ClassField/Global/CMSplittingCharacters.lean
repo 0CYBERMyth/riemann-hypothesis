@@ -768,18 +768,7 @@ symbol of the finite idele `x` is the class of `g ∈ Gal(Ω/E)`, then that of t
 is the class of `conjGal g = c g c`, where `c` is the chosen complex conjugation of `Ω`. -/
 lemma artinMap_star {x : (𝔸f E)ˣ} (h : artinMap Gal(Ω/E) x = g) :
     artinMap Gal(Ω/E) (star x) = conjGal g := by
-  -- Norm compatibility (`artinMap_map_adeleNorm`) for `E` as an extension of itself through complex
-  -- conjugation.
-  let h_starAlgebra : Algebra E E := (starRingEnd E).toAlgebra
-  have h_art : artinMap Gal(Ω/E) (star (star x)) = g := by rwa [star_star]
-  -- `star (star x)` is the image of `star x` and the degree is one, so its norm is `star x`
-  have h_incl : ((star (star x) : (𝔸f E)ˣ) : 𝔸f E) = finAdeleIncl E E ((star x : (𝔸f E)ˣ) : 𝔸f E) :=
-    rfl
-  have h_norm : (star (star x)).map (adeleNorm E E) = star x := by
-    rw [Units.ext_iff, Units.coe_map, h_incl, adeleNorm_finAdeleIncl,
-      Module.finrank_of_bijective_algebraMap starMulAut.bijective, pow_one]
-  rw [← h_norm]
-  exact artinMap_map_adeleNorm h_art _ cmConj_algebraMap (cmConj_conjGal_smul g)
+  exact artinMap_map_equiv (starRingAut : E ≃+* E) h _ cmConj_algebraMap (cmConj_conjGal_smul g)
 
 /-- The conjugate place: the preimage of the valuation subring A of Ω under the chosen complex
 conjugation. -/

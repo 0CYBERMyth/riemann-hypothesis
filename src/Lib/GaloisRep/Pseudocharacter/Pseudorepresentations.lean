@@ -303,6 +303,23 @@ private lemma newtonPoly_succ (j m : ℕ) :
     newtonPoly (j + 1) m = (X m * newtonPoly j 1 - j • newtonPoly j (m + 1) : MvPolynomial ℕ k) :=
   rfl
 
+/-- How `newtonPoly` changes when a new element `a` adds `a ^ m` to each power sum `p m`: evaluated
+at `a ^ m + p m`, `newtonPoly (j + 1) m` is its value at `p` plus `j a` times that of
+`newtonPoly j m` plus `a ^ m` times that of `newtonPoly j 1`. -/
+private lemma eval_add_pow_newtonPoly_succ (a : k) (p : ℕ → k) (j m : ℕ) :
+    eval (fun m ↦ a ^ m + p m) (newtonPoly (j + 1) m) =
+      eval p (newtonPoly (j + 1) m) + j * a * eval p (newtonPoly j m) +
+        a ^ m * eval p (newtonPoly j 1) := by
+  induction j generalizing m with
+  | zero => simp [newtonPoly_succ, newtonPoly_zero, add_comm]
+  | succ j ih =>
+    -- unfold `newtonPoly (j + 2) m` and apply `ih` at `1` and at `m + 1`
+    simp only [newtonPoly_succ (j + 1), map_sub, map_mul, map_nsmul, eval_X, ih]
+    -- unfold `newtonPoly (j + 1) m` from the right-hand side
+    simp only [newtonPoly_succ j, map_sub, map_mul, eval_X, nsmul_eq_mul, map_natCast]
+    push_cast
+    ring
+
 /-- The polynomials `newtonPoly j m` over `k` in variables X_0, X_1, … are defined by
 `newtonPoly 0 m = 1` and `newtonPoly (j + 1) m = X m * newtonPoly j 1 - j • newtonPoly j (m + 1)`.
 Newton's identities: for a multiset `s` in `k`, evaluating `newtonPoly j 1` at X_m ↦ ∑_{a ∈ s} a ^ m
@@ -315,16 +332,8 @@ lemma eval_newtonPoly (s : Multiset k) :
   have add_pow_eval (a : k) (p : ℕ → k) (j m : ℕ) :
       eval (fun m ↦ a ^ m + p m) (newtonPoly (j + 1) m) =
         eval p (newtonPoly (j + 1) m) + j * a * eval p (newtonPoly j m) +
-          a ^ m * eval p (newtonPoly j 1) := by
-    induction j generalizing m with
-    | zero => simp [newtonPoly_succ, newtonPoly_zero, add_comm]
-    | succ j ih =>
-      -- unfold `newtonPoly (j + 2) m` and apply `ih` at `1` and at `m + 1`
-      simp only [newtonPoly_succ (j + 1), map_sub, map_mul, map_nsmul, eval_X, ih]
-      -- unfold `newtonPoly (j + 1) m` from the right-hand side
-      simp only [newtonPoly_succ j, map_sub, map_mul, eval_X, nsmul_eq_mul, map_natCast]
-      push_cast
-      ring
+          a ^ m * eval p (newtonPoly j 1) :=
+    eval_add_pow_newtonPoly_succ a p j m
   have const_coeff (j m : ℕ) : (newtonPoly (j + 1) m).constantCoeff = (0 : k) := by
     induction j generalizing m <;> simp_all [newtonPoly_succ]
   intro j

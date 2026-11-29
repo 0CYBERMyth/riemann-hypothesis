@@ -216,6 +216,34 @@ lemma vectorOfLastEntry_eq_mulVec (x : 𝔰.κ → A) :
       mul_assoc, mul_left_comm]
   · simp [vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct, Matrix.one_apply]
 
+variable (π) in
+/-- The basis `B` of `X₀` followed by `π⁻¹ z`, with the columns regrouped as a hyperbolic pair
+followed by `Fin (card 𝔰.κ - 2) ⊕ Unit`. -/
+private def middleChartBasis (B : Matrix 𝔰.κ (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) A) :
+    Matrix 𝔰.MiddleIndex (Fin 2 ⊕ Fin (card 𝔰.κ - 2) ⊕ Unit) A :=
+  (middleBasisMatrix 𝔰 π * B.fromBlocks 0 0 1).submatrix id
+    (Equiv.sumAssoc (Fin 2) (Fin (card 𝔰.κ - 2)) Unit).symm
+
+/-- If `B` has Gram matrix `planeSumGram 1` on `X₀` and `π π̄ = N`, then `middleChartBasis π B` has
+Gram matrix `planeSumGram (fromBlocks 1 0 0 (-1))` for `latticeMiddleGram 𝔰 N`. -/
+private lemma gram_middleChartBasis {N : A} (hN : π * star (π : A) = N)
+    {B : Matrix 𝔰.κ (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) :
+    (middleChartBasis π B)ᴴ * latticeMiddleGram 𝔰 N * middleChartBasis π B =
+      planeSumGram (fromBlocks 1 0 0 (-1)) := by
+  let fullBasis : Matrix 𝔰.MiddleIndex ((Fin 2 ⊕ Fin (card 𝔰.κ - 2)) ⊕ Unit) A :=
+    middleBasisMatrix 𝔰 π * B.fromBlocks 0 0 1
+  have gram_fullBasis : fullBasisᴴ * latticeMiddleGram 𝔰 N * fullBasis =
+      fromBlocks (planeSumGram 1) 0 0 (-1) := by
+    rw [gram_mul, gram_middleBasisMatrix hN]
+    simp [fromBlocks_conjTranspose, fromBlocks_multiply, hB]
+  let regroup : (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) ⊕ Unit ≃ Fin 2 ⊕ Fin (card 𝔰.κ - 2) ⊕ Unit :=
+    Equiv.sumAssoc (Fin 2) (Fin (card 𝔰.κ - 2)) Unit
+  calc
+    (middleChartBasis π B)ᴴ * latticeMiddleGram 𝔰 N * middleChartBasis π B
+      = (fullBasisᴴ * latticeMiddleGram 𝔰 N * fullBasis).submatrix regroup.symm regroup.symm := rfl
+    _ = planeSumGram (fromBlocks 1 0 0 (-1)) := by
+      simp [gram_fullBasis, regroup, ← ext_iff, Matrix.one_apply]
+
 end TailBasis
 
 variable {A ι κ : Type} [SemilocalField A] [StarRing A] [P : IntegralPlace A] [Fintype ι]
@@ -321,10 +349,8 @@ lemma HyperbolicBasis.measurePreserving_inclMatrix_flatChart {T : 𝔰.Form A}
   let ι₀ : Matrix 𝔰.BesselIndex 𝔰.MiddleIndex A := inclMatrix A (inr ∘ inl)
   have h_form : ι₀ᴴ * T.splitGram * ι₀ = T :=
     conjTranspose_inclMatrix_mul_mul_inclMatrix T.splitGram (inr ∘ inl) (inr ∘ inl)
-  have h_left : ι₀ᴴ * ι₀ = 1 := by
-    simpa [ι₀, ← ext_iff, Matrix.one_apply] using
-      conjTranspose_inclMatrix_mul_mul_inclMatrix (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)
-        (inr ∘ inl) (inr ∘ inl)
+  have h_left : ι₀ᴴ * ι₀ = 1 :=
+    inclMatrix_gram_eq_one (Sum.inr_injective.comp Sum.inl_injective)
   have h_chart : P.IsDisintegration (volume.map (ι₀ *ᵥ ·)) T.splitGram
       fun b' : skewAdjoint A ↦ ((P.quadricMeasure S b').map (E *ᵥ ·)).map (ι₀ *ᵥ ·) :=
     (isDisintegration_map_quadricMeasure hE h_card F.modulus_det hS hS_sq).map h_form h_left
@@ -369,6 +395,36 @@ lemma flatChart_comp_sumAssoc (hN : π * star (π : A) = N) {b : skewAdjoint A}
     ring
   simp [flatChart, v, S, h_norm, funext_iff]
 
+variable (π) in
+/-- The modulus of `-(star π)⁻¹` equals `(P.modulus π)⁻¹`. -/
+private lemma modulus_neg_star_inv :
+    P.modulus (-(star π)⁻¹ : Aˣ) = (P.modulus π)⁻¹ :=
+  calc
+    P.modulus (-(star π)⁻¹ : Aˣ) = P.modulus ((star π)⁻¹ : Aˣ) := by
+      rw [Units.val_neg, (P.modulus_star_and_neg _).2]
+    _ = (P.modulus (star (π : A)))⁻¹ := by rw [modulus_inv, Units.coe_star]
+    _ = (P.modulus π)⁻¹ := by rw [(P.modulus_star_and_neg _).1]
+
+/-- Evaluating the flat chart of `middleChartBasis π B` with last coordinate `-(star π)⁻¹ * t`
+recovers `vectorOfLastEntry π t` of the corresponding flat chart point in `X₀`. -/
+private lemma middleChartBasis_mulVec_flatChart (hN : π * star (π : A) = N) {b : skewAdjoint A}
+    (hb : (b : A) = P.skewUnit * -N) (B : Matrix 𝔰.κ (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) A) (t s : A)
+    (w : Fin (card 𝔰.κ - 2) → A) (a : skewAdjoint A) :
+    inclMatrix A (inr ∘ inl) *ᵥ middleChartBasis π B *ᵥ
+        flatChart (fromBlocks 1 0 0 (-1)) b
+          ((s, w ⊕ᵥ fun _ : Unit ↦ (-(star π)⁻¹ : Aˣ) * t), a) =
+      vectorOfLastEntry π t (B *ᵥ flatChart 1 (lastEntrySphereIndex π t) ((s, w), a)) := by
+  have h_coord : middleChartBasis π B *ᵥ
+      flatChart (fromBlocks 1 0 0 (-1)) b
+        ((s, w ⊕ᵥ fun _ : Unit ↦ (-(star π)⁻¹ : Aˣ) * t), a) =
+      (middleBasisMatrix 𝔰 π * B.fromBlocks 0 0 1) *ᵥ
+        (flatChart 1 (lastEntrySphereIndex π t) ((s, w), a) ⊕ᵥ fun _ : Unit ↦
+          (-(star π)⁻¹ : Aˣ) * t) := by
+    rw [middleChartBasis, submatrix_mulVec_equiv, Equiv.symm_symm,
+      flatChart_comp_sumAssoc hN hb, comp_id]
+  rw [h_coord, vectorOfLastEntry_eq_mulVec, ← mulVec_mulVec]
+  simp [fromBlocks_mulVec]
+
 /-- Let `π π̄ = N`, let `X₀` have rank at least two and let `B` be a basis of `X₀` with Gram matrix
 `planeSumGram 1`. Send a pair `(t, p)` to the vector `vectorOfLastEntry π t x = x - N⁻¹ t z`, where
 `x` is the point with coordinates `p` in the flat chart of the sphere `x* x = t t̄ / N - N`. This
@@ -385,29 +441,8 @@ lemma HyperbolicBasis.measurePreserving_vectorOfLastEntry_flatChart
         vectorOfLastEntry π p.1 (B *ᵥ flatChart 1 (lastEntrySphereIndex π p.1) p.2))
       (((P.modulus π)⁻¹ • volume).prod (volume.prod P.skewMeasure))
         (F.floorQuadricMeasure 𝔰.top) := by
-  -- The basis `B` of `X₀` and the vector `π⁻¹ z` of norm `-1` form a basis of `X₀ ⊕ A z` that
-  -- begins with a hyperbolic pair, so its flat chart gives the quadric measure.
-  let extendB : Matrix (𝔰.κ ⊕ Unit) ((Fin 2 ⊕ Fin (card 𝔰.κ - 2)) ⊕ Unit) A := B.fromBlocks 0 0 1
-  let fullBasis : Matrix 𝔰.MiddleIndex ((Fin 2 ⊕ Fin (card 𝔰.κ - 2)) ⊕ Unit) A :=
-    middleBasisMatrix 𝔰 π * extendB
-  have gram_fullBasis : fullBasisᴴ * latticeMiddleGram 𝔰 N * fullBasis =
-      fromBlocks (planeSumGram 1) 0 0 (-1) := by
-    rw [gram_mul, gram_middleBasisMatrix hN]
-    simp [extendB, fromBlocks_conjTranspose, fromBlocks_multiply, hB]
-  -- Regroup the indices as the hyperbolic pair and the rest, whose Gram matrix is `restGram`.
-  let regroup : (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) ⊕ Unit ≃ Fin 2 ⊕ Fin (card 𝔰.κ - 2) ⊕ Unit :=
-    Equiv.sumAssoc (Fin 2) (Fin (card 𝔰.κ - 2)) Unit
-  let chartBasis : Matrix 𝔰.MiddleIndex (Fin 2 ⊕ Fin (card 𝔰.κ - 2) ⊕ Unit) A :=
-    fullBasis.submatrix id regroup.symm
   let restGram : Matrix (Fin (card 𝔰.κ - 2) ⊕ Unit) (Fin (card 𝔰.κ - 2) ⊕ Unit) A :=
     fromBlocks 1 0 0 (-1)
-  have gram_chartBasis :
-      chartBasisᴴ * latticeMiddleGram 𝔰 N * chartBasis = planeSumGram restGram :=
-    calc
-      _ = (fullBasisᴴ * latticeMiddleGram 𝔰 N * fullBasis).submatrix regroup.symm regroup.symm :=
-        rfl
-      _ = planeSumGram restGram := by
-        simp [gram_fullBasis, restGram, regroup, ← ext_iff, Matrix.one_apply]
   have restGram_herm : restGramᴴ = restGram := by simp [restGram, fromBlocks_conjTranspose]
   have restGram_sq : restGram * restGram = 1 := by simp [restGram, fromBlocks_multiply]
   have h_card : card 𝔰.MiddleIndex = card (Fin 2 ⊕ Fin (card 𝔰.κ - 2) ⊕ Unit) := by
@@ -423,32 +458,15 @@ lemma HyperbolicBasis.measurePreserving_vectorOfLastEntry_flatChart
     simp only [level, norm_z]
   have h_chart : MeasurePreserving
       (fun p : (A × (Fin (card 𝔰.κ - 2) ⊕ Unit → A)) × skewAdjoint A ↦
-        inclMatrix A (inr ∘ inl) *ᵥ chartBasis *ᵥ flatChart restGram level p)
+        inclMatrix A (inr ∘ inl) *ᵥ middleChartBasis π B *ᵥ flatChart restGram level p)
       (volume.prod P.skewMeasure) (F.floorQuadricMeasure 𝔰.top) := by
     rw [h_level]
-    exact F.measurePreserving_inclMatrix_flatChart gram_chartBasis h_card restGram_herm
-      restGram_sq level
-  -- The last coordinate of this chart is `-π̄⁻¹ t`; the others are those of the sphere's chart.
-  let scale : Aˣ := -(star π)⁻¹
-  have modulus_scale : P.modulus scale = (P.modulus π)⁻¹ :=
-    calc
-      P.modulus scale = P.modulus ((star π)⁻¹ : Aˣ) := by
-        rw [Units.val_neg, (P.modulus_star_and_neg _).2]
-      _ = (P.modulus (star (π : A)))⁻¹ := by rw [modulus_inv, Units.coe_star]
-      _ = (P.modulus π)⁻¹ := by rw [(P.modulus_star_and_neg _).1]
-  have chart_eq_tailVector (t s : A) (w : Fin (card 𝔰.κ - 2) → A) (a : skewAdjoint A) :
-      inclMatrix A (inr ∘ inl) *ᵥ chartBasis *ᵥ
-          flatChart restGram level ((s, w ⊕ᵥ fun _ : Unit ↦ scale * t), a) =
-        vectorOfLastEntry π t (B *ᵥ flatChart 1 (lastEntrySphereIndex π t) ((s, w), a)) := by
-    have h_coord : chartBasis *ᵥ flatChart restGram level ((s, w ⊕ᵥ fun _ : Unit ↦ scale * t), a) =
-        fullBasis *ᵥ (flatChart 1 (lastEntrySphereIndex π t) ((s, w), a) ⊕ᵥ fun _ : Unit ↦
-          scale * t) := by
-      rw [submatrix_mulVec_equiv, Equiv.symm_symm, flatChart_comp_sumAssoc hN rfl, comp_id]
-    rw [h_coord, vectorOfLastEntry_eq_mulVec, ← mulVec_mulVec]
-    simp [extendB, scale, fromBlocks_mulVec]
-  rw [← modulus_scale]
-  exact (h_chart.comp (measurePreserving_append_last P.skewMeasure scale)).congr (by fun_prop)
-    (.of_forall fun ⟨t, ⟨s, w⟩, a⟩ ↦ chart_eq_tailVector t s w a)
+    exact F.measurePreserving_inclMatrix_flatChart (gram_middleChartBasis hN hB) h_card
+      restGram_herm restGram_sq level
+  rw [← modulus_neg_star_inv π]
+  exact (h_chart.comp (measurePreserving_append_last P.skewMeasure (-(star π)⁻¹))).congr
+    (by fun_prop)
+    (.of_forall fun ⟨t, ⟨s, w⟩, a⟩ ↦ middleChartBasis_mulVec_flatChart hN rfl B t s w a)
 
 /-- Let `A` be a semilocal field with involution, `P` a finite place on it and `π` a unit of `A`
 with `π π̄ = N`; multiplication by `π` scales the volume of `A` by `P.modulus π`. The matrix

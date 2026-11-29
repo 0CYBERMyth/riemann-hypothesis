@@ -59,6 +59,22 @@ variable {r m p : ℕ} [NeZero r] [hp : Fact p.Prime] {B : ClosurePlace}
 in `[0, 1)`. -/
 noncomputable def floorDiff (c : ℕ) (x : QZ) : ℤ := ⌊c * x.fracRep⌋ - ⌊c * (-x).fracRep⌋
 
+/-- Hermite's identity in `ℚ/ℤ`: for a unit `v` mod `r`, the representatives of `x + v b / r` in
+`[0, 1)` are, after the permutation `b ↦ ⌊r x⌋ + v b` of `ZMod r`, the numbers
+`(b + fract (r x)) / r`; so the two sums over `b` agree. -/
+private lemma sum_fracRep_add_ofZMod_mul (x : QZ) {v : ZMod r} (hv : IsUnit v) :
+    ∑ b : ZMod r, QZ.fracRep (x + ofZMod r (v * b)) =
+      ∑ b : ZMod r, (b.val + fract (r * x.fracRep)) / r := by
+  refine Fintype.sum_equiv (hv.unit.mulLeft.trans (.addLeft ⌊r * x.fracRep⌋)) _ _ fun b ↦
+    .trans ?_ (floor_add_fract _)
+  have h_intCast (a : ℤ) : ofZMod r (a : ZMod r) = QZ.mk ((a : ℚ) / r) :=
+    ZMod.toRatAddCircle_intCast r a
+  -- Keep the cast of `b.val` so that `← ofZMod_apply` matches. The `↓` flags apply the floor
+  -- lemmas before `simp` rewrites their arguments.
+  simp [← ofZMod_apply, -natCast_val, h_intCast, add_assoc, sub_div,
+    ↓floor_div_natCast, ↓floor_natCast_add, ↓floor_fract, ediv_eq_zero_of_lt, val_lt,
+    ← fracRep_mk, add_div, ← self_sub_fract, NeZero.ne]
+
 /-- The distribution relation for `floorDiff m`, with `m` prime to `r`: its sum over the translates
 of `x` by the points `v b / r`, for a unit `v` mod `r`, is its value at `r • x`. -/
 lemma sum_floorDiff (h_cop : m.Coprime r) (x : QZ) {v : ZMod r} (hv : IsUnit v) :
@@ -67,16 +83,8 @@ lemma sum_floorDiff (h_cop : m.Coprime r) (x : QZ) {v : ZMod r} (hv : IsUnit v) 
   -- permutation `b ↦ ⌊r x⌋ + v b` of `ZMod r`, the numbers `(b + fract (r x)) / r`.
   have sum_lift (x : QZ) (v : ZMod r) (hv : IsUnit v) :
       ∑ b : ZMod r, QZ.fracRep (x + ofZMod r (v * b)) =
-        ∑ b : ZMod r, (b.val + fract (r * x.fracRep)) / r := by
-    refine Fintype.sum_equiv (hv.unit.mulLeft.trans (.addLeft ⌊r * x.fracRep⌋)) _ _ fun b ↦
-      .trans ?_ (floor_add_fract _)
-    have h_intCast (a : ℤ) : ofZMod r (a : ZMod r) = QZ.mk ((a : ℚ) / r) :=
-      ZMod.toRatAddCircle_intCast r a
-    -- Keep the cast of `b.val` so that `← ofZMod_apply` matches. The `↓` flags apply the floor
-    -- lemmas before `simp` rewrites their arguments.
-    simp [← ofZMod_apply, -natCast_val, h_intCast, add_assoc, sub_div,
-      ↓floor_div_natCast, ↓floor_natCast_add, ↓floor_fract, ediv_eq_zero_of_lt, val_lt,
-      ← fracRep_mk, add_div, ← self_sub_fract, NeZero.ne]
+        ∑ b : ZMod r, (b.val + fract (r * x.fracRep)) / r :=
+    sum_fracRep_add_ofZMod_mul x hv
   -- In `ℚ`, `⌊m ⟨y⟩⌋ = m ⟨y⟩ - ⟨m y⟩`, so `floorDiff m y = m ⟨y⟩ - ⟨m y⟩ - m ⟨-y⟩ + ⟨-(m y)⟩`.
   have hm : IsUnit (m : ZMod r) := (isUnit_iff_coprime m r).mpr h_cop
   qify
