@@ -54,15 +54,16 @@ lemma exists_conj_pow_mem_stdLevel {j : ℕ} {x : Gf D.E (D.Y j)}
   -- `u ≡ 1` are close to `1` by lifting the exponent.
   obtain ⟨n, hn⟩ := (ϑ.Q.eventually_all.2 fun w _ ↦ eventually_localCongruence_subset
     (((isOpen_localIntGL w).preimage (continuous_conj (x.atPlace w))).mem_nhds (by simp))).exists
-  refine ⟨n, fun u hu ↦ mem_stdLevel_iff.2 fun w ↦ ?_⟩
+  refine ⟨n, fun u hu ↦ ?_⟩
   have hu_int := mem_stdLevel_iff.1 (levelOf_le_stdLevel hu)
-  have h_onQ {w} (hw : w ∈ ϑ.Q) : ((x * u * x⁻¹) ^ ϑ.normQ ^ n).atPlace w ∈ localIntGL _ w := by
-    have := pow_pow_mem_localCongruence (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hw)).1
-      (mem_localCongruence_zero.2 ⟨hu_int w, congrFun (mem_levelOf.1 hu).2 (.inr ⟨w, hw⟩)⟩) n
-    simpa using hn w hw (by simpa using this)
-  by_cases hw : w ∈ ϑ.Q ∨ star w ∈ ϑ.Q
-  · exact hw.elim h_onQ fun hw ↦ atPlace_star_mem_iff.1 (h_onQ hw)
-  · simp [hx w hw, mul_mem, pow_mem (hu_int w)]
+  have h_off : (x * u * x⁻¹) ^ ϑ.normQ ^ n ∈
+      localLevel (D.Y j) (ϑ.Q : Set (FinPlace D.E)).conjClosureᶜ := by
+    intro w hw
+    simp [hx w hw, mul_mem, pow_mem (hu_int w)]
+  refine (mem_stdLevel_iff_of_integral_off h_off).2 fun w hw ↦ ?_
+  have := pow_pow_mem_localCongruence (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hw)).1
+    (mem_localCongruence_zero.2 ⟨hu_int w, congrFun (mem_levelOf.1 hu).2 (.inr ⟨w, hw⟩)⟩) n
+  simpa using hn w hw (by simpa using this)
 
 /-- A cut for the `j`-th outer variable: a finite set `T` of classes of `G_j = Gf D.E (D.Y j)`
 modulo the level `levelY ϑ j`, used to write integrals over `R_j \ G_j` as finite sums. Here `R_j`

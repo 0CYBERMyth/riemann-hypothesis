@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.Different.Monogenic
 public import New.Reduction.Data.FieldsAndPlaces
@@ -672,11 +673,8 @@ lemma natCast_notMem_sq (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) (hp_not_dvd 
 at `w` (multiplicative valuation `exp (-1)`); so `p` is unramified at `w`. -/
 lemma intValuation_natCast_eq_exp_neg_one (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
     (hp_not_dvd : ¬p ∣ P.q₁ s * P.d) :
-    w.intValuation p = WithZero.exp (-1) := by
-  have mult : multiplicity w.asIdeal (span {(p : 𝓞 (P.E s))}) = 1 :=
-    multiplicity_eq_of_dvd_of_not_dvd (by simpa using hp_mem)
-      (by simpa using natCast_notMem_sq hp_mem hp_not_dvd)
-  simp [intValuation_eq_exp_neg_multiplicity, ne, mult]
+    w.intValuation p = WithZero.exp (-1) :=
+  w.intValuation_eq_exp_neg_one_of_mem_of_notMem_sq hp_mem (natCast_notMem_sq hp_mem hp_not_dvd)
 
 open scoped Pointwise in
 /-- The group `Gal(E/ℚ)` acts transitively on the finite places of `E` above a prime `p`. -/

@@ -159,6 +159,8 @@ def principalHeckeSplit {w : FinPlace D.E} (hw : D.IsSplitOffLevel w) (i : ℕ) 
   (heckeSplit (V.formRep (typeKernel D.paramW s)) hw.isSplit i).restrict
     fun _ hy ↦ D.heckeSplit_mem_principalForms V hw i hy
 
+/-- The restriction `D.principalHeckeSplit V hw i` of `T_{w,i}` to the forms of principal level
+acts on a form `y` as `T_{w,i}` does. -/
 lemma coe_principalHeckeSplit_apply {w : FinPlace D.E} (hw : D.IsSplitOffLevel w) (i : ℕ)
     (y : D.principalForms V) :
     (D.principalHeckeSplit V hw i y).val =
@@ -170,6 +172,9 @@ every representation of `G_f`. -/
 def sphericalAlgebra : Subalgebra ℂ ℂ[D.offLevelGroup] :=
   (universalLevelAlgebra ℂ D.chosenLevel).comap (mapDomainAlgHom ℂ ℂ D.offLevelGroup.subtype)
 
+/-- An element `a` of the group algebra of `G^M = D.offLevelGroup` is spherical away from `M` if
+and only if its image in the group algebra of `G_f` keeps the vectors fixed by `D.chosenLevel` in
+every representation. -/
 lemma mem_sphericalAlgebra {a : ℂ[D.offLevelGroup]} :
     a ∈ D.sphericalAlgebra ↔
       mapDomain D.offLevelGroup.subtype a ∈ universalLevelAlgebra ℂ D.chosenLevel := Iff.rfl
@@ -196,19 +201,25 @@ namespace OperatorFamily
 
 variable {D}
 
+/-- The zero family of operators is `0` on each `D.principalForms V`. -/
 @[simp] lemma zero_apply : (@OfNat.ofNat D.OperatorFamily 0 _) V = 0 := rfl
 
+/-- The unit family of operators is the identity on each `D.principalForms V`. -/
 @[simp] lemma one_apply : (@OfNat.ofNat D.OperatorFamily 1 _) V = 1 := rfl
 
+/-- The sum of two families of operators acts on `V` as the sum `S V + T V`. -/
 @[simp] lemma add_apply (S T : D.OperatorFamily) :
     HAdd.hAdd (α := D.OperatorFamily) @S @T V = S V + T V := rfl
 
+/-- The product of two families of operators acts on `V` as the product `S V * T V`. -/
 @[simp] lemma mul_apply (S T : D.OperatorFamily) :
     HMul.hMul (α := D.OperatorFamily) @S @T V = S V * T V := rfl
 
+/-- The scalar multiple `c • T` of a family of operators acts on `V` as `c • T V`. -/
 @[simp] lemma smul_apply (c : ℂ) (T : D.OperatorFamily) :
     HSMul.hSMul (β := D.OperatorFamily) c @T V = c • T V := rfl
 
+/-- The difference of two families of operators acts on `V` as the difference `S V - T V`. -/
 @[simp] lemma sub_apply (S T : D.OperatorFamily) :
     HSub.hSub (α := D.OperatorFamily) @S @T V = S V - T V := rfl
 
@@ -323,6 +334,8 @@ each `D.heckeOperator (w, i)` acts by the scalar `p (w, i)`. -/
 def eigenPart (p : FinPlace D.E × ℕ → ℂ) : Submodule ℂ (D.principalForms V) :=
   ⨅ x : FinPlace D.E × ℕ, ((D.heckeOperator x).val V).eigenspace (p x)
 
+/-- A form `y` of principal level on `V` lies in the part for the eigensystem `p` if and only if
+`D.heckeOperator x` acts on it by the scalar `p x`, for every `x = (w, i)`. -/
 lemma mem_eigenPart {p : FinPlace D.E × ℕ → ℂ} {y : D.principalForms V} :
     y ∈ D.eigenPart V p ↔ ∀ x : FinPlace D.E × ℕ, (D.heckeOperator x).val V y = p x • y := by
   simp only [eigenPart, mem_iInf, End.mem_eigenspace_iff]

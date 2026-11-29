@@ -103,13 +103,8 @@ lemma reducedOrder_subst {T : ℂ_[p]⟦X⟧} (hT : T ∈ C.integralSeriesRing) 
   have hu₀ : constantCoeff u = 0 :=
     Subtype.ext (by rwa [constantCoeff_subst_of_constantCoeff_zero' hy₀] at hT₀)
   have hu : HasSubst u := .of_constantCoeff_zero' hu₀
-  have h_comp : (subst (subst y (seriesToCp u) : ℂ_[p]⟦X⟧) (seriesToCp g) : ℂ_[p]⟦X⟧) =
-      subst y (seriesToCp (subst u g)) := by
-    rw [show seriesToCp (subst u g) = subst (seriesToCp u) (seriesToCp g) from map_subst hu g,
-      subst_comp_subst_apply
-        (.of_constantCoeff_zero (by rwa [constantCoeff_subst_of_constantCoeff_zero' hy₀] at hT₀))
-        (.of_constantCoeff_zero' hy₀)]
-  rw [h_comp, reducedOrder_subst_translatedY, reducedOrder_subst_translatedY,
+  rw [← subst_seriesToCp_subst hy₀ hu₀ g,
+    reducedOrder_subst_translatedY, reducedOrder_subst_translatedY,
     show map (residue (valRingCp p)) (subst u g) = subst (u.map _) (g.map _) from map_subst hu g,
     PowerSeries.order_subst (by simp [← coeff_zero_eq_constantCoeff_apply, hu₀]), mul_comm]
 

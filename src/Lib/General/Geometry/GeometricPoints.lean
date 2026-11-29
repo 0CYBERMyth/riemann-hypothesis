@@ -3,6 +3,7 @@ module
 public import TauCeti.AlgebraicGeometry.RationalPoint.Image
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.Topology.DiscreteSubset
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
@@ -325,9 +326,9 @@ lemma Variety.isReduced_pullback_of_flat {X Y T : Scheme} (f : X ⟶ T) (g : Y �
 /-- The points of a finite set `C` that lie near `s` specialise to `s`. -/
 lemma eventually_specializes_of_finite {T : Type*} [TopologicalSpace T] {C : Set T}
     (hC : C.Finite) (s : T) : ∀ᶠ t in nhds s, t ∈ C → t ⤳ s := by
-  suffices h : ∀ᶠ t in nhds s, ∀ c ∈ C, t = c → c ⤳ s from h.mono fun t ht htC ↦ ht t htC rfl
-  refine hC.eventually_all.2 fun c _ ↦ eventually_imp_distrib_right.2 fun h_freq ↦ ?_
-  exact specializes_iff_mem_closure.2 h_freq.mem_closure
+  have h_disjoint : Disjoint (nhdsWithin s C) cofinite :=
+    disjoint_cofinite_right.mpr ⟨C, self_mem_nhdsWithin, hC⟩
+  exact eventually_nhdsWithin_iff.mp h_disjoint.eventually_nhdsWithin_specializes
 
 /-- Let `S` and `A` be reduced, `z : A ⟶ S`, `s` a point of `S`, and `x w` complex points of `A`
 with dense images and with finitely many composites `x w ≫ z`. Consider the pairs of an index `w`
