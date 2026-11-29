@@ -420,8 +420,8 @@ lemma abs_log_norm_mul_sub_le {Q : Matrix n n ℂ} (hQ : Q ≠ 0) (w : InfiniteP
   let N (z : GInf E s) : ℝ := ‖Q * (z w : Matrix n n ℂ)‖
   have N_pos (z : GInf E s) : 0 < N z :=
     norm_pos_iff.2 ((z w).val.isUnit.mul_left_eq_zero.ne.2 hQ)
-  refine abs_log_sub_le_of_mul_le N_pos (C := fun z : GInf E s ↦ ‖(z w : Matrix n n ℂ)‖) ?_
-    (fun z ↦ U.norm_inv (z w)) a b
+  refine (abs_log_sub_le_of_mul_le N_pos (C := fun z : GInf E s ↦ ‖(z w : Matrix n n ℂ)‖) ?_
+    (fun z ↦ U.norm_inv (z w)) a b).trans (Real.log_le_self (norm_nonneg _))
   intro x y
   simpa [N, mul_assoc] using norm_mul_le (Q * (x w).val.val) (y w).val.val
 
