@@ -829,6 +829,54 @@ lemma exists_sum_mul_det_of_mem_fittingIdeal_evalRowAtChar {S₀ S' : Type} [Fin
   choose B' hB' hB'_zero hB'_eq using h_clear
   exact ⟨l, w, B, B', hB', hB'_zero, hB'_eq, hw⟩
 
+/-- Given unit rows `ν` on `s₀` and lifts `B' e` of matrices `B e` on `s` inside
+`tiedRows u (ribetGenerators δ s₀ s) p τ φ ε ρ₀`, together with `q e` evaluating to `C` on `ξ e`
+and `0` on the other characters, there is a square matrix `M` of tied rows whose determinant on
+each character `ξ e` is `(∏ v : W, (o v).eval 1) * C ^ #s * (B e).det`. -/
+private lemma exists_tiedMatrix_det_eq_of_charMatrix [DecidableEq G] {t : ℕ}
+    {ξ : Fin t → G →* O} [Fintype W] [DecidableEq W] {δ : W → G} {o : W → O[X]}
+    (hξδ : ∀ (v : W) (e : Fin t), ξ e (δ v) = 1)
+    (hδ_poly : ∀ (v : W) (x : Y), aeval (u x (δ v)) (o v * (X - 1)) = 0)
+    {s₀ s : Finset G} {ρ₀ : (MvPolynomial J O)[G]} {C : O} {q : Fin t → (MvPolynomial J O)[G]}
+    (hq : ∀ e e' : Fin t, polyChar J (ξ e') (q e) = if e' = e then .C C else 0)
+    {ν : s₀ → W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]}
+    (hν : ∀ j : s₀, ν j ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε ρ₀)
+    (hν_eq : ∀ (e : Fin t) (j k : s₀),
+      polyChar J (ξ e) (ν j (inr (inl k))) = if k = j then 1 else 0)
+    (B : Fin t → Matrix s s (MvPolynomial J O))
+    (B' : Fin t → s → W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G])
+    (hB' : ∀ (e : Fin t) (j : s), B' e j ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε ρ₀)
+    (hB'_zero : ∀ (e : Fin t) (j : s) (k : s₀), polyChar J (ξ e) (B' e j (inr (inl k))) = 0)
+    (hB'_eq : ∀ (e : Fin t) (j : s),
+      (fun k : s ↦ polyChar J (ξ e) (B' e j (inr (inr k)))) = B e j) :
+    ∃ M : Matrix (W ⊕ s₀ ⊕ s) (W ⊕ s₀ ⊕ s) (MvPolynomial J O)[G],
+      (∀ j : W ⊕ s₀ ⊕ s, M j ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε ρ₀) ∧
+      ∀ e : Fin t, (M.map (polyChar J (ξ e))).det =
+        .C ((∏ v : W, (o v).eval 1) * C ^ #s) * (B e).det := by
+  let Λ : Type := MvPolynomial J O
+  let η (e : Fin t) : Λ[G] →ₐ[Λ] Λ := polyChar J (ξ e)
+  let N : Submodule Λ[G] (W ⊕ s₀ ⊕ s → Λ[G]) := tiedRows u (ribetGenerators δ s₀ s) p τ φ ε ρ₀
+  -- Without the coordinates of the `δ v`, the rows `ν j` and `B' e j` meet the hypotheses of
+  -- `exists_rows_det_eq_pow_mul_det`.
+  let forget : (W ⊕ s₀ ⊕ s → Λ[G]) →ₗ[Λ[G]] s₀ ⊕ s → Λ[G] := LinearMap.funLeft _ _ inr
+  obtain ⟨M', hM', hM'_det⟩ : ∃ M' : Matrix (s₀ ⊕ s) (s₀ ⊕ s) Λ[G],
+      (∀ k : s₀ ⊕ s, ∃ r ∈ N, forget r = M' k) ∧
+      ∀ e : Fin t, (M'.map (η e)).det = .C C ^ #s * (B e).det := by
+    simpa using exists_rows_det_eq_pow_mul_det η (μ := fun _ ↦ .C C) hq (N.map forget)
+      (fun e j ↦ ⟨forget (ν j), mem_map_of_mem (hν j), hν_eq e j⟩) B
+      fun e j ↦ ⟨forget (B' e j), mem_map_of_mem (hB' e j), hB'_zero e j, congrFun (hB'_eq e j)⟩
+  -- The rows of `M'` come from tied rows `R k`; the relations of the `δ v` complete them.
+  choose R hR hR_eq using hM'
+  let M : Matrix (W ⊕ s₀ ⊕ s) (W ⊕ s₀ ⊕ s) Λ[G] :=
+    of (Sum.elim (fun v ↦ Pi.single (inl v) (aeval (MonoidAlgebra.of Λ G (δ v)) (o v))) R)
+  refine ⟨M, fun j ↦ ?_, fun e ↦ ?_⟩
+  · obtain v | k := j
+    · exact single_mem_tiedRows u (fun _ ↦ rfl) hδ_poly v
+    · exact hR k
+  · have forget_R : (of fun k k' : s₀ ⊕ s ↦ R k (inr k')) = M' := funext hR_eq
+    rw [det_map_polyChar_tame_rows (fun v ↦ hξδ v e), forget_R, hM'_det, map_mul, map_pow,
+      mul_assoc]
+
 /-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, let `gen` list the
 `δ v` and the members of `s₀` and of `s` (`ribetGenerators`), with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`), and put
@@ -889,30 +937,11 @@ lemma nonempty_characterRows [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G]
   choose d hd ζ hζ hdζ using h_split
   choose l w B B' hB' hB'_zero hB'_eq hw using fun e : Fin t ↦
     exists_sum_mul_det_of_mem_fittingIdeal_evalRowAtChar (ξ e) hν (hν_eq e) (hd e)
-  -- Choose one `B e (i e)` for each `e`. Without the coordinates of the `δ v`, the rows `ν j` and
-  -- `B' e (i e) j` meet the hypotheses of `exists_rows_det_eq_pow_mul_det`.
-  let forget : (W ⊕ s₀ ⊕ s → Λ[G]) →ₗ[Λ[G]] s₀ ⊕ s → Λ[G] := LinearMap.funLeft _ _ inr
-  have h_several (i : ∀ e : Fin t, Fin (l e)) : ∃ M' : Matrix (s₀ ⊕ s) (s₀ ⊕ s) Λ[G],
-      (∀ k : s₀ ⊕ s, ∃ r ∈ N, forget r = M' k) ∧
-      ∀ e : Fin t, (M'.map (η e)).det = .C C ^ #s * (B e (i e)).det := by
-    simpa using exists_rows_det_eq_pow_mul_det η (μ := fun _ ↦ .C C) hq (N.map forget)
-      (fun e j ↦ ⟨forget (ν j), mem_map_of_mem (hν j), hν_eq e j⟩) (fun e ↦ B e (i e))
-      fun e j ↦ ⟨forget (B' e (i e) j), mem_map_of_mem (hB' e (i e) j), hB'_zero e (i e) j,
-        congrFun (hB'_eq e (i e) j)⟩
-  -- The rows of `M' i` come from tied rows `L i k`; the relations of the `δ v` complete them.
-  choose M' hM' hM'_det using h_several
-  choose L hL hL_eq using hM'
-  let M (i : ∀ e : Fin t, Fin (l e)) : Matrix (W ⊕ s₀ ⊕ s) (W ⊕ s₀ ⊕ s) Λ[G] :=
-    of (Sum.elim (fun v ↦ Pi.single (inl v) (aeval (MonoidAlgebra.of Λ G (δ v)) (o v))) (L i))
-  have hM (i : ∀ e : Fin t, Fin (l e)) (j : W ⊕ s₀ ⊕ s) : M i j ∈ N := by
-    obtain v | k := j
-    · exact single_mem_tiedRows u (fun _ ↦ rfl) hδ_poly v
-    · exact hL i k
-  have hM_det (i : ∀ e : Fin t, Fin (l e)) (e : Fin t) :
-      ((M i).map (η e)).det = .C ((∏ v : W, (o v).eval 1) * C ^ #s) * (B e (i e)).det := by
-    have forget_L : (of fun k k' : s₀ ⊕ s ↦ L i k (inr k')) = M' i := funext (hL_eq i)
-    rw [det_map_polyChar_tame_rows (fun v ↦ hξδ v e), forget_L, hM'_det, map_mul, map_pow,
-      mul_assoc]
+  -- Choose one `B e (i e)` for each `e` and assemble a square matrix `M i` of tied rows.
+  choose M hM hM_det using fun i : ∀ e : Fin t, Fin (l e) ↦
+    exists_tiedMatrix_det_eq_of_charMatrix u hξδ hδ_poly hq hν hν_eq
+      (fun e ↦ B e (i e)) (fun e ↦ B' e (i e)) (fun e ↦ hB' e (i e))
+      (fun e ↦ hB'_zero e (i e)) (fun e ↦ hB'_eq e (i e))
   exact ⟨{ count := l, coeff := w, charMatrix := B, tiedMatrix := M, multiplier := Γ
            detSum := d, correction := ζ
            tied := hM
