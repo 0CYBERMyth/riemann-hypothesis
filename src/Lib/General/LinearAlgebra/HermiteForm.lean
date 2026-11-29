@@ -204,7 +204,7 @@ lemma IsValuationPair.exists_isPrimitiveMatrix_mul (hR : IsValuationPair R) [Dec
 /-- Over a valuation pair, a matrix is primitive exactly when it has a left inverse over
 the ambient ring and preserves and reflects integrality of column vectors. -/
 lemma IsValuationPair.isPrimitiveMatrix_iff_mulVec_mem_intVectors (hR : IsValuationPair R)
-    [Fintype k] [DecidableEq k] {P : Matrix n k A} :
+    [DecidableEq k] {P : Matrix n k A} :
     IsPrimitiveMatrix R P ↔
       HasLeftInv P ∧ ∀ c : k → A, P *ᵥ c ∈ intVectors R n ↔ c ∈ intVectors R k := by
   constructor

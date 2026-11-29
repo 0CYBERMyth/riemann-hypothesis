@@ -342,12 +342,13 @@ lemma stdColDatum_one_mul_mul {m : Type} [Fintype m] [DecidableEq m] {G P : Matr
     (hRP : R * P = 1) (T : Matrix m m F) :
     stdColDatum χ 1 (G * T * R) = invOnUnits χ (R * G).det * stdColDatum χ 1 T := by
   classical
-  obtain ⟨G_int, G', G'_int, hG' : G' * G = 1⟩ := hG
+  have G_int := hG.1
   have h_det : (G * T * R).det = (R * G).det * T.det := by
     rw [← det_comm' hRP hPR, ← Matrix.mul_assoc, det_mul]
   have h_int : IsIntMatrix O (G * T * R) ↔ IsIntMatrix O T := by
-    refine ⟨fun hT ↦ ?_, fun hT ↦ (G_int.mul hT).mul hR⟩
-    simpa [← G'.mul_assoc, hG', hRP, mul_assoc, Matrix.mul_assoc] using G'_int.mul (hT.mul hP)
+    rw [Matrix.mul_assoc, hG.isIntMatrix_mul_iff]
+    refine ⟨fun hT ↦ ?_, fun hT ↦ hT.mul hR⟩
+    simpa [Matrix.mul_assoc, hRP] using hT.mul hP
   -- `invOnUnits χ` is multiplicative on `O`.
   simp only [stdColDatum, h_int, Matrix.one_mul, h_det]
   grind [invOnUnits_mul, IsIntMatrix.det_mem, IsIntMatrix.mul]

@@ -130,18 +130,27 @@ lemma hasLeftInv_invLastRows_transpose [DecidableEq a] : HasLeftInv (invLastRows
   exact ⟨_, invFirstRows_mul_firstCols _ _⟩
 
 omit [DecidableEq n] in
+/-- Multiplication on the left by a primitive matrix preserves and reflects integrality. -/
+lemma IsPrimitiveMatrix.isIntMatrix_mul_iff [Fintype b] [DecidableEq b]
+    {x : Matrix b a R} (hy : IsPrimitiveMatrix O y) :
+    IsIntMatrix O (y * x) ↔ IsIntMatrix O x := by
+  obtain ⟨hy_int, L, hL_int, hL⟩ := hy
+  refine ⟨fun h ↦ ?_, hy_int.mul⟩
+  simpa [← L.mul_assoc, hL] using hL_int.mul h
+
+omit [DecidableEq n] in
 /-- Let `y` be primitive over `O`, that is, integral with an integral left inverse. Then `y * x` is
 primitive if and only if `x` is. -/
 lemma IsPrimitiveMatrix.mul_iff [DecidableEq a] [Fintype b] [DecidableEq b]
     {x : Matrix b a R} (hy_prim : IsPrimitiveMatrix O y) :
     IsPrimitiveMatrix O (y * x) ↔ IsPrimitiveMatrix O x := by
+  have h_int := hy_prim.isIntMatrix_mul_iff (x := x)
   obtain ⟨hy, L, hL_int, hL⟩ := hy_prim
   refine ⟨fun ⟨hyx, M, hM_int, hM⟩ ↦ ?_, fun ⟨hx, M, hM_int, hM⟩ ↦ ?_⟩
-  · -- `x = L * (y * x)` is integral, and `M * y` is a left inverse of `x`
-    have hx : L * (y * x) = x := by rw [← L.mul_assoc, hL, Matrix.one_mul]
-    exact ⟨by simpa only [hx] using hL_int.mul hyx, M * y, hM_int.mul hy, by rwa [M.mul_assoc]⟩
-  · -- `M * L` is a left inverse of `y * x`
-    exact ⟨hy.mul hx, M * L, hM_int.mul hL_int, by simp [← L.mul_assoc, hL, hM, Matrix.mul_assoc]⟩
+  · -- Multiplication by `y` reflects integrality, and `M * y` is a left inverse of `x`.
+    exact ⟨h_int.1 hyx, M * y, hM_int.mul hy, by rwa [M.mul_assoc]⟩
+  · -- `M * L` is a left inverse of `y * x`.
+    exact ⟨h_int.2 hx, M * L, hM_int.mul hL_int, by simp [← L.mul_assoc, hL, hM, Matrix.mul_assoc]⟩
 
 /-- An invertible matrix is primitive over `O` if and only if it lies in `GL n O`. -/
 lemma isPrimitiveMatrix_iff_mem_intGL : IsPrimitiveMatrix O k.val ↔ k ∈ intGL n O := by

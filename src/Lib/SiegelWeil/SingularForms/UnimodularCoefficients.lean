@@ -272,11 +272,12 @@ lemma closurePart_radicalCentre (M : Matrix p p (𝔸 E)) :
 
 /-! ### Fourier coefficients -/
 
-/-- On the adeles supported at the finite places `T`, the standard character at `δ x` equals
-`selfDualAddChar E` on the finite part of `x`, for the idele `δ = invDifferentIdele E`. -/
-lemma stdAddChar_idemAdele_mul (T : Set (FinPlace E)) (x : 𝔸 E) :
-    (stdAddChar E (idemAdele T * (invDifferentIdele E * x)) : ℂ) =
-      selfDualAddChar E (idemAdele T * x).2 := by
+/-- On the adeles supported at the finite places `places`, the standard character at `δ x` equals
+`selfDualAddChar E : z ↦ ψ_f(ȷαᾱz)` on the corresponding finite part of `x`, for the idele
+`δ = ȷκκ̄` (`invDifferentIdele E`). -/
+lemma stdAddChar_idemAdele_mul (places : Set (FinPlace E)) (x : 𝔸 E) :
+    (stdAddChar E (idemAdele places * (invDifferentIdele E * x)) : ℂ) =
+      selfDualAddChar E (idemAdele places * x).2 := by
   rw [selfDualAddChar_apply, ← snd_invDifferentIdele, ← snd_mul, mul_left_comm]
   simp [stdAddChar]
 

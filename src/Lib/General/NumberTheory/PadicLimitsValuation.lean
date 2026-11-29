@@ -291,18 +291,38 @@ lemma Selmer.dvd_iff_ellVal_le {x y : intQpBar ℓ} : x ∣ y ↔ ellVal x.val �
 lemma ellVal_le_ellVal (h_le : ‖y‖ ≤ ‖x‖) : ellVal x ≤ ellVal y :=
   ellVal_le_ellVal_iff.2 ((min_le_left _ _).trans h_le)
 
+/-- For nonzero factors, truncate the sum of their signed valuations at zero. -/
+private lemma ellVal_mul_of_ne_zero (hx : x ≠ 0) (hy : y ≠ 0) :
+    ellVal (x * y) = ENNReal.ofReal (-logb ℓ ‖x‖ + -logb ℓ ‖y‖) := by
+  have hx_norm : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx
+  have hy_norm : ‖y‖ ≠ 0 := norm_ne_zero_iff.mpr hy
+  rw [ellVal, norm_mul, ite_eq_right (mul_ne_zero hx_norm hy_norm),
+    logb_mul hx_norm hy_norm, neg_add]
+
 /-- The normalised valuation v = `ellVal` on ℚ̄_ℓ (v(x) is the positive part of −log_ℓ ‖x‖, and v(0)
 = ∞) is subadditive on products: v(xy) ≤ v(x) + v(y). -/
 lemma ellVal_mul_le : ellVal (x * y) ≤ ellVal x + ellVal y := by
   -- if a factor is `0`, the right side is `∞`
-  obtain hx | hx := eq_or_ne ‖x‖ 0
-  · simp [ellVal, hx]
-  obtain hy | hy := eq_or_ne ‖y‖ 0
-  · simp [ellVal, hy]
+  obtain rfl | hx := eq_or_ne x 0
+  · simp [ellVal]
+  obtain rfl | hy := eq_or_ne y 0
+  · simp [ellVal]
+  rw [ellVal_mul_of_ne_zero hx hy]
   -- for nonzero arguments this is subadditivity of the positive part, applied to logarithms
-  rw [ellVal, ellVal, ellVal, norm_mul, ite_eq_right hx, ite_eq_right hy,
-    ite_eq_right (mul_ne_zero hx hy), logb_mul hx hy, neg_add]
-  exact ofReal_add_le
+  simpa [ellVal, hx, hy] using (ofReal_add_le (p := -logb ℓ ‖x‖) (q := -logb ℓ ‖y‖))
+
+/-- The truncated valuation is additive on products when both factors have norm at most one. -/
+lemma Selmer.ellVal_mul_eq_add_of_norm_le_one (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) :
+    ellVal (x * y) = ellVal x + ellVal y := by
+  obtain rfl | hx_ne := eq_or_ne x 0
+  · simp [ellVal]
+  obtain rfl | hy_ne := eq_or_ne y 0
+  · simp [ellVal]
+  have hℓ : (1 : ℝ) < ℓ := mod_cast (Fact.out : ℓ.Prime).one_lt
+  have h_nonneg (z : PadicAlgCl ℓ) (hz : ‖z‖ ≤ 1) : 0 ≤ -logb ℓ ‖z‖ :=
+    neg_nonneg.2 (logb_nonpos hℓ (norm_nonneg z) hz)
+  rw [ellVal_mul_of_ne_zero hx_ne hy_ne]
+  simpa [ellVal, hx_ne, hy_ne] using ofReal_add (h_nonneg x hx) (h_nonneg y hy)
 
 /-- The normalised valuation `ellVal` of `x ^ k` is `k` times that of `x`. -/
 @[simp]

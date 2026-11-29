@@ -94,24 +94,22 @@ residue cardinality of `v`, and no nontrivial element of `Gal(L/K)` fixes `u`. -
 lemma q_eq_and_comap_ne_self_of_decompGroup_le (h_dec : decompGroup Γ A ≤ U) (u : FinPlace L)
     (hu : u.below K = v) :
     u.q = v.q ∧ ∀ σ : Gal(L/K), σ ≠ 1 → u.comap σ ≠ u := by
-  -- The index in `ncard_above_mul_relIndex_eq_finrank` is `1`, so there are `n = [L : K]` places
-  -- over `v`.
-  have h_card : {u : FinPlace L | u.below K = v}.ncard = finrank K L := by
+  -- A trivial relative decomposition group means there are as many primes as automorphisms.
+  have h_card :
+      (v.asIdeal.primesOver (NumberField.RingOfIntegers L)).ncard = Nat.card Gal(L/K) := by
+    rw [← FinPlace.ncard_above_eq_ncard_primesOver, IsGaloisGroup.card_eq_finrank Gal(L/K) K L]
     simp [← h.ncard_above_mul_relIndex_eq_finrank (L := L) U, Subgroup.relIndex_eq_one.mpr h_dec]
-  have h_efg := u.ncard_mul_ramificationIdx_mul_inertiaDeg (K := K)
-  have h_ef : u.asIdeal.ramificationIdx (NumberField.RingOfIntegers K) *
-      u.asIdeal.inertiaDeg (NumberField.RingOfIntegers K) = 1 := by
-    rw [hu, h_card] at h_efg
-    simpa [finrank_pos.ne'] using h_efg
+  have : u.asIdeal.LiesOver v.asIdeal := by
+    rw [← hu]
+    infer_instance
   refine ⟨?_, fun σ hσ h_fix ↦ hσ ?_⟩
-  · -- In `e f g = n` we have `g = n`, so the residue degree `f` is `1`.
-    obtain ⟨-, h_f⟩ := mul_eq_one.mp h_ef
+  · have h_f := ((Ideal.ncard_primesOver_eq_natCard_iff_of_isGaloisGroup Gal(L/K)
+        v.asIdeal).mp h_card).2
+    rw [Ideal.inertiaDegIn_eq_inertiaDeg _ u Gal(L/K)] at h_f
     simp [← hu, ← (u.below K).asIdeal.absNorm_pow_inertiaDeg, h_f]
-  · -- The stabilizer has order `e f = 1`, so only the identity fixes `u`.
-    have h_bot : MulAction.stabilizer Gal(L/K) u.asIdeal = ⊥ :=
-      Subgroup.card_eq_one.mp
-        ((Ideal.card_stabilizer_eq_ramificationIdx_mul_inertiaDeg
-          (R := NumberField.RingOfIntegers K) (G := Gal(L/K)) u.asIdeal).trans h_ef)
+  · have h_bot : MulAction.stabilizer Gal(L/K) u.asIdeal = ⊥ :=
+      (Ideal.ncard_primesOver_eq_natCard_iff_stabilizer_eq_bot
+        Gal(L/K) v.asIdeal u.asIdeal).mp h_card
     have h_mem : σ⁻¹ ∈ MulAction.stabilizer Gal(L/K) u.asIdeal := by
       rw [MulAction.mem_stabilizer_iff, inverse_smul_asIdeal]
       exact congrArg IsDedekindDomain.HeightOneSpectrum.asIdeal h_fix
