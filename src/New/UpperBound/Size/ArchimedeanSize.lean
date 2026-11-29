@@ -120,7 +120,7 @@ lemma mul_jetSize_sub_mainPrimeSum_sub_le {P : Parameters} (D : Data P) :
     grw [← D.log_N_mem_Icc_logLevelTarget.1, logLevelTarget, New.Parameters.logLevelMin]
     linarith
   have h_stirling : D.m * (1 + log D.a / 2) ≤ D.a * D.logB := D.le_of_hasLogBound
-  have h_size : G ≤ 23 * D.logB := le_of_abs_le D.abs_log_M_mul_rootDisc_le
+  have h_size : G ≤ 23 * D.logB := D.log_M_mul_rootDisc_mem_Icc.2
   have h_log : 0 ≤ D.logB := (HasLogBound.pos D).le
   calc D.m * (D.jetSize D.a - D.mainPrimeSum) - D.a * log D.N
       ≤ D.m * (D.a * (w + G) + (1 + log D.a / 2)) -
