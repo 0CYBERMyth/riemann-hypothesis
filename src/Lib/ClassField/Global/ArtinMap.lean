@@ -126,15 +126,14 @@ lemma range_abelianLift_comp_artinAt :
     refine ⟨g, g.property, ?_⟩
     rw [MonoidHom.comp_apply, h.artinAt_eq_of_localArtin_eq hg.symm]
     rfl
-  · -- `localArtin` has dense range, so it meets the open fibre of `χ` through `g`.
+  · -- Match the character value at `g` by a local Artin symbol.
     rintro _ ⟨g, hg, rfl⟩
-    let ψ := comap (subgroupIncl (decompGroup Γ A)) χ
-    obtain ⟨x, hx⟩ := h.denseRange_localArtin.exists_mem_open
-      ((continuous_abelianLift ψ).isOpen_preimage {toHom χ g} trivial)
-      ⟨⟦⟨g, hg⟩⟧, by
-        simp [ψ, QZChar.comap, subgroupIncl]
-        rfl⟩
-    exact ⟨x, (h.abelianLift_artinAt χ x).trans hx⟩
+    obtain ⟨x, s, hx, h_val⟩ :=
+      h.exists_localArtin_eq_of_isLocallyConstant
+        ((IsLocallyConstant.iff_continuous _).2 (QZChar.continuous_val χ)) hg
+    refine ⟨x, ?_⟩
+    rw [MonoidHom.comp_apply, h.artinAt_eq_of_localArtin_eq hx]
+    exact congrArg Multiplicative.ofAdd h_val
 
 /-- Let `A` be a place of `Ω` over `v`. A character `χ` kills all local symbols at `v` exactly when
 it is trivial on the decomposition group of `A`. -/

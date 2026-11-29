@@ -440,6 +440,32 @@ private lemma range_intTrace_stepField_eq_top {p : ℕ} (h_rank : Module.finrank
   exact not_dvd_differentIdeal_stepField χ (fun h_place ↦ h_unram h_place hp_mem)
     (h_prime_dvd.trans h_map_dvd)
 
+/-- Suppose that `p` is prime, `p • χ = 0` and `New.QZChar.symmetrize χ ≠ 0`. Then
+`New.QZChar.stepField χ` has degree `p` over `E`: the degree is the order of the image of
+`New.QZChar.symmetrize χ`, a nontrivial subgroup of the `p`-torsion of `ℚ/ℤ` (the image of
+`ZMod p`). -/
+private lemma finrank_stepField {p : ℕ} (hp : Nat.Prime p) (hχ : p • χ = 0)
+    (hχ_sym_ne : symmetrize χ ≠ 0) : Module.finrank E (stepField χ) = p := by
+  have h_fact : Fact p.Prime := ⟨hp⟩
+  have hχ_apply (g : Gal(Ω/E)) : p • χ.val g = 0 := by
+    simpa using congrFun (congrArg Subtype.val hχ) g
+  have h_range : (toHom (symmetrize χ)).range ≤ (ofZMod p).toMultiplicative.range := by
+    rintro _ ⟨g, rfl⟩
+    exact exists_ofZMod (a := χ.val g + χ.val (conjGal g)) (by simp [hχ_apply])
+  have h_dvd : (toHom (symmetrize χ)).ker.index ∣ p :=
+    calc (toHom (symmetrize χ)).ker.index
+      _ = Nat.card (toHom (symmetrize χ)).range := index_ker _
+      _ ∣ Nat.card (ofZMod p).toMultiplicative.range := card_dvd_of_le h_range
+      _ ∣ Nat.card (Multiplicative (ZMod p)) := card_range_dvd _
+      _ = p := Nat.card_zmod p
+  have h_ne_one : (toHom (symmetrize χ)).ker.index ≠ 1 := by
+    -- otherwise the kernel is everything, and `symmetrize χ` vanishes
+    intro h_one
+    refine hχ_sym_ne (Subtype.ext (funext fun g ↦ ?_))
+    have hg_ker : g ∈ (toHom (symmetrize χ)).ker := (index_eq_one.mp h_one).ge (mem_top g)
+    exact (QZChar.mem_ker_iff_val_eq_zero (symmetrize χ) g).mp hg_ker
+  rw [finrank_fixedFieldOf, (hp.dvd_iff_eq h_ne_one).mp h_dvd]
+
 /-- Let `E` be a CM field containing a primitive 5040th root of unity (`New.HasPrimitiveRoot5040`),
 and let `p` be prime. Write `New.QZChar.symmetrize χ` for the character `g ↦ χ g + χ gᶜ`, where `gᶜ`
 is the conjugate of `g` by complex conjugation. Suppose that (a) `p • χ = 0`, (b)
@@ -455,27 +481,7 @@ lemma isStep_stepField [HasPrimitiveRoot5040 E] {p : ℕ} (hp : Nat.Prime p) (h�
       inertiaGroup Gal(Ω/E) A ≤ ker (symmetrize χ)) :
     IsStep (stepField χ) (ideleChar χ) ∧ Module.finrank E (stepField χ) = p := by
   have h_fact : Fact p.Prime := ⟨hp⟩
-  -- The degree is the order of the image of `symmetrize χ`, a nontrivial group inside the
-  -- `p`-torsion of `ℚ/ℤ`, which is the image of `ZMod p`.
-  have h_rank : Module.finrank E (stepField χ) = p := by
-    have hχ_apply (g : Gal(Ω/E)) : p • χ.val g = 0 := by
-      simpa using congrFun (congrArg Subtype.val hχ) g
-    have h_range : (toHom (symmetrize χ)).range ≤ (ofZMod p).toMultiplicative.range := by
-      rintro _ ⟨g, rfl⟩
-      exact exists_ofZMod (a := χ.val g + χ.val (conjGal g)) (by simp [hχ_apply])
-    have h_dvd : (toHom (symmetrize χ)).ker.index ∣ p :=
-      calc (toHom (symmetrize χ)).ker.index
-        _ = Nat.card (toHom (symmetrize χ)).range := index_ker _
-        _ ∣ Nat.card (ofZMod p).toMultiplicative.range := card_dvd_of_le h_range
-        _ ∣ Nat.card (Multiplicative (ZMod p)) := card_range_dvd _
-        _ = p := Nat.card_zmod p
-    have h_ne_one : (toHom (symmetrize χ)).ker.index ≠ 1 := by
-      -- otherwise the kernel is everything, and `symmetrize χ` vanishes
-      intro h_one
-      refine hχ_sym_ne (Subtype.ext (funext fun g ↦ ?_))
-      have hg_ker : g ∈ (toHom (symmetrize χ)).ker := (index_eq_one.mp h_one).ge (mem_top g)
-      exact (QZChar.mem_ker_iff_val_eq_zero (symmetrize χ) g).mp hg_ker
-    rw [finrank_fixedFieldOf, (hp.dvd_iff_eq h_ne_one).mp h_dvd]
+  have h_rank : Module.finrank E (stepField χ) = p := finrank_stepField χ hp hχ hχ_sym_ne
   -- The trace on integers is onto, since the places above `p` are unramified.
   have h_trace : (intTrace (𝓞 E) (𝓞 (stepField χ))).range = ⊤ :=
     range_intTrace_stepField_eq_top χ h_rank h_unram

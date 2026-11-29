@@ -583,6 +583,19 @@ lemma denseRange_localArtin : DenseRange (localArtin Γ A w) := by
     char_eq_zero_of_cyclicClass_eq_zero (k := LocField w) (A := intQpBar p) h_cyc g
   simp [abelianLift_mk, h_zero]
 
+/-- If `f` is locally constant on `Γ`, each of its values on the decomposition group at `A` is
+attained by a representative of a local Artin symbol. The local Artin map has dense range in the
+abelianisation of the decomposition group, and the quotient map sends each fibre to an open set. -/
+lemma exists_localArtin_eq_of_isLocallyConstant {C : Type*} {f : Γ → C}
+    (hf : IsLocallyConstant f) {g : Γ} (hg : g ∈ decompGroup Γ A) :
+    ∃ (x : (LocField w)ˣ) (s : decompGroup Γ A),
+      localArtin Γ A w x = s ∧ f s = f g := by
+  have hd : Dense ((↑) ⁻¹' Set.range (localArtin Γ A w) : Set (decompGroup Γ A)) :=
+    QuotientGroup.dense_preimage_mk.2 h.denseRange_localArtin
+  obtain ⟨s, ⟨x, hx⟩, hs⟩ :=
+    hd.exists_mem_open (hf.isOpen_fiber (f g)).preimage_val ⟨⟨g, hg⟩, rfl⟩
+  exact ⟨x, s, hx, hs⟩
+
 /-- The local Artin symbol of a uniformiser of `K_w` is the class of the inverse of a Frobenius
 element at `A`. This is the clause on uniformisers of the local reciprocity law, for completions of
 number fields. -/

@@ -22,8 +22,8 @@ inertia groups can be read off from `w`. Over a number field `K`, `A` lies over 
 * `New.valuation_lt_one_iff_of_forall_mem_iff`: the maximal ideal of `A` is the open unit ball of
   `w`.
 * `New.mem_decompGroup_iff_of_forall_mem_iff`: `σ` stabilises `A` iff `w (σ • x) = w x` for all `x`.
-* `New.isFrob_iff_of_forall_mem_iff`, `New.mem_inertiaGroup_iff_of_forall_mem_iff`: Frobenius
-  elements and the inertia group of `A` in terms of `w`.
+* `New.isFrob_iff_of_forall_mem_iff`: Frobenius elements of `A` in terms of `w`. Applying
+  `mem_inertiaGroup_iff` gives the inertia-group condition from the case `q = 1`.
 * `New.isPlaceOver_iff_isEquiv_adicAbv`: `A` lies over `v` iff `w.under K` is equivalent to the
   `v`-adic absolute value `NumberField.HeightOneSpectrum.adicAbv K v`.
 
@@ -118,13 +118,5 @@ theorem isFrob_iff_of_forall_mem_iff (hA : ∀ x, x ∈ A ↔ w x ≤ 1)
     IsFrob A q σ ↔ (∀ x, w (σ • x) = w x) ∧ ∀ x, w x ≤ 1 → w (σ • x - x ^ q) < 1 := by
   rw [IsFrob, mem_decompGroup_iff_of_forall_mem_iff hA hw]
   simp only [valuation_le_one_iff_of_forall_mem_iff hA, valuation_lt_one_iff_of_forall_mem_iff hA]
-
-/-- Let `A` be the closed unit ball of `w`, and let `w` restrict to the real or a `p`-adic absolute
-value on `ℚ`. Then `σ` lies in the inertia group of `A` exactly when it preserves `w` and
-`w (σ • x - x) < 1` whenever `w x ≤ 1`. -/
-theorem mem_inertiaGroup_iff_of_forall_mem_iff (hA : ∀ x, x ∈ A ↔ w x ≤ 1)
-    (hw : Rat.AbsoluteValue.IsStandard (w.under ℚ)) {σ : Γ} :
-    σ ∈ inertiaGroup Γ A ↔ (∀ x, w (σ • x) = w x) ∧ ∀ x, w x ≤ 1 → w (σ • x - x) < 1 := by
-  simp only [mem_inertiaGroup_iff, isFrob_iff_of_forall_mem_iff hA hw, pow_one]
 
 end New
