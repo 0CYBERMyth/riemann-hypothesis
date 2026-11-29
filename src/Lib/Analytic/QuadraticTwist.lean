@@ -3,6 +3,7 @@ module
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Mollifier
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.Hadamard
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.PNatToNat
 import Mathlib.Topology.Separation.CompletelyRegular
@@ -413,15 +414,15 @@ lemma norm_sum_jacobiSym_ordCompl_le (hδ : 0 < δ) {n : ℕ} (hn : n ≠ 0)
 for `x > 0`. -/
 lemma exists_abs_gaussianMonomial_le_rpow {A : ℝ} (hA : 0 < A) :
     ∃ C > (0 : ℝ), ∀ x > (0 : ℝ), |gaussianMonomial j x| ≤ C * x ^ (-A) := by
-  refine ⟨3 * A ^ A, by positivity, fun x hx ↦ (norm_gaussianMonomial_le hx.le).trans ?_⟩
-  -- From `x / A ≤ e^(x / A)` we get `(x / A) ^ A ≤ e^x`.
-  have h_pow : (x / A) ^ A ≤ rexp x := by
-    grw [le_exp_of_log_le (log_le_self (div_pos hx hA).le), ← Real.exp_mul,
-      div_mul_cancel₀ x hA.ne']
-  calc 3 * rexp (-x) ^ 2 ≤ 3 * ((x / A) ^ A)⁻¹ := by
-        grw [pow_le_of_le_one (exp_nonneg _) (by simp [hx.le]) two_ne_zero, Real.exp_neg, ← h_pow]
-    _ = 3 * A ^ A * x ^ (-A) := by
-      rw [div_rpow hx.le hA.le, inv_div, rpow_neg hx.le, div_eq_mul_inv, mul_assoc]
+  obtain ⟨M, hM_nonneg, hM⟩ :=
+    TauCeti.exists_rpow_mul_exp_neg_mul_le hA.le (by norm_num : 0 < (2 : ℝ))
+  refine ⟨3 * (M + 1), by positivity, fun x hx ↦ ?_⟩
+  have h_decay : rexp (-(2 * x)) ≤ (M + 1) * x ^ (-A) := by
+    rw [rpow_neg hx.le, ← div_eq_mul_inv, le_div_iff₀' (rpow_pos_of_pos hx _)]
+    exact (hM x hx.le).trans (le_add_of_nonneg_right zero_le_one)
+  calc |gaussianMonomial j x| ≤ 3 * rexp (-x) ^ 2 := norm_gaussianMonomial_le hx.le
+    _ = 3 * rexp (-(2 * x)) := by rw [pow_two, ← Real.exp_add, ← neg_add, ← two_mul]
+    _ ≤ 3 * (M + 1) * x ^ (-A) := by rw [mul_assoc]; gcongr
 
 /-- For `A > 0`, `u > 0` and positive integers `n`, `m` we have
 `u |w(n u)| |w(m u)| ≪_A u ^ (1 - 2 A) (n m) ^ (-A)`, with `w = gaussianMonomial j` the weight
