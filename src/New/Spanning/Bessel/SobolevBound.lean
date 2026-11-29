@@ -490,8 +490,6 @@ private lemma lintegral_cube_fixerBall_sq_le {𝔰 : Shape} {I : Type}
       (fun x ↦ Z + e x) ⁻¹' ball Z (P ^ 6)⁻¹)
     {v : 𝔰.G₁ → EuclideanSpace ℂ I} (hv_meas : Measurable v)
     (hv_inv : besselS.FixesLeft fun g : 𝔰.G₁ ↦ ‖v g‖ₑ)
-    (h_shift_meas : Measurable fun ω : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) ×
-      (𝔰.middleGram (1 : ℂ)).besselU0 ↦ ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)
     {K : ENNReal} (hv_le : ∫⁻ g : 𝔰.G₁, ‖v g‖ₑ ^ 2 ∂besselQuotMeasure ≤ K) :
     ∫⁻ x in (Icc 0 fun _ : 𝔰.FrameCoord ↦ (P ^ 8)⁻¹ : Set (𝔰.FrameCoord → ℝ)),
         ∫⁻ ω in 𝔰.fixerBall (P ^ 20),
@@ -510,12 +508,10 @@ private lemma lintegral_cube_fixerBall_sq_le {𝔰 : Shape} {I : Type}
           ∫⁻ ω,
             ‖v (gramSection Y * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2
               ∂𝔰.fixerMeasure c :=
-      e_map_preserving.setLIntegral_comp_preimage measurableSet_ball
-        (f := fun Y ↦
-          ∫⁻ ω, ‖v (gramSection Y * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2
-            ∂𝔰.fixerMeasure c)
-        ((((hv_meas).comp ((measurable_gramSection.comp measurable_fst).mul
-          (h_shift_meas.comp measurable_snd))).eNorm.pow_const 2).lintegral_prod_right')
+      e_map_preserving.setLIntegral_comp_preimage_emb
+        (e.toHomeomorph.trans (Homeomorph.addLeft Z)).measurableEmbedding
+        (fun Y ↦ ∫⁻ ω, ‖v (gramSection Y * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2
+          ∂𝔰.fixerMeasure c) (ball Z (P ^ 6)⁻¹)
     _ ≤ .ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) *
           ∫⁻ g, ‖v g‖ₑ ^ 2 ∂besselQuotMeasure :=
       lintegral_lintegral_gramSection_le h_one hc measurableSet_ball h_disc h_cell
@@ -586,7 +582,7 @@ theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {𝔰 : Shape} {
   have cube_bound (w : List L) (hw : w.length ≤ 2 * 𝔰.n ^ 2) :
       ∫⁻ x in cube, ∫⁻ ω in B, ‖f w x ω‖ₑ ^ 2 ∂μ ≤ .ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) * K :=
     lintegral_cube_fixerBall_sq_le one_le hc h_disc h_cell e_preserving cube_subset
-      (hV_meas w) (hV_inv w) h_shift_meas (hK w hw)
+      (hV_meas w) (hV_inv w) (hK w hw)
   -- Each of the `2 n ^ 2` coordinates costs `a` in Sobolev's inequality and `2 P ^ 2` on the cube.
   have hcard : card 𝔰.FrameCoord = 2 * 𝔰.n ^ 2 := by
     simp only [Shape.FrameCoord, Shape.n, card_prod, Fintype.card_fin, sq]
