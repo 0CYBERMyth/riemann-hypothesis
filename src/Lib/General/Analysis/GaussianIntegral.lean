@@ -36,8 +36,8 @@ integral against Lebesgue measure gives the normalised formula by rescaling.
   (`Matrix.IsAccretive.det_ne_zero`).
 * `New.Fock.normalizedVolume`: Lebesgue measure divided by `π ^ card ι`, so that `exp (-|x|²)` has
   integral `1`.
-* `New.Fock.map_mulVec_addHaar_eq_smul`, `New.lintegral_eq_norm_det_sq_mul_lintegral_mulVec`: the
-  change of variables by an invertible complex matrix `u`, whose real Jacobian is `‖det u‖ ^ 2`.
+* `New.Fock.map_mulVec_addHaar_eq_smul`: the pushforward under an invertible complex matrix
+  `u`, whose real Jacobian is `‖det u‖ ^ 2`.
 * `New.Fock.integral_gauss`: if `A` is accretive, the integral of `exp (-x* A (x - a))` is
   `(det A)⁻¹`.
 
@@ -102,13 +102,6 @@ lemma map_mulVec_addHaar_eq_smul [DecidableEq ι]
     {μ : Measure (ι → ℂ)} [μ.IsAddHaarMeasure] {u : Matrix ι ι ℂ} (hu : det u ≠ 0) :
     μ.map (fun x : ι → ℂ ↦ u *ᵥ x) = (ENNReal.ofReal (‖u.det‖ ^ 2))⁻¹ • μ :=
   TauCeti.map_mulVec_addHaar_eq_smul hu
-
-/-- Change of variables on `ι → ℂ`: for a complex square matrix `u` with `det u ≠ 0` and any
-`g : (ι → ℂ) → [0, ∞]`, one has `∫ g(y) dy = |det u|² ∫ g(u y) dy` (lower Lebesgue integrals). -/
-lemma _root_.New.lintegral_eq_norm_det_sq_mul_lintegral_mulVec [DecidableEq ι]
-    (u : Matrix ι ι ℂ) (hu : u.det ≠ 0) (g : (ι → ℂ) → ENNReal) :
-    ∫⁻ y : ι → ℂ, g y = ENNReal.ofReal (‖u.det‖ ^ 2) * ∫⁻ y : ι → ℂ, g (u *ᵥ y) :=
-  TauCeti.lintegral_eq_norm_det_sq_mul_lintegral_mulVec hu g
 
 lemma star_dotProduct_self_eq_sum : star x ⬝ᵥ x = (∑ i : ι, ‖x i‖ ^ 2 : ℝ) := by
   simp [dotProduct, conj_mul']

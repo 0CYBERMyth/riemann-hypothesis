@@ -443,6 +443,55 @@ lemma New.Rows.tendsto_prod_div_sqrt_atImInfty {ι : Type} [Fintype ι] [Nonempt
       (Filter.tendsto_comap.atTop_mul_const (hη i))).const_div_atTop _
   simpa [-prod_div_distrib] using tendsto_finsetProd univ fun i _ ↦ h_tendsto i
 
+/-- Along the complexified one-parameter transvection `x ζ = 1 - a (ζ - i) y y^* J`, a
+weight-`u` holomorphic function `F` invariant under the real transvection `t = x (1 + i)` extends
+to a `1`-periodic holomorphic function `φ ∘ x` on the upper half plane. -/
+private lemma New.Rows.periodic_and_mdifferentiable_transvection {E n : Type} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {u : InfinitePlace E → n → ℤ}
+    {F : GInf E s → ℂ} {φ : (InfinitePlace E → Matrix n n ℂ) → ℂ}
+    {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ} {t : GInf E s}
+    (iso : ∀ w : InfinitePlace E, star (y w) ⬝ᵥ signMatrix s *ᵥ y w = 0)
+    (t_eq : ∀ w : InfinitePlace E,
+      ((t w : USign s) : Matrix n n ℂ) =
+        1 - a w • vecMulVec (y w) (star (y w)) * signMatrix s)
+    (t_fix : ∀ h : GInf E s, F (t * h) = F h)
+    (h : ℍ → InfinitePlace E → USign s) (b : ℍ → InfinitePlace E → Matrix n n ℂ)
+    (x_eq : ∀ (z : ℍ) w, 1 - (a w * ((z : ℂ) - .I)) • vecMulVec (y w) (star (y w)) *
+      signMatrix s = h z w * b z w)
+    (φ_shift_eq : ∀ z : ℍ,
+      φ (fun w ↦ ((t * h z) w : USign s) * b z w) =
+        (∏ w, diagChar (u w) (b z w)) * F (t * h z))
+    (f_eq : ∀ z : ℍ,
+      φ (fun w ↦ 1 - (a w * ((z : ℂ) - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s) =
+        (∏ w, diagChar (u w) (b z w)) * F (h z))
+    (φ_an : ∀ z : ℍ, AnalyticAt ℂ φ (fun w ↦ (h z w : Matrix n n ℂ) * b z w)) :
+    let x (ζ : ℂ) (w : InfinitePlace E) : Matrix n n ℂ :=
+      1 - (a w * (ζ - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s
+    Periodic ((fun z : ℍ ↦ φ (x z)) ∘ ofComplex) 1 ∧
+      MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ)
+        (fun z : ℍ ↦ φ (x z)) := by
+  intro x
+  have x_add (ζ : ℂ) (w : InfinitePlace E) : t w * x ζ w = x (ζ + 1) w := by
+    simp only [t_eq, x, transvection_mul _ _ (iso w)]
+    ring_nf
+  refine ⟨fun z ↦ ?_, fun z ↦ ?_⟩
+  · -- periodicity: `x (z + 1) = t * x z`, and `t` leaves `F` unchanged
+    by_cases hz : 0 < z.im
+    · let z' : ℍ := ⟨z, hz⟩
+      have x_shift : x (z + 1) = fun w ↦ ((t * h z') w : USign s) * b z' w := funext fun w ↦ by
+        rw [← x_add, show x z w = (h z' w : Matrix n n ℂ) * b z' w from x_eq z' w]
+        simp [mul_assoc]
+      calc ((fun z : ℍ ↦ φ (x z)) ∘ ofComplex) (z + 1) = φ (x (z + 1)) := by
+            simp [ofComplex_apply_eq_ite, hz]
+        _ = φ (x z') := by rw [x_shift, φ_shift_eq z', t_fix, f_eq]
+        _ = ((fun z : ℍ ↦ φ (x z)) ∘ ofComplex) z := by simp [ofComplex_apply_eq_ite, hz, z']
+    · simp [hz, ofComplex_apply_eq_ite]
+  · have φ_analytic : AnalyticAt ℂ φ (x z) := by
+      rw [show x z = fun w ↦ (h z w : Matrix n n ℂ) * b z w from funext (x_eq z)]
+      exact φ_an z
+    exact (φ_analytic.differentiableAt.comp _ (by fun_prop)).comp_mdifferentiableAt
+      z.mdifferentiable_coe
+
 /-- The analytic part of `IsPeak.le_firstMinimum`. Let the order `o` put the signs `+1` first. Let
 `F` on the real group `GInf E s` be holomorphic of a weight `u` for `o` (`IsHolOfWeight`: `F` times
 the weight-`u` character of invertible `o`-triangular `b` extends analytically to products `h b`).
@@ -476,9 +525,6 @@ lemma New.Rows.norm_le_of_transvection_invariant {E n : Type} [Field E] [CMType 
   -- `x ζ` is the point `ζ - i` of the one-parameter group, so `1 = x i` and `t = x (1 + i)`
   let x (ζ : ℂ) (w : InfinitePlace E) : Matrix n n ℂ := 1 -
     (a w * (ζ - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s
-  have x_add (ζ : ℂ) (w : InfinitePlace E) : t w * x ζ w = x (ζ + 1) w := by
-    simp only [t_eq, x, transvection_mul _ _ (iso w)]
-    ring_nf
   let η (w : InfinitePlace E) : ℝ := (a w).im * ∑ i, ‖y w i‖ ^ 2
   have η_le (w : InfinitePlace E) : η w ≤ 2⁻¹ := by
     nlinarith [single_le_sum (fun w _ ↦ (η_pos w).le) (mem_univ w), η_pos w]
@@ -510,22 +556,13 @@ lemma New.Rows.norm_le_of_transvection_invariant {E n : Type} [Field E] [CMType 
   have f_zero : IsZeroAtImInfty f := by
     refine squeeze_zero_norm f_le ?_
     simpa using (tendsto_prod_div_sqrt_atImInfty (fun w ↦ (2 * A * η w).exp) η_pos).const_mul C
-  -- periodicity: `x (z + 1) = t * x z`, and `t` leaves `F` unchanged
-  have f_per : Periodic (f ∘ ofComplex) 1 := by
-    intro z
-    by_cases hz : 0 < z.im
-    · let z' : ℍ := ⟨z, hz⟩
-      have x_shift : x (z + 1) = fun w ↦ ((t * h z') w : USign s) * b z' w := funext fun w ↦ by
-        simp [← x_add, x_eq z' w, mul_assoc, z']
-      calc (f ∘ ofComplex) (z + 1) = φ (x (z + 1)) := by simp [f, ofComplex_apply_eq_ite, hz]
-        _ = f z' := by rw [x_shift, φ_eq _ _ (b_tri z'), t_fix, f_eq]
-        _ = (f ∘ ofComplex) z := by simp [ofComplex_apply_eq_ite, hz, z']
-    · simp [hz, ofComplex_apply_eq_ite]
-  have f_hol : MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ) f := fun z ↦ by
-    have φ_analytic : AnalyticAt ℂ φ (x z) := by
-      simpa [funext (x_eq z)] using (hφ _ _ (b_tri z) (by simp)).1
-    exact (φ_analytic.differentiableAt.comp _ (by fun_prop)).comp_mdifferentiableAt
-      z.mdifferentiable_coe
+
+  -- periodicity and holomorphy along the complexified transvection
+  obtain ⟨f_per, f_hol⟩ :=
+    periodic_and_mdifferentiable_transvection iso t_eq t_fix h b x_eq
+      (fun z ↦ φ_eq _ _ (b_tri z))
+      (fun z ↦ (congr_arg φ (funext (x_eq z))).trans (φ_eq _ _ (b_tri z)))
+      fun z ↦ (hφ _ _ (b_tri z) (by simp)).1
   -- the Schwarz lemma with the bound `C * e ^ 2`
   rw [← f_I, exp_add, ← mul_assoc]
   exact norm_I_le_of_periodic f_per f_hol f_zero f_bdd
