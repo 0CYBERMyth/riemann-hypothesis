@@ -154,17 +154,23 @@ end Adjoint
 
 namespace IsPosition
 
+/-- In a position, the adjoint `i₀†` of the isometry `i₀` satisfies `i₀† i₀ = 1`. -/
 lemma formAdjoint_mul_self (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * i₀ = 1 := by
   simpa [formAdjoint, Matrix.mul_assoc, signMatrix_mul_self] using
     congrArg (signMatrix η * ·) hP.isometry
 
+/-- In a position, the adjoint `i₀†` of `i₀` kills the columns of `v`: `i₀† v = 0`. -/
 lemma formAdjoint_mul_vec (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * v = 0 := by
   simpa [formAdjoint, Matrix.mul_assoc] using congrArg (signMatrix η * ·) hP.orthogonal
 
+/-- In a position, the columns of `v` are orthogonal to the image of `i₀` for the form `ε`:
+`vᴴ * signMatrix ε * i₀ = 0`. -/
 lemma vec_orthogonal (hP : IsPosition ε η d v i₀) : vᴴ * signMatrix ε * i₀ = 0 := by
   simpa [IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc] using
     congrArg conjTranspose hP.orthogonal
 
+/-- In a position, the first `d` columns `initCols v` of `v` are orthogonal to the image of `i₀`
+for the form `ε`. -/
 lemma initCols_orthogonal (hP : IsPosition ε η d v i₀) : (initCols v)ᴴ * signMatrix ε * i₀ = 0 :=
   show (vᴴ * signMatrix ε * i₀).submatrix Fin.castSucc id = 0 by simp [hP.vec_orthogonal]
 
