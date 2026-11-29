@@ -178,8 +178,7 @@ infinite place `v`, then `x = 0`. -/
 lemma New.eq_zero_of_forall_norm_lt_one {E : Type*} [Field E] [NumberField E] [PlaceEmbedding E]
     {x : E} (hx_int : IsIntegral ℤ x) (h_small : ∀ v : InfinitePlace E, ‖Φ v x‖ < 1) : x = 0 := by
   have h_embedding (σ : E →+* ℂ) : ‖σ x‖ < 1 := by
-    rw [← InfinitePlace.apply σ x, ← PlaceEmbedding.mk_Φ (.mk σ), InfinitePlace.apply]
-    exact h_small (.mk σ)
+    simpa only [PlaceEmbedding.norm_mk_eq σ x] using h_small (.mk σ)
   have h_house : house x < 1 := by simpa [house, pi_norm_lt_iff] using h_embedding
   exact by_contra fun hx ↦ (one_le_house_of_isIntegral hx_int hx).not_gt h_house
 

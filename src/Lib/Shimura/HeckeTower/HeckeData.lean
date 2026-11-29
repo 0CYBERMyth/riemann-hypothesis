@@ -790,8 +790,7 @@ private lemma trace_eq_card_of_mem_congruenceGL {E : Type} [Field.{0} E] [CMType
     rify at h_large ⊢
     rw [← ht_eq] at h_conj_le
     refine (NumberField.RingOfIntegers.abs_norm_le_pow t (fun σ ↦ ?_)).trans_lt h_large
-    rw [← InfinitePlace.apply σ (t : E), ← PlaceEmbedding.mk_Φ (.mk σ), InfinitePlace.apply]
-    exact h_conj_le (.mk σ)
+    simpa only [PlaceEmbedding.norm_mk_eq] using h_conj_le (.mk σ)
   -- The norm of `t` is a multiple of `absNorm I` and smaller in absolute value, hence `0`.
   have h_zero : t = 0 := Algebra.norm_eq_zero_iff.1
     (Int.eq_zero_of_abs_lt_dvd (absNorm_dvd_norm_of_mem ht_mem) h_norm_lt)

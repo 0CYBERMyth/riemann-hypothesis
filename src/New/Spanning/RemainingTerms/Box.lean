@@ -89,7 +89,7 @@ lemma encard_le_of_isIntegral_norm_le {α ι E : Type*} [Fintype ι] {A : Set α
   let g : α → ι → 𝓞 E := fun a i ↦ if ha : a ∈ A then ⟨f a i, (hf a ha i).1⟩ else 0
   have h_maps : MapsTo g A S := fun a ha i w ↦ by
     simp only [g, ha, ↓reduceDIte]
-    rw [← PlaceEmbedding.mk_Φ w, InfinitePlace.apply]
+    rw [← PlaceEmbedding.norm_apply]
     exact (hf a ha i).2 w
   have h_inj_g : InjOn g A := fun a ha b hb h_eq ↦ h_inj ha hb <| funext fun i ↦ by
     simpa [g, ha, hb] using congrArg Subtype.val (congrFun h_eq i)
@@ -123,7 +123,7 @@ lemma finite_setOf_levelMultiples_add_le {r : ℝ} (w : InfinitePlace E → ℂ)
   intro l hl
   obtain ⟨x, hx⟩ := mem_levelMultiples.1 l.property
   refine ⟨S.M * (x : E), ⟨(isIntegral_natCast _).mul x.isIntegral_coe, fun φ ↦ ?_⟩, hx⟩
-  rw [← InfinitePlace.apply, ← mk_Φ (InfinitePlace.mk φ), InfinitePlace.apply,
+  rw [← PlaceEmbedding.norm_mk_eq,
     congrFun hx (InfinitePlace.mk φ), ← add_sub_cancel_right (l.val _) (w _)]
   exact norm_sub_le_of_le (hl _) (norm_le_pi_norm w _)
 
