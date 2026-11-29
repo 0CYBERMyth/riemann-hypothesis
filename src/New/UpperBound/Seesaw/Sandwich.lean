@@ -243,8 +243,6 @@ lemma SpansLattice.hasLatticeBounds_or_latticeSplitsAt {Y : Grading V N (X ⊕ U
     (hq : ∀ w : FinPlace E, w ∈ P ∨ star w ∈ P → v (q.val w) = 1)
     (h_lower : star q.val ^ k • Y.latticeMinus 1 ≤ Y.latticeMinus x) :
     Y.HasLatticeBounds q.val k x ∨ Odd s ∧ ∃ w ∈ P, Y.LatticeSplitsAt w x := by
-  have h_dual : q.val ^ k • Y.latticePlus x ≤ Y.latticePlus 1 := by
-    simpa only [star_pow, star_star] using smul_latticeMinus_le_iff.1 h_lower
   refine or_iff_not_imp_left.2 fun h_fail ↦ ?_
   obtain ⟨y, hy, hy_notMem⟩ : ∃ y ∈ Y.latticeMinus x, q.val ^ k • y ∉ Y.latticeMinus 1 := by
     by_contra! h_upper
