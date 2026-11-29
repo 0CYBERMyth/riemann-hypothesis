@@ -113,6 +113,7 @@ frame to the negative space `y V₋`. Vectors shared by the two flags cancel in 
 (`New.RealPlace.IsNegativeBasis.volumeRatio_eq`). -/
 def volumeRatio (y : 𝔰.G₁) : ℝ := frameVolume (γ⁻¹ * y) / frameVolume y
 
+/-- The ratio `volumeRatio γ y` is positive. -/
 lemma volumeRatio_pos (y : 𝔰.G₁) : 0 < volumeRatio γ y :=
   div_pos (frameVolume_pos _) (frameVolume_pos _)
 
@@ -127,6 +128,7 @@ lemma volumeRatio_mul_left {u : 𝔰.G₁} (hu : u ∈ besselU0) (y : 𝔰.G₁)
     volumeRatio γ (u * y) = volumeRatio (u⁻¹ * γ) y := by
   rw [volumeRatio, volumeRatio, frameVolume_mul_left u hu, _root_.mul_inv_rev, inv_inv, mul_assoc]
 
+/-- For fixed `γ`, the ratio `volumeRatio γ` is measurable in `y`. -/
 @[fun_prop]
 lemma measurable_volumeRatio : Measurable (volumeRatio γ) := by fun_prop [volumeRatio]
 
@@ -164,6 +166,7 @@ def RealPlace.frameLeftInverse (y : 𝔰.G₁) : Matrix (Fin 𝔰.n) 𝔰.Bessel
   (((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ * y⁻¹.val.val * 𝔰.frameCols)⁻¹ *
     (((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ * y⁻¹.val.val)
 
+/-- `frameLeftInverse y` is a left inverse of `frameCols`. -/
 lemma RealPlace.frameLeftInverse_mul_frameCols (y : 𝔰.G₁) :
     frameLeftInverse y * 𝔰.frameCols = 1 := by
   simpa [frameLeftInverse, Matrix.mul_assoc] using
@@ -316,14 +319,17 @@ variable {γ : 𝔰.G₁} {i j : ℕ} (hi : i ≤ 𝔰.ϱ) {y : 𝔰.G₁}
 def RealPlace.subframeIndex : Fin (i + 1) → Fin (𝔰.ϱ + 1) :=
   lastCases 𝔰.top fun l ↦ (castLE hi l).castSucc
 
+/-- The subframe index of `l.castSucc` is the corresponding index `e_l` of the frame. -/
 @[simp]
 lemma RealPlace.subframeIndex_castSucc (l : Fin i) :
     subframeIndex hi l.castSucc = (castLE hi l).castSucc :=
   lastCases_castSucc l
 
+/-- The last index of the subframe is sent to the index `z` of the frame. -/
 @[simp]
 lemma RealPlace.subframeIndex_last : subframeIndex hi (last i) = 𝔰.top := lastCases_last
 
+/-- The map `subframeIndex hi` from subframe indices to frame indices is injective. -/
 lemma RealPlace.subframeIndex_injective : (subframeIndex hi).Injective := by
   intro l l' h
   cases l using lastCases <;> cases l' using lastCases <;> simp_all [Fin.ext_iff] <;> lia
@@ -458,6 +464,8 @@ structure RealPlace.IsTriangularBasis (y : 𝔰.G₁) (Z : 𝔰.FrameMatrix)
 
 end Subframe
 
+/-- If the columns of `y⁻¹ ω` lie in `V₋`, that is `J₁` acts on them as `-1`, then the
+`J₁`-Gram matrix of `ω` is minus the Euclidean Gram matrix of `y⁻¹ ω`. -/
 private lemma gram_eq_neg_mul_of_J₁_mul {m : Type}
     {y : 𝔰.G₁} {ω : Matrix 𝔰.BesselIndex m ℂ}
     (hω : 𝔰.J₁ * (y⁻¹.val.val * ω) = -(y⁻¹.val.val * ω)) :
