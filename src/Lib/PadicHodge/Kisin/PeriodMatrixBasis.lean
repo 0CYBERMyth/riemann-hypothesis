@@ -873,7 +873,7 @@ lemma IsChartOf.exists_transition_matrix (hc : IsChartOf c 𝒥.toGp) {e : Basis
 image `(c.E * tau) ^ a • M` in `Bmax`. Suppose that, for each row `l` of `Y⁻¹`, its product with
 `c.extendToBPlus f ∘ y` is `s l` times its product with `y` (`hs`). Then over `BdRPlus` the vector
 `U (c.extendToBPlus f ∘ y)` is `W diag(s) W⁻¹ (U y)`. -/
-private lemma mulVec_extendToBPlus_eq_of_hodge_frame {a : ℕ} {M : GL ι Bmax}
+private lemma mulVec_extendToBPlus_eq_of_hodge_frame {M : GL ι Bmax}
     {U : Matrix ι ι BPlus} (hU : U.map (algebraMap BPlus Bmax) = (c.E * tau) ^ a • M.val)
     {Y : SpecialLinearGroup ι (PadicAlgCl p)} {W : GL ι BdRPlus} {k : ι → ℤ}
     (h_hodge : M.val.map (algebraMap Bmax BdR) * Y.val.map (algebraMap (PadicAlgCl p) BdR) =
@@ -948,7 +948,7 @@ lemma IsChartOf.exists_mulVec_extendToBPlus_eq_smul (hc : IsChartOf c 𝒥.toGp)
   -- As `U = (E τ) ^ a W t ^ k Y⁻¹` over `BdR`, `U (c.extendToBPlus f ∘ y) = W diag(s) W⁻¹ (U y)`.
   have h_mulVec_extend : ((W.val * diagonal s * W.inv) *ᵥ algebraMap BPlus BdRPlus ∘ (U *ᵥ y)) i =
       algebraMap BPlus BdRPlus ((U *ᵥ c.extendToBPlus f ∘ y) i) :=
-    mulVec_extendToBPlus_eq_of_hodge_frame hU h_hodge f hs i
+    mulVec_extendToBPlus_eq_of_hodge_frame a hU h_hodge f hs i
   -- the left side of `h_mulVec_extend` combines the entries of `U y`, each divisible by `ξ ^ n`
   rw [← h_mulVec_extend]
   exact Finset.dvd_sum fun l _ ↦ (hy l).mul_left _
