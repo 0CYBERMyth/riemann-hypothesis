@@ -449,7 +449,7 @@ lemma IsLieLine.exists_detects_tangent {R : Type} [CommRing R] [Algebra R k]
     forall_imp_iff_exists_imp.mp id
   refine ⟨T, fun v hv hvT a ↦ ?_⟩
   -- As `c * (star β - b) = 1` on points of `Spec S`, `v - p = L m` for some `m`: `v = m • v₀`.
-  let : Mono ι := Over.mono_of_mono_left ι
+  have : Mono ι := Over.mono_of_mono_left ι
   have h_tangent : specOver.map (fstHom R k k) ≫ (c • (specOver.map v ≫ ι - p)) = 0 := by
     simp [p, hv, AddGrpObj.comp_sub, specOver.map_comp_assoc, sub_eq_zero_of_eq, cancel_mono,
       map_bijective.injective.eq_iff, AlgHom.ext_iff]
