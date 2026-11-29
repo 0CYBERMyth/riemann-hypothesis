@@ -419,9 +419,8 @@ lemma New.Variety.isOpenSubfunctor_fieldLocus_eq_imp_mem {k : Type} [CommRing k]
       W.map φ x ∈ V.obj B ↔ I.map φ.hom = ⊤ := hV A x
   -- Over a field: `φ` kills `J` exactly at a coincidence, and does not kill `I` exactly on `V`.
   refine ⟨I ⊔ J, fun K φ hK ↦ ?_⟩
-  let h_field : Field K := hK.toField
-  have h_mem : W.map φ x ∈ V.obj K ↔ ¬I ≤ ker φ.hom := by
-    rw [hI K φ, ← isAtom_top.ne_bot_iff_eq le_top, Ne, I.map_eq_bot_iff_le_ker]
+  have h_mem : W.map φ x ∈ V.obj K ↔ ¬I ≤ ker φ.hom :=
+    (hI K φ).trans (map_eq_top_iff_not_le_ker_of_isField I φ hK)
   rw [hJ K φ, h_mem, sup_le_iff, not_and]
   exact imp_not_comm
 
