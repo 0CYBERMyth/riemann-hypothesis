@@ -208,15 +208,17 @@ lemma IsValuationPair.isPrimitiveMatrix_iff_mulVec_mem_intVectors (hR : IsValuat
   · intro ⟨h_inv, h_int⟩
     -- Make the columns primitive by a change of basis. Reflection of integrality makes that
     -- change of basis integral as well.
-    obtain ⟨b, -, hPb, L, hL, hLPb⟩ := hR.exists_isPrimitiveMatrix_mul h_inv
-      (wt := fun _ ↦ (0 : ℕ))
+    obtain ⟨b, -, hPb_int : IsIntMatrix R (P * b.val), L, hL_int : IsIntMatrix R L,
+      hLb : L * (P * b.val) = 1⟩ := hR.exists_isPrimitiveMatrix_mul h_inv (wt := fun _ ↦ (0 : ℕ))
     have hP : IsIntMatrix R P := fun i j ↦ by
       simpa using (h_int (Pi.single j 1)).2 (single_mem_intVectors j) i
-    have hb : IsIntMatrix R b.val := fun i j ↦
-      (h_int (b.val.col j)).1 (fun row ↦ by simpa [← col_mul_eq_mulVec_col] using hPb row j) i
-    refine ⟨hP, b.val * L, hb.mul hL, ?_⟩
+    have hb : IsIntMatrix R b.val := fun i j ↦ by
+      have h_col : P *ᵥ b.val.col j ∈ intVectors R n := fun row ↦ by
+        simpa [← col_mul_eq_mulVec_col] using hPb_int row j
+      exact (h_int (b.val.col j)).1 h_col i
+    refine ⟨hP, b.val * L, hb.mul hL_int, ?_⟩
     calc b.val * L * P = b.val * (L * (P * b.val)) * b⁻¹.val := by simp [Matrix.mul_assoc]
-      _ = 1 := by rw [hLPb, Matrix.mul_one, Units.mul_inv]
+      _ = 1 := by rw [hLb, Matrix.mul_one, Units.mul_inv]
 
 /-- Transposed Hermite form: if the subring R of A satisfies `New.IsValuationPair` (any u, v in A
 are R-multiples of u - e(u - v) for some idempotent e of R), then for a k×n matrix M over A and an
