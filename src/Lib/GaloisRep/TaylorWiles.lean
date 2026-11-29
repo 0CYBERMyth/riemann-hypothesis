@@ -245,7 +245,8 @@ lemma smul_apply [ThePrime ℓ] [PadicIso ℓ] (r : EllAdicIntegers) (a : D.Form
     (y : D.formsOfLevel L) :
     (r • a) y = r • a y := rfl
 
-/-- Evaluation of the endomorphism given by a natural number `k` on automorphic forms: `y ↦ k • y`. -/
+/-- Evaluation of the endomorphism given by a natural number `k` on automorphic forms:
+`y ↦ k • y`. -/
 @[simp]
 lemma natCast_apply (k : ℕ) (y : D.formsOfLevel L) : (k : D.FormEnd L) y = k • y :=
   natCast_apply_eq_smul (F := Module.End ℂ ↥(D.formsOfLevel L)) k y
