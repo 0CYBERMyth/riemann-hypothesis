@@ -166,8 +166,7 @@ lemma isCocompact_of_definite (h_definite : ∀ i j : n, s i = s j := by simp) :
     V.Γ.IsCocompact := by
   obtain ⟨C, hC, h_cover⟩ := V.mahler_criterion 1
   -- In a definite space all heights are `1`.
-  refine ⟨C, hC, fun g ↦ h_cover g ?_⟩
-  simp [height, firstMinimum_move_eq_one h_definite]
+  exact ⟨C, hC, fun g ↦ h_cover g (V.height_eq_one_of_definite h_definite g).le⟩
 
 /-- If all the signs of `V` are `1`, then `G E 1` is compact modulo the group `V.Γ` of rational
 points: some compact set meets every coset `V.Γ g`. -/
