@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.LinearAlgebra.PID
@@ -302,7 +303,7 @@ Hecke operator away from `M` has the same determinant on the good forms of `V` a
 theorem det_heckeOnGood_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap]
     [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap] (T : D.heckeAlgebra) :
     (D.heckeOnGood V T).det = (D.heckeOnGood V' T).det :=
-  det_eq_of_charpoly_eq (D.charpoly_heckeOnGood_eq V V' T)
+  LinearMap.det_eq_of_charpoly_eq (D.charpoly_heckeOnGood_eq V V' T)
 
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. One spherical
 Hecke operator acts on the forms of principal level of both spaces as `D.rallisOperator ϑ j`, the
