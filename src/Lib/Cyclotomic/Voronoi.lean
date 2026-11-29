@@ -209,14 +209,15 @@ lemma sum_range_mul_eq_sum_sum {α : Type*} [AddCommMonoid α] (F : ℕ → α) 
   simp only [Nat.add_comm, Nat.mul_comm]
 
 /-- Voronoi's congruence for the Stickelberger sums. Let `χ` be a character mod `N` with values in
-a commutative ring without additive torsion, let `c ≡ 1 mod N` be prime to `m ≥ 1`, and let
-`β a = (e + 2)! N ^ (e + 1) B_{e+1}(a / N)`. Then
+a commutative ring without additive torsion and let `c ≡ 1 mod N` be prime to `m ≥ 1`.
+Suppose `β a * m` agrees with the scaled power sum on the progression `a + i N` modulo `m²`.
+The Bernoulli values from `exists_sq_dvd_factorial_mul_sum_pow_sub` satisfy this for every `m`. Then
 `(e + 2)! (e + 1) N c ^ e ∑ ⌊c a / (N m)⌋ a ^ e χ(a) ≡ (c ^ (e + 1) - 1) ∑ χ(a) β a` modulo `m`,
 the first sum over `0 ≤ a < N m` and the second over `0 ≤ a < N`. -/
 theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
     (χ : DirichletCharacter O N) {m c : ℕ} [NeZero m] (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N])
-    (β : ℕ → ℤ) (hβ : ∀ a : ℕ,
-      (β a : ℚ) = (e + 2)! * N ^ (e + 1) * (Polynomial.bernoulli (e + 1)).eval ((a : ℚ) / N)) :
+    (β : ℕ → ℤ) (hβ : ∀ a : ℕ, (m : ℤ) ^ 2 ∣
+      (e + 2)! * ∑ i ∈ range m, ((a : ℤ) + i * N) ^ (e + 1) - β a * m) :
     (m : O) ∣
       (e + 2)! * (e + 1) * N * c ^ e * ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
         (c ^ (e + 1) - 1) * ∑ a : ZMod N, χ a * β a.val := by
@@ -225,10 +226,8 @@ theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
   have h_range : ∀ (f : ℕ) [NeZero f] (F : ℕ → O), (range f).sum F = ∑ a : ZMod f, F a.val
     | _ + 1, _ => sum_range
   have h_class (a : ℕ) : (m : O) ^ 2 ∣
-      χ a * ((e + 2)! * ∑ i ∈ range m, ((a : O) + i * N) ^ (e + 1) - β a * m) := by
-    obtain ⟨β', hβ', h_dvd⟩ := exists_sq_dvd_factorial_mul_sum_pow_sub N e a
-    obtain rfl : β' = β a := Int.cast_injective (hβ'.trans (hβ a).symm)
-    exact .mul_left (by simpa using map_dvd (Int.castRingHom O) (h_dvd m)) _
+      χ a * ((e + 2)! * ∑ i ∈ range m, ((a : O) + i * N) ^ (e + 1) - β a * m) :=
+    .mul_left (by simpa using map_dvd (Int.castRingHom O) (hβ a)) _
   have h_split : (e + 2)! * ∑ t ∈ range (N * m), χ t * (t : O) ^ (e + 1) -
       m * ∑ a ∈ range N, χ a * β a =
       ∑ a ∈ range N, χ a * ((e + 2)! * ∑ i ∈ range m, ((a : O) + i * N) ^ (e + 1) - β a * m) := by
@@ -274,10 +273,7 @@ asserted. -/
 lemma exists_isStickelbergerBound (he : e ≠ 0) :
     ∃ X ≠ (0 : ℕ), X ≤ 2 ^ (N + e + 3) ^ 6 ∧ IsStickelbergerBound N e X := by
   have hN : N ≠ 0 := ne N
-  obtain ⟨b, hb_rat⟩ : ∃ b : ℕ → ℤ, ∀ t : ℕ,
-      (b t : ℚ) = (e + 2)! * N ^ (e + 1) * (Polynomial.bernoulli (e + 1)).eval ((t : ℚ) / N) := by
-    choose b hb _ using exists_sq_dvd_factorial_mul_sum_pow_sub N e
-    exact ⟨b, hb⟩
+  choose b hb_rat hb_dvd using exists_sq_dvd_factorial_mul_sum_pow_sub N e
   obtain ⟨q, hq⟩ : primorial (e + 2) ∣ (e + 2)! :=
     prod_primes_dvd _ (fun _ hp ↦ (mem_filter.1 hp).2.prime) fun _ hp ↦
       dvd_factorial (mem_filter.1 hp).2.pos (Nat.lt_succ_iff.1 (mem_range.1 (mem_filter.1 hp).1))
@@ -354,7 +350,7 @@ lemma exists_isStickelbergerBound (he : e ≠ 0) :
     obtain ⟨v, hv⟩ : (m : O) ∣
         (e + 2)! * (e + 1) * N * c ^ e * ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
           (c ^ (e + 1) - 1) * ∑ a : ZMod N, χ a * b a.val :=
-      voronoi_congruence_bernoulli N e χ hm hc_mod b hb_rat
+      voronoi_congruence_bernoulli N e χ hm hc_mod b (fun a ↦ hb_dvd a m)
     refine ⟨-2 * u * v, ?_⟩
     rw [hu]
     linear_combination -2 * u * hv
