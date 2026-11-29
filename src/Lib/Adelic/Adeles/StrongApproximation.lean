@@ -9,12 +9,12 @@ import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
 import Mathlib.Topology.Compactness.Paracompact
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Unitary.Defs
 public import Lib.General.Analysis.FourierTransforms
 public import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.General.Measure.IdempotentKernel
-import Lib.General.NumberTheory.EmbeddingsAndDifferent
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
@@ -152,7 +152,7 @@ The finite part `New.ψf` sends `a` in `E` to exp(2πi Tr a).
 
 namespace New
 
-open NumberField RingOfIntegers AddChar FractionalIdeal Finset Variety Algebra Int InfinitePlace
+open NumberField RingOfIntegers AddChar FractionalIdeal Finset Algebra Int InfinitePlace
 
 variable {E : Type*} [Field E] [NumberField E]
 
@@ -280,10 +280,12 @@ lemma one_le_prod_norm_Φ {y : E} (hy_int : IsIntegral ℤ y) (hy : y ≠ 0) :
 /-- For `E` totally complex, the trace of `x` is `∑ w, 2 Re (Φ w x)` over the infinite places `w`,
 where `Φ w` is the chosen embedding at `w`. -/
 lemma trace_eq_sum_Φ (x : E) : trace ℚ E x = ∑ w : InfinitePlace E, 2 * (Φ w x).re := by
-  -- take real parts in the sum over all embeddings, which come in conjugate pairs
-  have h_sum : (trace ℚ E x : ℂ) = ∑ σ : E →+* ℂ, σ x :=
-    (trace_eq_sum_embeddings ℂ).trans ((RingHom.equivRatAlgHom E ℂ).sum_comp fun σ ↦ σ x).symm
-  simpa [sum_embeddings_eq_sum_pairs, two_mul] using congrArg Complex.re h_sum
+  rw [← TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace x]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  -- The chosen embedding and its conjugate have the same real part.
+  have h_embedding : w.embedding = Φ w ∨ w.embedding = ComplexEmbedding.conjugate (Φ w) := by
+    simpa using embedding_mk_eq (Φ w)
+  rcases h_embedding with h | h <;> simp [h, IsTotallyComplex.mult_eq]
 
 /-! ### The annihilator of the rational points -/
 

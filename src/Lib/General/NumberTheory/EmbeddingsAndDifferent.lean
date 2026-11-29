@@ -251,7 +251,6 @@ lemma conjugate_ne_self {E : Type*} [Field E] [IsTotallyComplex E] (σ : E →+*
 
 /-- For a totally complex number field `E`, a product over all complex embeddings is a product over
 the infinite places `v` of the factors at the embedding `Φ v` chosen at `v` and at its conjugate. -/
-@[to_additive]
 lemma prod_embeddings_eq_prod_pairs {E : Type*} [Field E] [IsTotallyComplex E] [NumberField E]
     [PlaceEmbedding E] {M : Type*} [CommMonoid M] (F : (E →+* ℂ) → M) :
     ∏ σ : E →+* ℂ, F σ = ∏ v : InfinitePlace E, F (Φ v) * F (conjugate (Φ v)) := by
