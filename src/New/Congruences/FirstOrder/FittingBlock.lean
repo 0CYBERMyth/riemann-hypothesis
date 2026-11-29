@@ -509,6 +509,30 @@ lemma coeff_mul_prod_of_mem_colon [Fintype J] [LinearOrder J] {t : ℕ} (ty : J 
   simp +contextual [hi.ge_iff_eq', ← constantCoeff_eq]
 
 /-- Let `χ x` (`x : Y`) be representations of the group algebra `Λ[G]` by `σ × σ` matrices and `η₀`
+the augmentation, and let every `g`, under every `χ x`, be some `m` in the left ideal spanned by the
+`y i` plus `1`. Then under every `χ x` an element `l` is some `l'` in that left ideal plus the
+scalar `η₀ l`. -/
+private lemma exists_mem_span_apply_eq_add_algebraMap {Λ ι : Type} [CommRing Λ]
+    {χ : Y → Λ[G] →ₐ[Λ] Matrix σ σ Λ} {η₀ : Λ[G] →ₐ[Λ] Λ} (hη₀ : ∀ g : G, η₀ (.single g 1) = 1)
+    {y : ι → Λ[G]}
+    (hy : ∀ g : G, ∃ m ∈ span Λ[G] (Set.range y), ∀ x : Y, χ x (.single g 1) = χ x m + 1)
+    (l : Λ[G]) : ∃ l' ∈ span Λ[G] (Set.range y),
+      ∀ x : Y, χ x l = χ x l' + algebraMap Λ (Matrix σ σ Λ) (η₀ l) := by
+  induction l using MonoidAlgebra.induction_on with
+  | of g => simpa [hη₀] using hy g
+  | add l₁ l₂ ih₁ ih₂ =>
+    obtain ⟨l₁', hl₁', hl₁'_eq⟩ := ih₁
+    obtain ⟨l₂', hl₂', hl₂'_eq⟩ := ih₂
+    refine ⟨l₁' + l₂', add_mem hl₁' hl₂', fun x ↦ ?_⟩
+    simp only [map_add, hl₁'_eq, hl₂'_eq]
+    abel
+  | smul c l ih =>
+    obtain ⟨l', hl', hl'_eq⟩ := ih
+    refine ⟨c • l', smul_of_tower_mem _ c hl', fun x ↦ ?_⟩
+    simp only [hl'_eq, map_mul, Algebra.smul_def, mul_add, AlgHom.commutes,
+      Algebra.algebraMap_self_apply]
+
+/-- Let `χ x` (`x : Y`) be representations of the group algebra `Λ[G]` by `σ × σ` matrices and `η₀`
 the augmentation, and let every `g - 1` be, up to elements that every `χ x` kills, in the left ideal
 spanned by the `y i`. Further let `S` be an algebra of families `Y → L[X j]`, where `L[X j]` is
 `MvPolynomial J L`, and `𝒥` an `S`-module of such families, and let `b` lie in the left ideal
@@ -529,20 +553,8 @@ lemma exists_mem_span_add_mul_eq_add_mul {S : Subalgebra O (Y → MvPolynomial J
       ∃ m' ∈ span Λ[G] (Set.range y), b + m * ρ₀ = b' + m' * ρ₀ := by
   -- Under every `χ x`, an element `l` is some `l'` in the span plus the scalar `η₀ l`.
   have h_aug (l : Λ[G]) : ∃ l' ∈ span Λ[G] (Set.range y),
-      ∀ x : Y, χ x l = χ x l' + algebraMap Λ (Matrix σ σ Λ) (η₀ l) := by
-    induction l using MonoidAlgebra.induction_on with
-    | of g => simpa [hη₀] using hy g
-    | add l₁ l₂ ih₁ ih₂ =>
-      obtain ⟨l₁', hl₁', hl₁'_eq⟩ := ih₁
-      obtain ⟨l₂', hl₂', hl₂'_eq⟩ := ih₂
-      refine ⟨l₁' + l₂', add_mem hl₁' hl₂', fun x ↦ ?_⟩
-      simp only [map_add, hl₁'_eq, hl₂'_eq]
-      abel
-    | smul c l ih =>
-      obtain ⟨l', hl', hl'_eq⟩ := ih
-      refine ⟨c • l', smul_of_tower_mem _ c hl', fun x ↦ ?_⟩
-      simp only [hl'_eq, map_mul, Algebra.smul_def, mul_add, AlgHom.commutes,
-        Algebra.algebraMap_self_apply]
+      ∀ x : Y, χ x l = χ x l' + algebraMap Λ (Matrix σ σ Λ) (η₀ l) :=
+    exists_mem_span_apply_eq_add_algebraMap hη₀ hy l
   -- As `η₀ m = 0`, the difference `(m - m') ρ₀` is killed by every `χ x`.
   obtain ⟨m', hm', hm'_eq⟩ : ∃ m' ∈ span Λ[G] (Set.range y), ∀ x : Y, χ x m = χ x m' := by
     simpa [hm] using h_aug m
