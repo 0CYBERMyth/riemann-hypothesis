@@ -22,8 +22,8 @@ inertia groups can be read off from `w`. Over a number field `K`, `A` lies over 
 * `New.valuation_lt_one_iff_of_forall_mem_iff`: the maximal ideal of `A` is the open unit ball of
   `w`.
 * `New.mem_decompGroup_iff_of_forall_mem_iff`: `σ` stabilises `A` iff `w (σ • x) = w x` for all `x`.
-* `New.isFrob_iff_of_forall_mem_iff` describes the Frobenius
-  elements and the inertia group of `A` in terms of `w`.
+* `New.isFrob_iff_of_forall_mem_iff`: Frobenius elements of `A` in terms of `w`. Applying
+  `mem_inertiaGroup_iff` gives the inertia-group condition from the case `q = 1`.
 * `New.isPlaceOver_iff_isEquiv_adicAbv`: `A` lies over `v` iff `w.under K` is equivalent to the
   `v`-adic absolute value `NumberField.HeightOneSpectrum.adicAbv K v`.
 
