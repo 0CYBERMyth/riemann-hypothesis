@@ -241,14 +241,14 @@ lemma gridLevelForms_eq_map_transposedChain :
   rintro z ⟨hz_orth, hz_level⟩
   -- `y` is the conjugate of `z`, `U` its chain of lifts, and `φ` the conjugate of `U`.
   let y : D.triangleBase true := ⟨conjForm (isConjKernelPair_gridKernel (by simp) true).2 z,
-    mem_levelSpace_formRep_iff.2 fun k hk g ↦
-      congrArg star (mem_levelSpace_formRep_iff.1 hz_level k hk g)⟩
+    (conjForm_mem_levelSpace_iff _).2 hz_level⟩
   let U := weightedChain (fun ϑ n ↦ (D.triangleGLCard true ϑ n : ℝ)) (D.triangleLift true) 1 0 D.m y
   let φ := conjForm (isConjKernelPair_gridKernel (by simp) false).2 U
-  have φ_mem : φ ∈ D.gridLevelForms D.m := mem_levelSpace_formRep_iff.2 fun k hk g ↦
-    congrArg star <| congrFun (congrArg Subtype.val <|
-      D.triangleRep_weightedChain_eq_self true 1 (NeZero.ne D.m) le_rfl y ⟨k, hk.1⟩
-        ((mem_principalLevel_iff gridModulus_one_ideal _).1 hk)) g
+  have φ_mem : φ ∈ D.gridLevelForms D.m :=
+    (conjForm_mem_levelSpace_iff _).2 fun k ↦
+      (D.triangleRep_weightedChain_eq_self true 1 (NeZero.ne D.m) le_rfl y ⟨k.val, k.property.1⟩
+        ((mem_principalLevel_iff gridModulus_one_ideal _).1 k.property)).trans
+        (one_smul ℂ U).symm
   -- By transposition, `⟪U, U⟫ = ⟪z, Θ^♭ φ⟫ = 0`, so `U = 0` and hence `z = 0`.
   have h := D.integral_transposedChain_mul_weightedChain true 1 le_rfl y φ
   simp only [transposedChain_self, mul_comm (D.transposedChain 1 true 0 φ _)] at h
@@ -376,13 +376,14 @@ lemma IsFlatRestriction.integral_lowerChainUpTo {g : GInf D.E (D.gridSigns true 
     conjForm (isConjKernelPair_gridKernel (by simp) true).2 y'Lift
   have h_level : y'Lift_conj ∈
       levelSpace ((D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 false))
-        (levelY ϑ 0) := by
-    refine mem_levelSpace_formRep_iff.2 fun k hk x ↦ ?_
-    have h_fix :
-        (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 true) k y'Lift = y'Lift :=
-      D.formRep_transposedChain_eq_self false ϑ (Nat.pos_of_neZero D.m) y' ⟨k, (mem_levelOf.1 hk).1⟩
-        ((LevelPlaces.ker_reductionGL_eq _).ge (mem_levelOf.1 hk).2)
-    exact congrArg (fun F : D.GridForm false 0 0 ↦ star (F x)) h_fix
+        (levelY ϑ 0) :=
+    (conjForm_mem_levelSpace_iff _).2 fun k ↦ by
+      have h_fix : (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 true) k.val y'Lift =
+          y'Lift :=
+        D.formRep_transposedChain_eq_self false ϑ (Nat.pos_of_neZero D.m) y'
+          ⟨k.val, (mem_levelOf.1 k.property).1⟩
+          ((LevelPlaces.ker_reductionGL_eq _).ge (mem_levelOf.1 k.property).2)
+      exact h_fix.trans (one_smul ℂ y'Lift).symm
   have h_restrict :
       ∫ x, y'Lift x * (r φ).val x ∂(D.spaceY 0).quotMeasure =
         diagonalPeriodForm ϑ zero_le g y'Lift (D.transposedChain 1 true 0 φ) := by
