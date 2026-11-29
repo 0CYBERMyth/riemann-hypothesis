@@ -271,7 +271,8 @@ theorem partialKernel_convIndicator_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel
         ((V.formRep e).asAlgebraHom a (b i)).val g * starRingEnd ℂ ((b i : V.Form e).val g') := by
   classical
   -- Both sides are linear in `a`, and for a group element `h` this is the case of `1_K` at `g h`.
-  let kernel := V.partialKernelLinear hB he.decay .univ g g'
+  let kernel :=
+    V.partialKernelLinear (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) he.decay .univ g g'
   change kernel (convIndicator hK.isOpen hK.isCompact a) = _
   have h_add (y y' : V.Form e) : (y + y').val g = y.val g + y'.val g := rfl
   have h_smul (c : ℂ) (y : V.Form e) : (c • y).val g = c * y.val g := rfl
