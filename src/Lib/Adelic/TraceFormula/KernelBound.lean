@@ -287,6 +287,7 @@ lemma integrable_majorant (φ : TestFunction (Gf E n)) {A : ℕ} (hA : 8 * card 
   have h_place : Integrable fun z : USign s ↦ (‖z.val.val‖ ^ A)⁻¹ :=
     ((integrable_two_div_norm_pow (ε := s) hA).const_mul (2 ^ A)⁻¹).congr
       (.of_forall fun z ↦ by simp [div_eq_mul_inv, mul_pow])
+  -- `(… :)` elaborates the product lemma before it is unified with the stated integrand.
   have h_inf : Integrable fun z : GInf E s ↦ ∏ w : InfinitePlace E, (‖(z w).val.val‖ ^ A)⁻¹ :=
     (Integrable.fintype_prod fun _ : InfinitePlace E ↦ h_place :)
   obtain ⟨h_const, h_compact, -⟩ := φ.property
