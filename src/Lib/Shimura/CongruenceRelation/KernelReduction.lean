@@ -449,11 +449,10 @@ lemma IsLieLine.exists_detects_tangent {R : Type} [CommRing R] [Algebra R k]
     forall_imp_iff_exists_imp.mp id
   refine ⟨T, fun v hv hvT a ↦ ?_⟩
   -- As `c * (star β - b) = 1` on points of `Spec S`, `v - p = L m` for some `m`: `v = m • v₀`.
-  -- (The calls below leave out `Spec.map_comp`: with `← Spec.map_comp_assoc` it makes simp loop.)
+  have : Mono ι := Over.mono_of_mono_left ι
   have h_tangent : specOver.map (fstHom R k k) ≫ (c • (specOver.map v ≫ ι - p)) = 0 := by
-    simp [p, hv, specOver.map, OverMorphism.ext_iff, cancel_mono, Spec.map_inj,
-      CommRingCat.hom_ext_iff, RingHom.ext_iff, AddGrpObj.comp_sub, ← Spec.map_comp_assoc,
-      sub_eq_zero_of_eq, -Spec.map_comp]
+    simp [p, hv, AddGrpObj.comp_sub, specOver.map_comp_assoc, sub_eq_zero_of_eq, cancel_mono,
+      map_bijective.injective.eq_iff, AlgHom.ext_iff]
   obtain ⟨m, hm⟩ := hL.exists_smul_eq (c • (specOver.map v ≫ ι - p)) h_tangent
   -- With `σ` the substitution `ε ↦ m ε`, `hm` says `(1 - r d) • (v - p) + σ ≫ p = σ ≫ v₀` on `ι`.
   have h_v_eq : (1 - r * d) • (specOver.map v ≫ ι - p) +
@@ -464,9 +463,9 @@ lemma IsLieLine.exists_detects_tangent {R : Type} [CommRing R] [Algebra R k]
       ← hv₀] at hm
     exact hm
   have h_scale : ∀ a : S, (v a).fst = (v₀ a).fst ∧ (v a).snd = m * (v₀ a).snd := by
-    simpa [sub_smul, mul_smul, smul_sub, h_tors, p, sub_add, specOver.map, OverMorphism.ext_iff,
-      cancel_mono, Spec.map_inj, CommRingCat.hom_ext_iff, RingHom.ext_iff, TrivSqZeroExt.ext_iff,
-      ← Spec.map_comp_assoc, sub_eq_zero_of_eq, -Spec.map_comp] using h_v_eq
+    simpa [sub_smul, mul_smul, smul_sub, h_tors, p, sub_add, specOver.map_comp_assoc,
+      cancel_mono, map_bijective.injective.eq_iff, AlgHom.ext_iff, TrivSqZeroExt.ext_iff,
+      sub_eq_zero_of_eq] using h_v_eq
   -- `m * (v₀ T).snd = 0`, so either `m = 0` or `v₀` is the zero tangent vector
   obtain ⟨-, hT_snd⟩ := h_scale T
   obtain ⟨-, ha_snd⟩ := h_scale a
