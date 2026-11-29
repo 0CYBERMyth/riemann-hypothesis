@@ -87,15 +87,18 @@ this ring it is cut off at `0` and is not additive.) -/
 lemma ellVal_val_mul (x y : intQpBar ℓ) : ellVal (x * y).val = ellVal x.val + ellVal y.val :=
   ellVal_mul_eq_add_of_norm_le_one (norm_coe_le_one x) (norm_coe_le_one y)
 
+/-- If two elements of `ℚ̄_ℓ` have truncated valuation at least `M`, so does their sum. -/
+lemma le_ellVal_add {a b : PadicAlgCl ℓ} {M : ℝ≥0∞} (ha : M ≤ ellVal a) (hb : M ≤ ellVal b) :
+    M ≤ ellVal (a + b) := by
+  obtain h | h := le_max_iff.1 (IsUltrametricDist.norm_add_le_max a b)
+  · exact ha.trans (ellVal_le_ellVal h)
+  · exact hb.trans (ellVal_le_ellVal h)
+
 /-- The ultrametric inequality for `v = ellVal` on the integral elements `ℤ̄_ℓ = intQpBar ℓ`:
 `min(v(x), v(y)) ≤ v(x + y)`. -/
 lemma min_ellVal_le_ellVal_add (x y : intQpBar ℓ) :
-    min (ellVal x.val) (ellVal y.val) ≤ ellVal (x + y).val := by
-  obtain h | h := le_total (ellVal x.val) (ellVal y.val)
-  · have h_dvd : x ∣ x + y := dvd_add dvd_rfl (dvd_iff_ellVal_le.2 h)
-    exact min_le_of_left_le (dvd_iff_ellVal_le.1 h_dvd)
-  · have h_dvd : y ∣ x + y := dvd_add (dvd_iff_ellVal_le.2 h) dvd_rfl
-    exact min_le_of_right_le (dvd_iff_ellVal_le.1 h_dvd)
+    min (ellVal x.val) (ellVal y.val) ≤ ellVal (x + y).val :=
+  le_ellVal_add (min_le_left _ _) (min_le_right _ _)
 
 /-- The valuation `v = ellVal`, with `v(ℓ) = 1`, as an additive valuation on `ℤ̄_ℓ = intQpBar ℓ`,
 the ring of integral elements of `ℚ̄_ℓ`. -/

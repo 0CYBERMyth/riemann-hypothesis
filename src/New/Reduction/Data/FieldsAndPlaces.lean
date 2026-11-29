@@ -101,9 +101,11 @@ instance instPrimeSevenModEight : PrimeSevenModEight P.d where
 /-- The number `l₀`: for `s ≥ 1`, the least power of `3` above `27 s`. -/
 def _root_.New.l₀ (s : ℕ) : ℕ := 3 ^ (Nat.log 3 s + 4)
 
+/-- For every natural number `s`, `27 * s` is strictly less than `l₀ s`. -/
 lemma _root_.New.mul_lt_l₀ (s : ℕ) : 27 * s < l₀ s := by
   simpa only [l₀, TauCeti.OneSidedBound.l₀_def] using TauCeti.OneSidedBound.lt_l₀ s
 
+/-- For nonzero `s`, `l₀ s` is at most `81 * s`. -/
 lemma _root_.New.l₀_le_mul {s : ℕ} (hs : s ≠ 0) : l₀ s ≤ 81 * s := by
   simpa only [l₀, TauCeti.OneSidedBound.l₀_def] using TauCeti.OneSidedBound.l₀_le hs
 
@@ -111,6 +113,7 @@ lemma _root_.New.l₀_le_mul {s : ℕ} (hs : s ≠ 0) : l₀ s ≤ 81 * s := by
 def _root_.New.towerDeg : ℕ := 3 ^ (Nat.log 3 s + 5) * 2 ^ s
   deriving NeZero
 
+/-- The tower degree `towerDeg s` equals `3 * l₀ s * 2 ^ s`. -/
 lemma _root_.New.towerDeg_eq (s : ℕ) : towerDeg s = 3 * l₀ s * 2 ^ s := by
   simpa only [towerDeg, l₀, TauCeti.OneSidedBound.towerDeg_def, TauCeti.OneSidedBound.l₀_def] using
     (TauCeti.OneSidedBound.towerDeg_eq s).symm
@@ -121,8 +124,10 @@ abbrev q₁ : ℕ := P.q₀ * towerDeg s
 private lemma toTauCeti_q₁ : P.toTauCeti.q₁ s = P.q₁ s := by
   rw [TauCeti.OneSidedBound.Parameters.q₁_def, TauCeti.OneSidedBound.towerDeg_eq]; rfl
 
+/-- The modulus `P.q₀` is even. -/
 lemma two_dvd_q₀ : 2 ∣ P.q₀ := P.toTauCeti.two_dvd_q₀
 
+/-- The modulus `P.q₀` is divisible by `3`. -/
 lemma three_dvd_q₀ : 3 ∣ P.q₀ := P.toTauCeti.three_dvd_q₀
 
 /-- Let `P : Parameters` consist of the modulus `q₀` and the prime `d ≡ q₀/2 - 1 mod q₀`. Every
@@ -163,6 +168,7 @@ lemma q₁_mul_d_dvd_q₂ {P : Parameters} {s : ℕ} : q₁ P s * P.d ∣ P.q₂
   have h := P.toTauCeti.q₁_mul_d_dvd_q₂ s
   rwa [P.toTauCeti_q₁, TauCeti.OneSidedBound.Parameters.q₂_def] at h
 
+/-- The order `P.q₁ s` and the prime `P.d` are coprime. -/
 lemma coprime_q₁_d : (P.q₁ s).Coprime P.d :=
   P.toTauCeti_q₁ s ▸ P.toTauCeti.coprime_q₁_d s
 

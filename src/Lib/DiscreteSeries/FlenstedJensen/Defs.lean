@@ -239,17 +239,22 @@ variable {α β : Type*} [Fintype α] [Fintype β] (a : α → ℤˣ) {b : β �
 @[local simp]
 def negCount : ℕ := Fintype.card {x // a x = -1}
 
+/-- The sign vectors `-a` and `a` have, together, as many negative signs as there are indices. -/
 lemma negCount_neg_add : negCount (-a) + negCount a = Fintype.card α := by
   simp [← units_ne_iff_eq_neg, card_subtype_le]
 
+/-- The number of negative signs of `a ⊕ᵥ b` is the sum of those of `a` and of `b`. -/
 @[simp]
 lemma negCount_sumElim : negCount (a ⊕ᵥ b) = negCount a + negCount b :=
   (card_congr subtypeSum).trans card_sum
 
+/-- The constant sign vector `1` has no negative signs. -/
 lemma negCount_one : negCount (1 : α → ℤˣ) = 0 := by simp
 
+/-- The constant sign vector `-1` has a negative sign at every index. -/
 lemma negCount_neg_one : negCount (-1 : α → ℤˣ) = Fintype.card α := by simp
 
+/-- The sign vector `1` has no negative signs and `-1` has as many as there are indices. -/
 @[simp]
 lemma negCount_one_and_neg_one :
     negCount (1 : α → ℤˣ) = 0 ∧ negCount (-1 : α → ℤˣ) = Fintype.card α :=
@@ -360,6 +365,7 @@ theorem abs_lowestKType_le (hg : l.HasGap h) {L : ℕ} (hL : ∀ a : n, |l a| �
   have h_eq : |twoRho l (fun a b : n ↦ ε a = ε b) a| ≤ Fintype.card n := abs_twoRho_le _ a l
   grind [hL a]
 
+/-- A parameter of gap `h` is also a parameter of every smaller gap `h'`. -/
 theorem HCParam.HasGap.mono (hg : l.HasGap h) (h_le : h' ≤ h) : l.HasGap h' :=
   { hg with gap i j h_ne := by linarith [hg.gap i j h_ne] }
 
@@ -370,11 +376,14 @@ well. -/
 theorem HCParam.HasGap.signs_one (hg : l.HasGap h) : l.compactForm.HasGap h :=
   { hg with gap := by simp }
 
+/-- If `l` is a parameter of gap `h`, then so is `-l`. -/
 theorem HCParam.HasGap.neg (hg : l.HasGap h) : (-l).HasGap h where
   injective := neg_injective.comp hg.injective
   parity i := by grind [hg.parity i, Pi.neg_apply]
   gap i j h_ne := by simpa [abs_sub_comm, neg_add_eq_sub] using hg.gap i j h_ne
 
+/-- For a parameter `l` with a gap, the lowest K-type vector of `-l` is the negative of that of
+`l`. -/
 @[simp]
 theorem lowestKType_neg (hg : l.HasGap h) : (-l).lowestKType = -l.lowestKType := by
   funext i

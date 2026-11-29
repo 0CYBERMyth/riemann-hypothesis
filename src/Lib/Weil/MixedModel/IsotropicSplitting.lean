@@ -691,22 +691,30 @@ section
 
 omit [WeilData E]
 
+/-- The adelic matrix of a Levi element acts on the three blocks `k`, `ι`, and `l` by
+`a`, `g₀`, and `(a⁻¹)ᴴ`, respectively. -/
+lemma adeleMatrix_levi (a : GL p (𝔸 E)) (g₀ : G E s₀) :
+    (D.levi (a, g₀)).adeleMatrix =
+      D.kAdelic * a.val * D.kCoord + D.iAdelic * g₀.adeleMatrix * D.iCoord +
+        D.lAdelic * a⁻¹.valᴴ * D.lCoord := by
+  simp only [levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+
 /-- The Levi element of `(a, g)` sends the adelic frame `l` to `l (a⁻¹)ᴴ`. -/
 lemma levi_mul_lAdelic (a : GL p (𝔸 E)) (g : G E s₀) :
     (D.levi (a, g)).adeleMatrix * D.lAdelic = D.lAdelic * a⁻¹.valᴴ := by
-  -- Unfold the Levi element to its matrix first, so that `simp` does not rewrite inside `levi`.
-  simp only [levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+  -- Rewrite to the block form first, so that `simp` does not rewrite inside `levi`.
+  rw [D.adeleMatrix_levi]
   simp [Matrix.mul_assoc, Matrix.add_mul]
 
 /-- The Levi element of `(a, g)` sends the embedded copy `ι` of `V₀` to `ι g`. -/
 lemma levi_mul_iAdelic (a : GL p (𝔸 E)) (g : G E s₀) :
     (D.levi (a, g)).adeleMatrix * D.iAdelic = D.iAdelic * g.adeleMatrix := by
-  simp only [levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+  rw [D.adeleMatrix_levi]
   simp [Matrix.mul_assoc, Matrix.add_mul]
 
 /-- The Levi element of `(a, g)` acts on the adelic frame `k` by `a`. -/
 lemma actsOnFrame_levi (a : GL p (𝔸 E)) (g : G E s₀) : D.ActsOnFrame (D.levi (a, g)) a.val := by
-  simp only [ActsOnFrame, levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+  rw [ActsOnFrame, D.adeleMatrix_levi]
   simp [Matrix.mul_assoc, Matrix.add_mul]
 
 end
