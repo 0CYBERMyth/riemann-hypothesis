@@ -1,8 +1,10 @@
 module
 
+import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
+import TauCeti.AlgebraicGeometry.Group.Smooth
 public import Lib.Shimura.ThetaNormality.RiemannRelation
 public import Lib.Shimura.Uniformisation.TorusModel
 public import Lib.Adelic.Hecke.ClassSums
@@ -193,16 +195,14 @@ lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [
   obtain ⟨x, hyx, hx⟩ : ∃ x : A.left, y ⤳ x ∧ π x = t (closedPoint k) :=
     π.isClosedMap.specializingMap h_spec
   refine hyx.mem_open π.smoothLocus.is_open' ?_
-  -- The fibre along t is a reduced group over an algebraically closed field: its smooth locus is
-  -- dense, hence non-empty, and translations spread smoothness to the whole group.
+  -- The fibre is a reduced group scheme over an algebraically closed field.
   have h_geom : Smooth (pullback.snd π t) := by
-    have h_dense : Dense ((pullback.snd π t).smoothLocus : Set ↥(Limits.pullback π t)) :=
-      (pullback.snd π t).dense_smoothLocus_of_perfectField
-    -- The fibre is non-empty: it contains a point over `x`.
-    have h_nonempty : Nonempty (pullback.snd π t).smoothLocus :=
-      (h_dense.nonempty_iff.mpr (Pullback.exists_preimage_pullback x _ hx).nonempty).to_subtype
-    refine (pullbackAddObj t).property_of_isOpenImmersion _ (Opens.ι _) h_nonempty ?_
-    simp [π, ← smoothLocus_eq_top_iff, ← preimage_smoothLocus_eq]
+    let G := Over.mk (pullback.snd π t)
+    let : AddObj G := pullbackAddObj t
+    -- Write the group law multiplicatively on the same functor of points.
+    let : GrpObj G := GrpObj.ofRepresentableBy G (yonedaAddGrpObj G ⋙ AddGrpCat.toGrp)
+      (yonedaAddGrpObjRepresentableBy G)
+    exact TauCeti.AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed_of_isReduced _
   obtain ⟨U, hU, htU⟩ : ∃ V : S.Opens, IsAffineOpen V ∧ LandsIn t V := exists_isAffineOpen_landsIn t
   have hxU : π x ∈ U := by
     simpa only [hx] using landsIn_iff_mem.mp htU
