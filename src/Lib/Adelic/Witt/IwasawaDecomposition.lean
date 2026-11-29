@@ -85,6 +85,7 @@ noncomputable def New.maxCompact : Subgroup (G E s) :=
 
 variable {E s}
 
+/-- The maximal compact subgroup `maxCompact E s` is compact in `G E s`. -/
 lemma New.isCompact_maxCompact : IsCompact (maxCompact E s : Set (G E s)) := by
   -- It is a product of copies of the compact group U(diag s) ∩ U(n) with the compact group
   -- `stdLevel`.
