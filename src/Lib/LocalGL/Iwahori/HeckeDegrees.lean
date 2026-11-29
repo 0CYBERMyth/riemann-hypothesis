@@ -296,6 +296,28 @@ lattice. -/
 def partialHecke (ρ : Representation ℂ (GL (Fin N) (LocField w)) V) (r j : ℕ) : End ℂ V :=
   heckeFun ρ (localIntGL (Fin N) w) ((partialCosets r j).indicator 1)
 
+/-- `partialCosets m j` is stable under left multiplication by the parahoric subgroup
+`blockParahoric (fun i ↦ i + 1 - m)` and under right multiplication by `GL N (𝒪)`
+(`localIntGL`). -/
+private lemma mul_mul_mem_partialCosets {l : GL (Fin N) (LocField w)}
+    (hl : l ∈ localIntGL (Fin N) w) (hk : k ∈ blockParahoric fun i ↦ i + 1 - m)
+    (hg : g ∈ partialCosets m j) : k * g * l ∈ partialCosets m j := by
+  obtain ⟨hg_basic, hg_cols⟩ := hg
+  obtain ⟨hk_int, -⟩ := mem_blockParahoric.mp hk
+  refine ⟨mul_mul_mem_basicDoubleCoset hg_basic hk_int hl, fun b a hb ↦ ?_⟩
+  -- Every term of the entry `(i, b)` of `g⁻¹ * k⁻¹` is integral, for a column `b < m`.
+  have h_term (i c : Fin N) : v (g⁻¹ i c) * v (k⁻¹ c b) ≤ 1 := by
+    by_cases hc : c.val < m
+    · exact mul_le_one' (hg_cols c i hc) (hk_int.isIntMatrix_inv c b)
+    · -- Here `v (g⁻¹ i c) ≤ exp 1` only, but `k⁻¹ c b` lies in the maximal ideal as `b < m ≤ c`.
+      have h_small : v (k⁻¹ c b) < 1 := (mem_blockParahoric.mp (inv_mem hk)).2 c b (by lia)
+      obtain ⟨-, hg_inv_le, -⟩ := hg_basic
+      grw [hg_inv_le]
+      simpa [← lt_mul_exp_iff_le] using h_small
+  -- `(k * g * l)⁻¹ = l⁻¹ * (g⁻¹ * k⁻¹)` and `l⁻¹` is integral.
+  exact 𝒪[LocField w].sum_mem fun i _ ↦ mul_mem (hl.isIntMatrix_inv a i)
+    (v.map_sum_le fun c _ ↦ (map_mul v _ _).trans_le (h_term i c))
+
 /-- `partialCosets m j` is the set of `g` in the basic double coset of colength `j` whose lattice
 `g 𝒪^N` contains the first `m` standard basis vectors. This set is (a) invariant under left
 multiplication by the parahoric subgroup `blockParahoric (fun i ↦ i + 1 - m)`, whose first block has
@@ -311,22 +333,8 @@ lemma mul_mem_partialCosets_iff :
   -- Prove stability; for `k` and for `k⁻¹` it gives both directions of each equivalence.
   have h_mul_mul_mem (g k l : GL (Fin N) (LocField w)) (hl : l ∈ localIntGL (Fin N) w)
       (hk : k ∈ blockParahoric fun i ↦ i + 1 - m) (hg : g ∈ partialCosets m j) :
-      k * g * l ∈ partialCosets m j := by
-    obtain ⟨hg_basic, hg_cols⟩ := hg
-    obtain ⟨hk_int, -⟩ := mem_blockParahoric.mp hk
-    refine ⟨mul_mul_mem_basicDoubleCoset hg_basic hk_int hl, fun b a hb ↦ ?_⟩
-    -- Every term of the entry `(i, b)` of `g⁻¹ * k⁻¹` is integral, for a column `b < m`.
-    have h_term (i c : Fin N) : v (g⁻¹ i c) * v (k⁻¹ c b) ≤ 1 := by
-      by_cases hc : c.val < m
-      · exact mul_le_one' (hg_cols c i hc) (hk_int.isIntMatrix_inv c b)
-      · -- Here `v (g⁻¹ i c) ≤ exp 1` only, but `k⁻¹ c b` lies in the maximal ideal as `b < m ≤ c`.
-        have h_small : v (k⁻¹ c b) < 1 := (mem_blockParahoric.mp (inv_mem hk)).2 c b (by lia)
-        obtain ⟨-, hg_inv_le, -⟩ := hg_basic
-        grw [hg_inv_le]
-        simpa [← lt_mul_exp_iff_le] using h_small
-    -- `(k * g * l)⁻¹ = l⁻¹ * (g⁻¹ * k⁻¹)` and `l⁻¹` is integral.
-    exact 𝒪[LocField w].sum_mem fun i _ ↦ mul_mem (hl.isIntMatrix_inv a i)
-      (v.map_sum_le fun c _ ↦ (map_mul v _ _).trans_le (h_term i c))
+      k * g * l ∈ partialCosets m j :=
+    mul_mul_mem_partialCosets hl hk hg
   refine ⟨fun hk ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩, fun hk ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
   · simpa using h_mul_mul_mem (k * g) k⁻¹ 1 (one_mem _) (inv_mem hk) h
   · simpa using h_mul_mul_mem g k 1 (one_mem _) hk h

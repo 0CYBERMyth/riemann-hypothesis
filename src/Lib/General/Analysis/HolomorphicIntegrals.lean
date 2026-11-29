@@ -48,7 +48,7 @@ submersions, and Hua's bound for negative powers of determinants.
   for a finite Borel measure μ.
 * `New.analyticAt_of_eventually_differentiableAt`: a map between finite-dimensional complex spaces
   that is differentiable near p is analytic at p.
-* `New.eventually_differentiableAt_integral`: an integral of holomorphic functions of a parameter in
+* `New.analyticAt_integral`: an integral of holomorphic functions of a parameter in
   a finite-dimensional space, dominated by an integrable function, is holomorphic.
 * `New.lintegral_norm_det_add_inv_pow_le`: Hua's bound for the integral of a negative power of
   `|det (G + Yᴴ Y)|`, where `Y = S X + c`, for at least seven columns; a corollary of Tau Ceti's
@@ -304,22 +304,21 @@ lemma New.norm_sub_le_of_holomorphic_bdd {f : E → F} {c : E} {r B : ℝ}
       ((norm_sub_le_of_le (hf_bound w hw) (hf_bound c hc)).trans_eq (two_mul B).symm)
   simpa [dist_eq_norm] using dist_le_div_mul_dist_of_mapsTo_ball hf_diff h_maps hz
 
-/-- Holomorphy of a parameter integral, the parameter `w` lying in a finite-dimensional space `E`.
-Let each `f w : X → F` be a.e. strongly measurable for the measure `μ`, and for all `w` near `z`
-and all `x` let `f · x` be complex differentiable at `w` with `‖f w x‖ ≤ g x`, `g` integrable.
-Then `w ↦ ∫ f w x dμ` is differentiable at all `w` near `z`. -/
-lemma New.eventually_differentiableAt_integral {f : E → X → F} {z : E} {g : X → ℝ}
+/-- Holomorphy of a parameter integral over a finite-dimensional parameter space `E`.
+Suppose each `f w : X → F` is a.e. strongly measurable for `μ`. If for all `w` near `z` and all
+`x`, the map `f · x` is complex differentiable at `w` and satisfies `‖f w x‖ ≤ g x` for an
+integrable `g`, then `w ↦ ∫ f w x dμ` is analytic at `z`. -/
+lemma New.analyticAt_integral {f : E → X → F} {z : E} {g : X → ℝ}
     [FiniteDimensional ℂ E] (hg : Integrable g μ) (hf : ∀ w : E, AEStronglyMeasurable (f w) μ)
     (h_dom : ∀ᶠ w : E in nhds z, ∀ x : X, DifferentiableAt ℂ (f · x) w ∧ ‖f w x‖ ≤ g x) :
-    ∀ᶠ w : E in nhds z, DifferentiableAt ℂ (fun u : E ↦ ∫ x : X, f u x ∂μ) w := by
+    AnalyticAt ℂ (fun u : E ↦ ∫ x : X, f u x ∂μ) z := by
   obtain ⟨U, hU, h_open, hz⟩ := _root_.eventually_nhds_iff.1 h_dom
   have h_analytic : AnalyticOnNhd ℂ (fun w : E ↦ ∫ x : X, f w x ∂μ) U :=
     TauCeti.analyticOnNhd_integral_of_dominated h_open (fun w _ ↦ hf w)
       (fun _ hw ↦ ⟨U, h_open.mem_nhds hw, g, hg,
         ae_of_all μ fun x v hv ↦ (hU v hv x).2⟩)
       (ae_of_all μ fun x w hw ↦ (hU w hw x).1.differentiableWithinAt)
-  filter_upwards [h_open.mem_nhds hz] with w hw
-  exact (h_analytic w hw).differentiableAt
+  exact h_analytic z hz
 
 /-- A Mellin integral that converges at two points converges between them. Let N > 0 be a
 measurable function on X and T a complex-valued function on X. If the norm of T·N^s has finite
@@ -355,11 +354,10 @@ lemma New.analyticOnNhd_integral_mul_rpow {T : X → ℂ} {N : X → ℝ} {s t :
   refine ⟨fun z hz ↦ h_bound.mono' (h_meas z) (h_dom z hz), ?_, fun z hz ↦ ?_⟩
   · exact continuousOn_of_dominated (fun z _ ↦ h_meas z) h_dom h_bound
       (.of_forall fun a ↦ .const_mul (.const_cpow (by fun_prop) (.inl (h_ne a))) (T a))
-  · -- The integral is complex differentiable near an inner point, hence analytic there;
-    -- restrict to the real line.
+  · -- Use holomorphy of dominated integrals, then restrict to the real line.
     have h_near : ∀ᶠ w in nhds (z : ℂ), w.re ∈ Icc s t := continuous_re.tendsto z (by simpa)
-    exact (analyticAt_of_eventually_differentiableAt (eventually_differentiableAt_integral h_bound
-      h_meas (h_near.mono h_strip))).restrictScalars.comp (ofRealCLM.analyticAt z)
+    exact (analyticAt_integral h_bound h_meas (h_near.mono h_strip)).restrictScalars.comp
+      (ofRealCLM.analyticAt z)
 
 end HolomorphicIntegral
 

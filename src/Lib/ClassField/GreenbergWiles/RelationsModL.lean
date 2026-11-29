@@ -1,6 +1,7 @@
 module
 
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Algebra.Module.Torsion.EulerQuotient
 public import Lib.ClassField.GreenbergWiles.Relations
 public import Lib.ClassField.GreenbergWiles.SplitPrimeReciprocity
 import Lib.Adelic.Adeles.StrongApproximation
@@ -51,15 +52,11 @@ lemma card_torsionBy_le_of_surjective {Y B : Type} [AddCommGroup Y] [AddCommGrou
     (ℓ : ℕ) {p : Y →+ B} (hp : Surjective p) :
     Nat.card (Submodule.torsionBy ℕ B ℓ) ≤ Nat.card (Submodule.torsionBy ℕ Y ℓ) := by
   have : Finite B := .of_surjective p hp
-  let mulY : Y →+ Y := ℓ • .id Y
-  let mulB : B →+ B := ℓ • .id B
-  have h_map : mulY.range.map p = mulB.range := by
-    ext b
-    simp [mulY, mulB, hp.exists]
-  calc Nat.card mulB.ker = mulB.range.index := AddSubgroup.index_range.symm
-    _ ≤ mulY.range.index := Nat.le_of_dvd (Nat.pos_of_ne_zero AddSubgroup.index_ne_zero_of_finite)
-      (by simpa only [h_map] using mulY.range.index_map_dvd hp)
-    _ = Nat.card mulY.ker := AddSubgroup.index_range
+  have : Finite (QuotSMulTop (ℓ : ℤ) Y) := Quotient.finite _
+  -- For finite A, A[ℓ] has the same order as A/ℓA. The map Y/ℓY → B/ℓB is onto.
+  simpa [TauCeti.natCard_quotSMulTop_eq_natCard_torsionBy, Submodule.mem_torsionBy_iff] using
+    Nat.card_le_card_of_surjective _
+      (QuotSMulTop.map_surjective (ℓ : ℤ) (f := p.toIntLinearMap) hp)
 
 namespace RelationSetting
 

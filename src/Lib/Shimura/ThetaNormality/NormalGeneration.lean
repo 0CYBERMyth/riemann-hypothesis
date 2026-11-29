@@ -194,6 +194,82 @@ private lemma exists_ne_zero_forall_div_mem_range (O : Type*) {K : Type*} [CommR
     rw [Valuation.mem_integer_iff, map_div₀]
     exact div_le_one_of_le₀ (h_max j') zero_le
 
+/-- Weighted orthogonality expansion for theta translates indexed by the finite quotient
+`G = B.dualLattice ⧸ L`, with weights `c` and inverses `e` satisfying
+`algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1`. -/
+private lemma IsAppellHumbert.weighted_shift_expand {O : Type*} [CommRing O] [Algebra O ℂ]
+    {c : V → ℂ} {e : (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) → O}
+    [Fintype (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup)]
+    (he_mul : ∀ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
+      algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1)
+    (x y : B.thetaSpace χ) (z : V) (q : ℂ) :
+    (Nat.card (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) : O) •
+        (x.val z / q) • y.val =
+      finrank ℂ (B.thetaSpace χ) •
+        ∑ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
+          e s • (((c (-s.out) • hB.thetaShiftEnd (-s.out)) y).val z / q) •
+            c s.out • B.thetaShift s.out x := by
+  let H : AddSubgroup B.dualLattice := (L.submoduleOf B.dualLattice).toAddSubgroup
+  let G : Type := B.dualLattice ⧸ H
+  funext w
+  -- The family is a set of representatives `s.out`, which translation by `t` permutes modulo `L`.
+  have h_perm (t : B.dualLattice) : ∃ e : G ≃ G, ∀ s : G, (t + s.out - (e s).out).val ∈ L :=
+    ⟨.addLeft ↑t, fun s ↦ (eq_iff_sub_mem (N := H)).mp (by simp)⟩
+  have orthogonality := sum_shift_mul_shift G (fun s ↦ s.out) h_perm x y z w
+  trans q⁻¹ * (card G * x.val z * y.val w)
+  · rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def, smul_eq_mul, Nat.card_eq_fintype_card,
+      map_natCast, div_eq_mul_inv]
+    ring
+  · -- Termwise, the weights cancel by `e s * c s * c (-s) = 1`.
+    rw [← orthogonality, ← hB.finrank_thetaSpace_sq, Nat.sqrt_eq', Finset.mul_sum,
+      Finset.mul_sum]
+    simp only [Pi.smul_apply, Finset.sum_apply, Algebra.smul_def, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun s _ ↦ ?_
+    exact (mul_mul_div_mul_eq_inv_mul_of_mul_mul_eq_one (he_mul s) _ _ _ _).symm
+
+/-- For a nonzero finite family `u` of theta functions and a point `z` where some theta function `x`
+does not vanish, one weighted translate `(c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)` is nonzero
+at `z` and its value at `z` divides all other translate values at `z` over the valuation ring
+`O`. -/
+private lemma IsAppellHumbert.exists_max_weighted_shift_eval {O : Type*} [CommRing O] [IsDomain O]
+    [ValuationRing O] [Algebra O ℂ] [IsFractionRing O ℂ] {c : V → ℂ}
+    {e : (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) → O}
+    [Fintype (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup)]
+    (he_mul : ∀ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
+      algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1)
+    {x : B.thetaSpace χ} {z : V} (hx : x.val z ≠ 0)
+    {ι : Type} [Finite ι] {u : ι → B.thetaSpace χ} {k : ι} (hu : u k ≠ 0) :
+    ∃ (j : ι) (s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup),
+      ((c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)).val z ≠ 0 ∧
+      ∀ (j' : ι) (s' : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup), ∃ b : O,
+        algebraMap O ℂ b =
+          ((c (-s'.out) • hB.thetaShiftEnd (-s'.out)) (u j')).val z /
+            ((c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)).val z := by
+  let G : Type := B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup
+  let A (s : G) : End ℂ (B.thetaSpace χ) := c (-s.out) • hB.thetaShiftEnd (-s.out)
+  have h_some : ∃ p : ι × G, (A p.snd (u p.fst)).val z ≠ 0 := by
+    by_contra! h_none
+    -- All values vanish, so the right side of `weighted_shift_expand` is `0`; the left is not.
+    have h_all_zero : ∀ (j' : ι) (s' : G),
+        ((c (-s'.out) • hB.thetaShiftEnd (-s'.out)) (u j')).val z = 0 :=
+      fun j' s' ↦ h_none (j', s')
+    have h_rhs : (Nat.card G : O) • (x.val z / 1) • (u k).val = 0 := by
+      rw [hB.weighted_shift_expand he_mul x (u k) z 1]
+      simp only [h_all_zero, zero_div, zero_smul, smul_zero, Finset.sum_const_zero]
+    have h_uk : (u k).val = 0 := by
+      rw [div_one] at h_rhs
+      have h_ne : (algebraMap O ℂ (Nat.card G : O)) ≠ 0 := by
+        rw [map_natCast]
+        exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+      have h1 : x.val z • (u k).val = 0 := by
+        have h_smul : algebraMap O ℂ (Nat.card G : O) • (x.val z • (u k).val) = 0 := by
+          rwa [algebraMap_smul]
+        exact (smul_eq_zero.mp h_smul).resolve_left h_ne
+      exact (smul_eq_zero.mp h1).resolve_left hx
+    exact hu (Subtype.ext h_uk)
+  obtain ⟨⟨j, s⟩, h_ne, h_div⟩ := exists_ne_zero_forall_div_mem_range O h_some
+  exact ⟨j, s, h_ne, fun j' s' ↦ h_div (j', s')⟩
+
 /-- Let `O` be a valuation ring with fraction field `ℂ`, and `f`, `g` finite families of theta
 functions. Suppose that (a) a natural number that is a unit of `O` kills the dual lattice modulo
 `L`, (b) neither family is zero, and (c) the weights `c` are such that, for `a` in the dual lattice,
@@ -224,67 +300,24 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
     obtain ⟨e, he_eq⟩ := hc s.out s.out.property
     exact ⟨↑e⁻¹, by rw [mul_assoc, ← he_eq, ← map_mul, e.inv_mul, map_one]⟩
   choose e he_mul using inv_mem
-  -- `sum_shift_mul_shift`, divided by `q`, with the weights inserted by `e s * c s * c (-s) = 1`.
-  have expand (x y : B.thetaSpace χ) (q : ℂ) :
-      (Nat.card G : O) • (x.val z / q) • y.val =
-        finrank ℂ (B.thetaSpace χ) •
-          ∑ s, e s • ((A s y).val z / q) • c s.out • B.thetaShift s.out x := by
-    funext w
-    -- the family is a set of representatives `s.out`, which translation by `t` permutes modulo `L`
-    have h_perm (t : B.dualLattice) : ∃ e : G ≃ G, ∀ s : G, (t + s.out - (e s).out).val ∈ L :=
-      ⟨.addLeft ↑t, fun s ↦ (eq_iff_sub_mem (N := H)).mp (by simp)⟩
-    have orthogonality := sum_shift_mul_shift G (fun s ↦ s.out) h_perm x y z w
-    trans q⁻¹ * (card G * x.val z * y.val w)
-    · rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def, smul_eq_mul, Nat.card_eq_fintype_card,
-        map_natCast, div_eq_mul_inv]
-      ring
-    · -- termwise, the weights cancel by `e s * c s * c (-s) = 1`
-      rw [← orthogonality, ← hB.finrank_thetaSpace_sq, Nat.sqrt_eq', Finset.mul_sum,
-        Finset.mul_sum]
-      simp only [Pi.smul_apply, Finset.sum_apply, Algebra.smul_def, Finset.mul_sum, A]
-      refine Finset.sum_congr rfl fun s _ ↦ ?_
-      exact (mul_mul_div_mul_eq_inv_mul_of_mul_mul_eq_one (he_mul s) _ _ _ _).symm
-  -- Some value `A s (u j) z` of a non-zero family is not zero, or else all values vanish and
-  -- `expand` gives `f i z • u k = 0`. Then one of largest valuation divides all the others.
-  have exists_max {ι : Type} [Finite ι] {u : ι → B.thetaSpace χ} {k : ι} (hu : u k ≠ 0) :
-      ∃ (j : ι) (s : G), (A s (u j)).val z ≠ 0 ∧
-        ∀ (j' : ι) (s' : G), ∃ b : O,
-          algebraMap O ℂ b = (A s' (u j')).val z / (A s (u j)).val z := by
-    have h_some : ∃ p : ι × G, (A p.snd (u p.fst)).val z ≠ 0 := by
-      by_contra! h_none
-      -- all values vanish, so the right side of `expand` is `0`; the left is not, as
-      -- `f i z ≠ 0`, `u k ≠ 0` and the order of `G` is not zero
-      have h_all_zero : ∀ (j' : ι) (s' : G), (A s' (u j')).val z = 0 := fun j' s' ↦
-        h_none (j', s')
-      have h_rhs : (Nat.card G : O) • ((f i).val z / 1) • (u k).val = 0 := by
-        rw [expand (f i) (u k) 1]
-        simp only [h_all_zero, zero_div, zero_smul, smul_zero, Finset.sum_const_zero]
-      have h_uk : (u k).val = 0 := by
-        rw [div_one] at h_rhs
-        have h_ne : (algebraMap O ℂ (Nat.card G : O)) ≠ 0 := by
-          rw [map_natCast]
-          exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-        have h1 : (f i).val z • (u k).val = 0 := by
-          have h_smul : algebraMap O ℂ (Nat.card G : O) • ((f i).val z • (u k).val) = 0 := by
-            rwa [algebraMap_smul]
-          exact (smul_eq_zero.mp h_smul).resolve_left h_ne
-        exact (smul_eq_zero.mp h1).resolve_left hz
-      exact hu (Subtype.ext h_uk)
-    obtain ⟨⟨j, s⟩, h_ne, h_div⟩ := exists_ne_zero_forall_div_mem_range O h_some
-    exact ⟨j, s, h_ne, fun j' s' ↦ h_div (j', s')⟩
-  obtain ⟨i₀, s, f_ne, f_max⟩ := exists_max hf
-  obtain ⟨k₀, t, g_ne, g_max⟩ := exists_max hg
+  obtain ⟨i₀, s, f_ne, f_max⟩ := hB.exists_max_weighted_shift_eval he_mul hz hf
+  obtain ⟨k₀, t, g_ne, g_max⟩ := hB.exists_max_weighted_shift_eval he_mul hz hg
   let γ : ℂ := (A t (g k₀)).val z / (A s (f i₀)).val z
   refine ⟨γ, div_ne_zero g_ne f_ne, fun M hM ↦ ?_⟩
   have A_mem (r : G) (x : B.thetaSpace χ) (hx : x.val ∈ M) : (A r x).val ∈ M :=
     hM _ (-r.out).property _ hx
   refine ⟨fun hg_mem j ↦ ?_, fun hf_mem j ↦ ?_⟩
-  · -- take `x = A t (g k₀)`, `y = f j` and `q = A s (f i₀) z`, so that `x z / q = γ`
-    exact smul_mem_of_div_mem_range card_unit (expand (A t (g k₀)) (f j) _)
+  · -- Take `x = A t (g k₀)`, `y = f j` and `q = A s (f i₀) z`, so that `x z / q = γ`.
+    exact smul_mem_of_div_mem_range card_unit
+      (hB.weighted_shift_expand he_mul (A t (g k₀)) (f j) z _)
       (fun r ↦ hM _ r.out.property _ (A_mem t (g k₀) (hg_mem k₀))) (f_max j)
-  · -- take `x = A s (γ • f i₀)`, `y = g j` and `q = A t (g k₀) z`, so that `x z / q = 1`
-    have h_ratio : γ * (A s (f i₀)).val z / (A t (g k₀)).val z = 1 := by simp [γ, f_ne, g_ne]
-    simpa [h_ratio] using smul_mem_of_div_mem_range card_unit (expand (A s (γ • f i₀)) (g j) _)
+  · -- Take `x = A s (γ • f i₀)`, `y = g j` and `q = A t (g k₀) z`, so that `x z / q = 1`.
+    have h_ratio : γ * (A s (f i₀)).val z / (A t (g k₀)).val z = 1 := by
+      have hf_ne : (A s (f i₀)).val z ≠ 0 := f_ne
+      have hg_ne : (A t (g k₀)).val z ≠ 0 := g_ne
+      simp [γ, hf_ne, hg_ne]
+    simpa [h_ratio] using smul_mem_of_div_mem_range card_unit
+      (hB.weighted_shift_expand he_mul (A s (γ • f i₀)) (g j) z ((A t (g k₀)).val z))
       (fun r ↦ hM _ r.out.property _ (A_mem s (γ • f i₀) (hf_mem i₀))) (g_max j)
 
 end New

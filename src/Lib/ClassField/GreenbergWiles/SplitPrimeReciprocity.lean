@@ -102,6 +102,29 @@ def map (u : A.Hom B) : A.trivializedCocycles X I →+ B.trivializedCocycles X I
       · simpa using congrArg u (h_zero g hg)⟩)
     (by simp)
 
+/-- For equivariant maps `ι : A → B` and `π : B → C` of discrete `G`-modules with `ι` injective and
+`ι`, `π` exact, the maps `map X I ι` and `map X I π` that they induce on trivialised cocycles are
+again exact. -/
+lemma exact_map (hι_inj : Injective ι) (hι_exact : Exact ι π) : Exact (map X I ι) (map X I π) := by
+  rintro ⟨⟨f, z⟩, h_cont, h_triv, h_zero⟩
+  constructor
+  · -- Choose preimages pointwise; the injective map `ι` reflects the three conditions.
+    intro h_ker
+    obtain ⟨hf_zero, hz_zero⟩ : π ∘ f = 0 ∧ π ∘ z = 0 :=
+      Prod.ext_iff.mp (Subtype.ext_iff.mp h_ker)
+    choose f' hf' using fun y : X ↦ (hι_exact (f y)).mp (congrFun hf_zero y)
+    choose z' hz' using fun g : G ↦ (hι_exact (z g)).mp (congrFun hz_zero g)
+    obtain rfl : ι ∘ f' = f := funext hf'
+    obtain rfl : ι ∘ z' = z := funext hz'
+    refine ⟨⟨(f', z'), ?_, fun g y ↦ hι_inj ?_, fun g hg ↦ hι_inj ?_⟩, rfl⟩
+    · simpa [comp_def, leftInverse_invFun hι_inj _] using
+        (continuous_of_discreteTopology (f := invFun ι)).comp h_cont
+    · simpa [ι.isIntertwining] using h_triv g y
+    · simpa using h_zero g hg
+  · rintro ⟨p, hp⟩
+    rw [← hp]
+    ext y <;> exact hι_exact.apply_apply_eq_zero _
+
 /-- For a discrete `G`-module `V` over `R`, a `G`-set `X` and `I ⊆ G`, the trivialised cocycles
 `V.trivializedCocycles X I` are pairs of a map `f : X → V` and a continuous `z : G → V` vanishing on
 `I`, with `g • f x = f (g • x) + z g` for all `g`, `x`. For a short exact sequence
@@ -114,25 +137,7 @@ lemma card_eq_of_isShortExact (h_ses : A.IsShortExact ι π) :
   obtain ⟨hι_inj, hι_exact, -⟩ := h_ses
   -- The maps induced on trivialised cocycles are again injective and exact in the middle.
   have h_inj : Injective (map X I ι) := by simp [Injective, map, hι_inj.comp_left.eq_iff]
-  have h_exact : Exact (map X I ι) (map X I π) := by
-    rintro ⟨⟨f, z⟩, h_cont, h_triv, h_zero⟩
-    constructor
-    · -- Choose preimages pointwise; the injective map `ι` reflects the three conditions.
-      intro h_ker
-      obtain ⟨hf_zero, hz_zero⟩ : π ∘ f = 0 ∧ π ∘ z = 0 :=
-        Prod.ext_iff.mp (Subtype.ext_iff.mp h_ker)
-      choose f' hf' using fun y : X ↦ (hι_exact (f y)).mp (congrFun hf_zero y)
-      choose z' hz' using fun g : G ↦ (hι_exact (z g)).mp (congrFun hz_zero g)
-      obtain rfl : ι ∘ f' = f := funext hf'
-      obtain rfl : ι ∘ z' = z := funext hz'
-      refine ⟨⟨(f', z'), ?_, fun g y ↦ hι_inj ?_, fun g hg ↦ hι_inj ?_⟩, rfl⟩
-      · simpa [comp_def, leftInverse_invFun hι_inj _] using
-          (continuous_of_discreteTopology (f := invFun ι)).comp h_cont
-      · simpa [ι.isIntertwining] using h_triv g y
-      · simpa using h_zero g hg
-    · rintro ⟨p, hp⟩
-      rw [← hp]
-      ext y <;> exact hι_exact.apply_apply_eq_zero _
+  have h_exact : Exact (map X I ι) (map X I π) := exact_map X I hι_inj hι_exact
   rw [← card_top, card_eq_mul_of_exact _ _ h_inj h_exact]
   simp
 

@@ -179,6 +179,15 @@ lemma span_columnLattice {E : Type} [Field E] [CMType E] {𝔰 : Shape} {ι : Ty
   rw [← Submodule.dense_iff_topologicalClosure_eq_top.1 h_dense,
     (Submodule.isClosed_of_finiteDimensional _).submodule_topologicalClosure_eq]
 
+/-- For an algebraic integer `y` of the CM field `E`, the sum over the infinite places `v` of twice
+the real parts of the images `Φ v y` under the chosen embeddings is the trace of `y`, so it is an
+integer. -/
+lemma exists_int_eq_sum_two_mul_re {E : Type} [Field E] [CMType E] {y : E} (hy : IsIntegral ℤ y) :
+    ∃ n : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v y).re = n := by
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, algebraMap ℤ ℚ n = Algebra.trace ℚ E y :=
+    IsIntegrallyClosed.isIntegral_iff.1 (Algebra.isIntegral_trace hy)
+  exact ⟨n, by rw [← trace_eq_sum_Φ, ← hn, eq_intCast, Rat.cast_intCast]⟩
+
 /-- Let the CM field `E` contain a primitive root of unity of order `5040`, hence a square root of
 `-1`. For an algebraic integer `x` of `E`, the sum over the infinite places `v` of the real parts of
 the images `Φ v x` under the chosen embeddings, which is half the trace of `x`, is an integer. -/
@@ -191,14 +200,10 @@ lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040
   -- integer, and `p` is even.
   obtain ⟨i, hi, -⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
     HasPrimitiveRoot5040.exists_mul_self_eq_neg_one
-  have h_trace {y : E} (hy : IsIntegral ℤ y) :
-      ∃ n : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v y).re = n := by
-    obtain ⟨n, hn⟩ : ∃ n : ℤ, algebraMap ℤ ℚ n = Algebra.trace ℚ E y :=
-      IsIntegrallyClosed.isIntegral_iff.1 (Algebra.isIntegral_trace hy)
-    exact ⟨n, by rw [← trace_eq_sum_Φ, ← hn, eq_intCast, Rat.cast_intCast]⟩
-  obtain ⟨p, hp⟩ : ∃ p : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v x).re = p := h_trace hx
+  obtain ⟨p, hp⟩ : ∃ p : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v x).re = p :=
+    exists_int_eq_sum_two_mul_re hx
   obtain ⟨q, hq⟩ : ∃ q : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v (i * x)).re = q :=
-    h_trace (i.property.mul hx)
+    exists_int_eq_sum_two_mul_re (i.property.mul hx)
   let t (v : InfinitePlace E) : ℂ := if Φ v i = Complex.I then Φ v x else star (Φ v x)
   have h_term (v : InfinitePlace E) : t v = (Φ v x).re - (Φ v (i * x)).re * Complex.I := by
     have h_sq : Φ v i ^ 2 = Complex.I ^ 2 := by

@@ -179,6 +179,33 @@ lemma vacElem_apply_eq_prod_lineTheta
     exact ⟨y, (h y).trans (one_smul (G E s) _).symm⟩
   simpa using V.theta_omega_rho_vacElem_eq_prod_lineTheta h_one x
 
+/-- Let the point of `V` be the block sum of the points of `V₁` and `V₂` along `e`, and let `g₁`,
+`g₂` carry the rational vectors of the standard spaces of signs `s₁`, `s₂` into those of `V₁`,
+`V₂`. Then the block element `blockEmb hs (g₁, g₂)` carries the rational vectors of the standard
+space of signs `s` into those of `V`. -/
+private lemma blockEmb_smul_mem_ratVectors [DecidableEq n₂] {e : n₁ ⊕ n₂ ≃ n}
+    (hs : s ∘ e = s₁ ⊕ᵥ s₂) {V₂ : Space E n₂ s₂}
+    (h_blocks : V.x.val.submatrix e e = fromBlocks V₁.x 0 0 V₂.x) {g₁ : G E s₁} {g₂ : G E s₂}
+    (hg₁ : ∀ γ ∈ (signedSpace E s₁).ratVectors, g₁ • γ ∈ V₁.ratVectors)
+    (hg₂ : ∀ γ ∈ (signedSpace E s₂).ratVectors, g₂ • γ ∈ V₂.ratVectors) :
+    ∀ γ ∈ (signedSpace E s).ratVectors, blockEmb hs (g₁, g₂) • γ ∈ V.ratVectors := by
+  -- Each half of `γ` is rational for its sum of lines, so `gᵢ` moves it to a rational vector
+  -- of `Vᵢ`; the point of `V` acts block by block.
+  intro γ hγ
+  have h_sign : ∀ i : n₁ ⊕ n₂, s (e i) = (s₁ ⊕ᵥ s₂) i := congrFun hs
+  have h_coord (i : n₁ ⊕ n₂) : ((signedSpace E s).x.val *ᵥ γ) (e i) ∈ ratAdeles E :=
+    mem_ratVectors.mp ((signedSpace E s).mem_ratVectors_iff.mp hγ) (e i)
+  have h_left : g₁ • (γ ∘ e ∘ .inl) ∈ V₁.ratVectors :=
+    hg₁ _ ((signedSpace E s₁).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
+      simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inl i)))
+  have h_right : g₂ • (γ ∘ e ∘ .inr) ∈ V₂.ratVectors :=
+    hg₂ _ ((signedSpace E s₂).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
+      simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inr i)))
+  have h_apply : ∀ i j, V.x.val (e i) (e j) = fromBlocks V₁.x.val 0 0 V₂.x.val i j :=
+    congr_fun₂ h_blocks
+  simpa [mem_ratVectors_iff, reindex_equiv e, h_apply, Matrix.mul_apply, mulVec, dotProduct,
+    blockEmb, mem_ratVectors] using And.intro h_left h_right
+
 /-- The functional `θ` is multiplicative: if the point of `V` is the block sum of the points of
 `V₁` and `V₂` along `e`, then `θ_V (f₁ ⊠ f₂) = θ_{V₁} f₁ * θ_{V₂} f₂`. -/
 lemma theta_boxProd [DecidableEq n₂] {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = s₁ ⊕ᵥ s₂) {V₁ : Space E n₁ s₁}
@@ -188,22 +215,8 @@ lemma theta_boxProd [DecidableEq n₂] {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e =
   obtain ⟨g₁, hg₁⟩ := exists_mapsTo_ratVectors (V := signedSpace E s₁) (W := V₁)
   obtain ⟨g₂, hg₂⟩ := exists_mapsTo_ratVectors (V := signedSpace E s₂) (W := V₂)
   have h_sign : ∀ i : n₁ ⊕ n₂, s (e i) = (s₁ ⊕ᵥ s₂) i := congrFun hs
-  have h_blk : ∀ γ ∈ (signedSpace E s).ratVectors, blockEmb hs (g₁, g₂) • γ ∈ V.ratVectors := by
-    -- Each half of `γ` is rational for its sum of lines, so `gᵢ` moves it to a rational vector
-    -- of `Vᵢ`; the point of `V` acts block by block.
-    intro γ hγ
-    have h_coord (i : n₁ ⊕ n₂) : ((signedSpace E s).x.val *ᵥ γ) (e i) ∈ ratAdeles E :=
-      mem_ratVectors.mp ((signedSpace E s).mem_ratVectors_iff.mp hγ) (e i)
-    have h_left : g₁ • (γ ∘ e ∘ .inl) ∈ V₁.ratVectors :=
-      hg₁ _ ((signedSpace E s₁).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
-        simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inl i)))
-    have h_right : g₂ • (γ ∘ e ∘ .inr) ∈ V₂.ratVectors :=
-      hg₂ _ ((signedSpace E s₂).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
-        simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inr i)))
-    have h_apply : ∀ i j, V.x.val (e i) (e j) = fromBlocks V₁.x.val 0 0 V₂.x.val i j :=
-      congr_fun₂ h_blocks
-    simpa [mem_ratVectors_iff, reindex_equiv e, h_apply, Matrix.mul_apply, mulVec, dotProduct,
-      blockEmb, mem_ratVectors] using And.intro h_left h_right
+  have h_blk : ∀ γ ∈ (signedSpace E s).ratVectors, blockEmb hs (g₁, g₂) • γ ∈ V.ratVectors :=
+    blockEmb_smul_mem_ratVectors V₁ hs h_blocks hg₁ hg₂
   have h_mat : (blockEmb hs (g₁, g₂)).adeleMatrix.submatrix e e =
       fromBlocks g₁.adeleMatrix 0 0 g₂.adeleMatrix := by simp [blockEmb]
   -- Both sides are bounded bilinear forms, so it is enough to compare them on the vectors
