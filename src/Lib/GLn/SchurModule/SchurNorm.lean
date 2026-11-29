@@ -214,11 +214,13 @@ lemma prod_pow_diagramWeight_eq (hF : FitsRanks n n' κ) (ρ : Φ → ℕ → NN
     simp only [P, Finsupp.add_apply, pow_add, prod_mul_distrib]
   have hP_sum {α : Type} (s : Finset α) (g : α → Φ × ℕ →₀ ℕ) :
       P (∑ a ∈ s, g a) = ∏ a ∈ s, P (g a) := by
-    induction s using Finset.cons_induction with
-    | empty =>
-      simp only [sum_empty, prod_empty, P, Finsupp.coe_zero, Pi.zero_apply, pow_zero,
-        prod_const_one]
-    | cons a s ha ih => rw [sum_cons, prod_cons, hP_add, ih]
+    -- Move the product over `s` through the place and row products, then combine the powers.
+    unfold P
+    rw [prod_comm (s := s)]
+    refine prod_congr rfl fun τ _ ↦ ?_
+    rw [prod_comm (s := s)]
+    exact prod_congr rfl fun i _ ↦ by
+      rw [Finsupp.finsetSum_apply, prod_pow_eq_pow_sum]
   have hP_smul (c : ℕ) (w) : P (c • w) = P w ^ c := by
     simp only [P, Finsupp.smul_apply, smul_eq_mul, mul_comm c, pow_mul, prod_pow]
   have hP_single (τ : Φ) {i : ℕ} (hi : i < rankAt n τ) :
