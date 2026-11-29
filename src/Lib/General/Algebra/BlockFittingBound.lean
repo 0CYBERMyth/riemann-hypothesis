@@ -52,9 +52,13 @@ noncomputable def divQuot (a : O) : QuotSpan a →ₗ[O] DivisibleQuot O :=
       · simp
       · exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 ⟨1, by simp [Algebra.smul_def, ha]⟩))
 
+/-- `divQuot a` sends the class of `t` in `O ⧸ (a)` to the class of `t / a` in
+`K ⧸ O`. -/
 lemma divQuot_mk (a t : O) : divQuot a (Ideal.Quotient.mk _ t) =
     Submodule.Quotient.mk (t • (algebraMap O (FractionRing O) a)⁻¹) := rfl
 
+/-- For `a ≠ 0` there is an `O`-linear equivalence from `QuotSpan a` onto the
+`a`-torsion of `DivisibleQuot O` that agrees with `divQuot a`. -/
 private lemma exists_divQuot_torsionEquiv {a : O} (ha : a ≠ 0) :
     ∃ e : QuotSpan a ≃ₗ[O] torsionBy O (DivisibleQuot O) a,
       ∀ x, (e x : DivisibleQuot O) = divQuot a x := by
@@ -63,6 +67,7 @@ private lemma exists_divQuot_torsionEquiv {a : O} (ha : a ≠ 0) :
   rw [Submodule.one_eq_range, ← torsionBySet_span_singleton_eq]
   exact ⟨quotientEquivTorsionBySet ha, coe_quotientEquivTorsionBySet_apply_mk ha⟩
 
+/-- `divQuot a` is injective whenever `a ≠ 0`. -/
 lemma divQuot_injective {a : O} (ha : a ≠ 0) : Function.Injective (divQuot a) := by
   obtain ⟨e, he⟩ := exists_divQuot_torsionEquiv ha
   simpa only [Function.comp_def, he] using (Subtype.val_injective.comp e.injective)
@@ -74,6 +79,7 @@ lemma exists_divQuot_eq {a : O} (ha : a ≠ 0) {y : DivisibleQuot O} (hy : a •
   obtain ⟨x, hx⟩ := e.surjective ⟨y, hy⟩
   exact ⟨x, (he x).symm.trans (congrArg Subtype.val hx)⟩
 
+/-- Every element `y : DivisibleQuot O` is killed by some nonzero element `d : O`. -/
 lemma exists_smul_eq_zero_divisibleQuot (y : DivisibleQuot O) : ∃ d : O, d ≠ 0 ∧ d • y = 0 := by
   induction y using Submodule.Quotient.induction_on with | _ r =>
   obtain ⟨d, s, hs⟩ := IsLocalization.exists_integer_multiple (nonZeroDivisors O) r

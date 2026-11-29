@@ -77,12 +77,11 @@ lemma isAddHaarMeasure_map_log_norm [Fintype ι] (μ : Measure (ι → ℂ)ˣ) [
     change Real.log ‖(polar p).val x‖ = p.1 x
     simp [polar]
   have h_proper : IsProperMap L := by
-    refine isProperMap_iff_isCompact_preimage.2 ⟨hL, fun K hK ↦ ?_⟩
-    refine ((hK.prod (isCompact_univ (X := ι → Circle))).image h_polar).of_isClosed_subset
-      (hK.isClosed.preimage hL) fun a ha ↦ ?_
-    refine ⟨(L a, fun x ↦ Circle.exp (arg (a.val x))), ⟨ha, trivial⟩, ?_⟩
-    ext x
-    simp [polar, h_apply, exp_log, ofReal_log]
+    apply isProperMap_of_comp_of_surj h_polar hL
+    · exact (funext h_section : L ∘ polar = Prod.fst).symm ▸ isProperMap_fst_of_compactSpace
+    · refine fun a ↦ ⟨(L a, fun x ↦ Circle.exp (arg (a.val x))), ?_⟩
+      ext x
+      simp [polar, h_apply, exp_log, ofReal_log]
   let μAdd : Measure (Additive (ι → ℂ)ˣ) := μ
   let _ : IsAddHaarMeasure μAdd :=
     { map_add_left_eq_self := fun a ↦ map_mul_left_eq_self μ a.toMul

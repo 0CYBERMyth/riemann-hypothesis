@@ -357,8 +357,7 @@ lemma New.GaloisRep.aeval_prod_eq_zero_of_mul_pow {K Z : Type*} {n : ℕ} [CommR
     refine isUnit_of_dvd_unit (map_dvd _ q.X_dvd_sub_C) ?_
     have hq0 : IsUnit (q.coeff 0) := by
       simpa [q, coeff_zero_prod] using (IsUnit.prod_univ_iff.mpr fun i : Fin n ↦ (ha i).neg)
-    have hq : Ideal.Quotient.mk (span {q}) q = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton q))
+    have hq : Ideal.Quotient.mk (span {q}) q = 0 := Ideal.Quotient.mk_singleton_self q
     rw [map_sub, hq, zero_sub]
     exact ((hq0.map C).map (Ideal.Quotient.mk (span {q}))).neg
   -- So `y = X ⊗ ⋯ ⊗ X` is a unit of a finite algebra: `p(y) = 0` for some `p` with `p(0) = 1`.
