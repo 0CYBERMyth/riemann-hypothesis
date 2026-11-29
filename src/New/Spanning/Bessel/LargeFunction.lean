@@ -992,6 +992,19 @@ lemma formalDegree_mul_integral_norm_sq_besselAverage (h_cont : Continuous rep) 
       integral_inner (hW.integrable_smul h_kernel.integrable.comp_inv x) v
     _ = ⟪v, W x⟫_ℂ := by rw [convolve_besselAverage x h_cont hv_norm h_gap]
 
+/-- If the matrix coefficients `⟪v, rep k v⟫` are the discrete series coefficients of `u`, then `v`
+is a unit vector. -/
+private lemma norm_eq_one_of_inner_eq_dsCoeff {u : HCParam (1 : 𝔰.κ → ℤˣ)}
+    (hv : ∀ k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), ⟪v, (besselValueRep rep k).val v⟫_ℂ = u.dsCoeff k) :
+    ‖v‖ = 1 := by
+  have h_sq : ‖v‖ ^ 2 = 1 := by
+    have h1 := hv 1
+    rw [(besselValueRep rep).map_one, OneMemClass.coe_one, one_apply_eq_self,
+      inner_self_eq_norm_sq_to_K] at h1
+    have h2 : (‖v‖ : ℂ) ^ 2 = 1 := h1.trans dsCoeff_one
+    exact_mod_cast h2
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg v) two_ne_zero).1 h_sq
+
 /-- Let `rep` be a continuous unitary representation of `H` on `ℂ^I`, `v` a vector of `ℂ^I` such
 that `⟪v, rep k v⟫` is the coefficient of the parameter `u` at each `k` in `H`, and `l = 2λ` a
 parameter with coefficient `c_λ = l.dsCoeffInFrame` and large gap. Let `π` be the representation of
@@ -1011,13 +1024,7 @@ lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLarg
     besselBallVolume (ε := ε) x ≤ .ofReal P *
       (.ofReal l.formalDegree *
         ∫⁻ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure) := by
-  have h_sq : ‖v‖ ^ 2 = 1 := by
-    have h1 := hv 1
-    rw [(besselValueRep rep).map_one, OneMemClass.coe_one, one_apply_eq_self,
-      inner_self_eq_norm_sq_to_K] at h1
-    have h2 : (‖v‖ : ℂ) ^ 2 = 1 := h1.trans dsCoeff_one
-    exact_mod_cast h2
-  have hv_norm : ‖v‖ = 1 := (pow_eq_one_iff_of_nonneg (norm_nonneg v) two_ne_zero).1 h_sq
+  have hv_norm : ‖v‖ = 1 := norm_eq_one_of_inner_eq_dsCoeff hv
   have h_deg : 0 ≤ l.formalDegree := (formalDegree_pos h_gap).le
   -- The period is `⟪v, W x⟫`, as `conj c_u(h) = conj ⟪v, π(h) v⟫ = ⟪v, π(h)⁻¹ v⟫`.
   have h_inner : ∫ s : 𝔰.besselGraph, l.laplaceIntegrand u (besselPairHom x)
