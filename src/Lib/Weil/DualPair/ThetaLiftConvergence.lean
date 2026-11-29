@@ -165,7 +165,7 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
 of height at most `2 ^ (k + 1)` has a rational `γ` and a list `l` of `k` real points of norm at
 most `2` with `γ g x⁻¹ ∈ Ω` for the product `x` of `l`, and `x` has operator norm at most `2 ^ k`
 at every infinite place. -/
-private lemma exists_reduction_of_height_le_two_pow (V : Space E n' t) {Ω : Set (G E t)}
+private lemma exists_reduction_of_height_le_two_pow {Ω : Set (G E t)}
     (h_mahler : ∀ g : G E t, V.height g ≤ 2 → ∃ γ ∈ V.Γ, γ * g ∈ Ω) (k : ℕ) (g : G E t)
     (hg : V.height g ≤ 2 ^ (k + 1)) :
     ∃ γ ∈ V.Γ, ∃ l : List (GInf E t), l.length = k ∧ γ * g * (l.prod, 1)⁻¹ ∈ Ω ∧
@@ -205,7 +205,7 @@ theorem _root_.New.Space.exists_reduction_norm_le_height (V : Space E n' t) :
       ∃ γ ∈ V.Γ, ∃ l : List (GInf E t), l.length = k ∧ γ * g * (l.prod, 1)⁻¹ ∈ Ω ∧
         (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 ^ k) ∧
         ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 :=
-    exists_reduction_of_height_le_two_pow V h_mahler k g hg
+    exists_reduction_of_height_le_two_pow h_mahler k g hg
   refine ⟨Ω, hΩ, fun g ↦ ?_⟩
   obtain ⟨k, h_le, h_lt⟩ := exists_nat_pow_near (one_le_height g) one_lt_two
   obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := h_reduce k g h_lt.le
