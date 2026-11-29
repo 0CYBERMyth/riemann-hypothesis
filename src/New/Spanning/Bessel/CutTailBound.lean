@@ -174,10 +174,9 @@ lemma formalDegree_mul_volume_ball_le (h_gap : l.HasLargeGap A)
     rw [mul_left_comm, ← mul_pow, div_mul_div_cancel₀ two_ne_zero]
     exact le_mul_of_one_le_right h_deg.le
       (one_le_pow₀ ((one_le_div (one_pos.trans_le (U.one_le_norm g))).2 hg_mem))
-  calc _ = ∫⁻ _ in {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T}, ENNReal.ofReal l.formalDegree :=
-        (setLIntegral_const _ _).symm
-    _ ≤ ∫⁻ g : 𝔰.G₁, .ofReal ((T / 2) ^ M) * φ g :=
-        (setLIntegral_mono h_meas h_point).trans (setLIntegral_le_lintegral _ _)
+  calc _ ≤ ∫⁻ g : 𝔰.G₁, .ofReal ((T / 2) ^ M) * φ g :=
+        (mul_le_mul_right (measure_mono fun g hg ↦ h_point g hg) _).trans
+          (mul_meas_ge_le_lintegral h_meas _)
     _ ≤ .ofReal ((T / 2) ^ M) * .ofReal (b ^ (99 * 𝔰.r ^ 2) * 2 ^ M) := by
         rw [lintegral_const_mul' _ _ ofReal_ne_top]
         exact mul_le_mul' le_rfl h_tail
