@@ -8,7 +8,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleNorm_algebraMap` | `Subalgebra.LinearDisjoint.norm_algebraMap`, `Subalgebra.LinearDisjoint.leftMulMatrix_basisOfBasisRight_algebraMap` | `Mathlib/RingTheory/LinearDisjoint.lean` |
 | `src/Lib/Adelic/Adeles/StrongApproximation.lean` | `New.one_le_prod_norm_Φ` | `NumberField.InfinitePlace.one_le_of_lt_one` | `Mathlib/NumberTheory/NumberField/InfinitePlace/Basic.lean` |
 | `src/Lib/Adelic/Hecke/Basic.lean` | `New.levelSpace` | `Representation.invariants` | `Mathlib/RepresentationTheory/Invariants.lean` |
-| `src/Lib/Adelic/QuotientMeasure/Basic.lean` | `New.hasCutoff_of_proper` | `MeasureTheory.exists_pos_measure_of_cover`, `SigmaCompactSpace.exists_compact_covering` | `Mathlib/MeasureTheory/Measure/Typeclasses/Finite.lean`, `Mathlib/Topology/Compactness/SigmaCompact.lean` |
 | `src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` | `New.integrable_mul_comp_inv_mul` | `MeasureTheory.measurePreserving_prod_mul` | `Mathlib/MeasureTheory/Group/Prod.lean` |
 | `src/Lib/Adelic/Reduction/MinkowskiTheorems.lean` | `exists_min_of_finite_le` | `Northcott.exists_min_image` | `Mathlib/Order/Northcott.lean` |
 | `src/Lib/Adelic/TraceFormula/LineCount.lean` | `New.KeepsLine.rootMultiplicity_charpoly` | `Matrix.charmatrix_toSquareBlock` | `Mathlib/LinearAlgebra/Matrix/Charpoly/Basic.lean` |
@@ -97,7 +96,7 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Shimura/Eigenspace.lean` | `exists_isEigenQuotient` | `PiTensorProduct.submodule_span_eq_top` | `Mathlib/LinearAlgebra/PiTensorProduct/Generators.lean` |
 | `src/Lib/Shimura/HeckeTower/Model.lean` | `New.card_torsionBySet_adelicTorsion` | `NumberField.absNorm_differentIdeal` | `Mathlib/NumberTheory/NumberField/Discriminant/Different.lean` |
 | `src/Lib/Shimura/HeckeTower/Model.lean` | `entryConj` | `MonoidHom.restrict` | `Mathlib/Algebra/Group/Submonoid/Operations.lean` |
-| `src/Lib/Shimura/ThetaModuli/FamilyFromPoints.lean` | `New.smooth_of_allSpecializeTo_isReduced` | `AlgebraicGeometry.Smooth.of_smooth_fiberToSpecResidueField`, `AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed` | `Mathlib/AlgebraicGeometry/Group/Smooth.lean`, `Mathlib/AlgebraicGeometry/Morphisms/SmoothFiber.lean` |
+| `src/Lib/Shimura/ThetaModuli/FamilyFromPoints.lean` | `New.smooth_of_allSpecializeTo_isReduced` | `AlgebraicGeometry.Smooth.of_smooth_fiberToSpecResidueField` | `Mathlib/AlgebraicGeometry/Morphisms/SmoothFiber.lean` |
 | `src/Lib/Shimura/ThetaNormality/NormalGeneration.lean` | `New.ThetaTori.map_homogeneousSubmodule_eq_formSpan` | `Ideal.span_pow_eq_map_homogeneousSubmodule` | `Mathlib/RingTheory/MvPolynomial/Homogeneous.lean` |
 | `src/Lib/Shimura/Uniformisation/HolomorphicFamilies.lean` | `New.relIndex_comap_eq_det_mul_conj_det` | `ZLattice.covolume_div_covolume_eq_relIndex` | `Mathlib/Algebra/Module/ZLattice/Covolume.lean` |
 | `src/Lib/SiegelWeil/Tower/LineGaussSums.lean` | `New.Exchange.stdColDatum_one_mul_mul` | `Matrix.det_conj_of_mul_eq_one` | `Mathlib/LinearAlgebra/Determinant.lean` |
