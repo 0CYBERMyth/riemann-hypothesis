@@ -148,12 +148,12 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
     rw [orderOf_eq_card_of_forall_mem_zpowers h_gen, card_units, ← tsub_eq_of_eq_add_rev hk,
       ← card_ResField P]
     rfl
-  have h_order_dvd : orderOf (ofAdd (1 : ZMod q)) ∣ orderOf g := by simp [h_order]
-  -- The local logarithm sends the reduced unit part of the chosen generator to one.
-  let lg : (LocField P)ˣ →* Multiplicative (ZMod q) :=
-    (monoidHomOfForallMemZpowers h_gen h_order_dvd).comp unitPartResidue
+  have h_order_dvd : q ∣ orderOf g := by simp [h_order]
+  obtain ⟨log, h_log⟩ := exists_zmod_log_of_dvd_orderOf h_gen h_order_dvd
+  -- The local logarithm applies the character sending g to one to the reduced unit part.
+  let lg : (LocField P)ˣ →* Multiplicative (ZMod q) := log.comp unitPartResidue
   have hu_res : unitPartResidue u = g := v.unitPartResidue_coe _ _ ⟨u, hu⟩
-  have hlg_u : lg u = ofAdd 1 := by simp [lg, hu_res]
+  have hlg_u : lg u = ofAdd 1 := by simp [lg, hu_res, h_log]
   refine ⟨lg, hlg_u, fun t ht ↦ by simp [lg, h_residue_one t ht], fun t ht ↦ ?_⟩
   -- The reduced unit part is a power of g whose k-th power is one.
   obtain ⟨e, he⟩ : ∃ e : ℤ, g ^ e = unitPartResidue t := h_gen (unitPartResidue t)
@@ -163,7 +163,7 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
       using h_residue_pow
   have hk_ne : k ≠ 0 := fun h ↦ P.one_lt_q.ne' (by simpa [h] using hk)
   have hq_dvd : (q : ℤ) ∣ e := Int.dvd_of_mul_dvd_mul_right (Int.natCast_ne_zero.2 hk_ne) h_dvd
-  simpa [lg, ← he, ← orderOf_dvd_iff_zpow_eq_one] using hq_dvd
+  simpa [lg, ← he, h_log, ← orderOf_dvd_iff_zpow_eq_one] using hq_dvd
 
 /-- Let `σ` be a Frobenius at a place above `P`, with `P.q = 1 + n * k`. If `σ` fixes an `n`-th root
 of a `T`-unit `u`, where `P ∉ T`, then `u ^ k ≡ 1` modulo `P`. -/
