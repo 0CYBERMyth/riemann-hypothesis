@@ -134,8 +134,9 @@ variable {A : Type*} [CommRing A] (R : Subring A) {n : Type*} [Fintype n] [Decid
 abbrev IsValuationPair : Prop :=
   ∀ a b : A, ∃ e : R, e.val * e = e ∧ R ∙ a ⊔ R ∙ b ≤ R ∙ (a - e * (a - b))
 
+variable {R} in
 /-- The ambient-ring idempotence condition is equivalent to idempotence inside the subring. -/
-lemma isValuationPair_iff {R : Subring A} : IsValuationPair R ↔ R.IsValuationPair := by
+lemma isValuationPair_iff : IsValuationPair R ↔ R.IsValuationPair := by
   simp only [IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
     Subring.coe_mul]
 
