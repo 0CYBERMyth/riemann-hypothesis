@@ -296,8 +296,8 @@ def pullSection : (𝟙_ (Over S) ⟶ A) →ₗ[O] 𝟙_ (Over S') ⟶ A' :=
 lemma pullSection_comp (z : 𝟙_ (Over S) ⟶ A) : (h.pullSection z).left ≫ p.left = b ≫ z.left := by
   refine (h.isPullback.lift_fst _ _ _).trans ?_
   dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-  rw [Over.comp_left, Over.toUnit_left]
-  simp
+  rw [Over.comp_left, Over.toUnit_left, Over.map_obj_hom, Over.tensorUnit_hom]
+  exact congrArg (fun g : S' ⟶ S ↦ g ≫ z.left) (Category.id_comp b)
 
 /-- For a base change p : A' → A, a line bundle N on A and a T-point x of A', the pull-back of
 the class of p*N along x equals the pull-back of the class of N along the point p∘x of A. -/
