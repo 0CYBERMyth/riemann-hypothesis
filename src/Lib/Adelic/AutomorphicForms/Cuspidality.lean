@@ -169,6 +169,8 @@ lemma adelicCoords_gram (W : Space E n s) (X Y : Matrix n n E) :
     (W.adelicCoords X)ᴴ * (stdForm E s * W.adelicCoords Y) = (Xᴴ * (W.J * Y)).map toAdele := by
   simp [adelicCoords, W.map_J, mul_assoc]
 
+/-- If `Xᴴ J Y = 0`, where `J` is the Gram matrix of `W`, then the adelic
+coordinates of `X` and `Y` are orthogonal for `stdForm`. -/
 lemma adelicCoords_gram_eq_zero (h_gram : Xᴴ * (W.J * Y) = 0) :
     (W.adelicCoords X)ᴴ * (stdForm E s * W.adelicCoords Y) = 0 := by
   rw [adelicCoords_gram, h_gram, Matrix.map_zero _ (map_zero _)]
