@@ -179,21 +179,16 @@ namespace New.Fock
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (u : USign ε)
 
+@[simp]
 lemma posProj_mul_posProj : posProj ε * posProj ε = posProj ε := by
   simp [posProj]
 
 omit [Fintype ι] in
+@[simp]
 lemma conjTranspose_posProj : (posProj ε)ᴴ = posProj ε := by
   simp [posProj]
 
-/-- The projection P₊ is idempotent and Hermitian, and the matrix of signs is Hermitian: the three
-facts `posProj_mul_posProj`, `conjTranspose_posProj` and `conjTranspose_signMatrix` together. -/
-@[simp]
-lemma posProj_mul_self :
-    posProj ε * posProj ε = posProj ε ∧
-    (posProj ε)ᴴ = posProj ε ∧
-    (signMatrix ε)ᴴ = signMatrix ε :=
-  ⟨posProj_mul_posProj, conjTranspose_posProj, conjTranspose_signMatrix⟩
+attribute [simp] conjTranspose_signMatrix
 
 omit [Fintype ι] in
 theorem signMatrix_eq_posProj_sub : signMatrix ε = posProj ε - (1 - posProj ε) := by

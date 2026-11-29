@@ -656,25 +656,20 @@ lemma fromBlocks_one_mul_eq_one {X Y : Matrix (𝔰.κ ⊕ Unit) (𝔰.κ ⊕ Un
 
 /-- The invertible matrix whose columns are the lattice basis (e_a; x_i for i ≠ k₀, v, z; e*_a),
 v = x_{k₀}/p̄ + z/(p p̄), in the standard basis. -/
-def besselLatticeBasis : GL 𝔰.BesselIndex R where
+def besselLatticeBasis : GL 𝔰.BesselIndex R :=
   -- Both matrices are the identity on the `e_a` and `e*_a`; only the middle block is not trivial.
-  val :=
-    fromBlocks 1 0 0
+  delta% Units.mkOfMulEqOne
+    (fromBlocks 1 0 0
       (fromBlocks
         (fromBlocks (scaleAt (star p⁻¹.val) 𝔰.k₀) 0
           (of fun _ j ↦ if j = 𝔰.k₀ then ↑(p * star p)⁻¹ else 0) 1)
-        0 0 1)
-  inv := fromBlocks 1 0 0 (fromBlocks (fromCols (middleInclusionMatrix 𝔰 p) (fromRows 0 1)) 0 0 1)
-  val_inv := by
-    rw [fromCols_middleInclusionMatrix]
-    refine fromBlocks_one_mul_eq_one 𝔰 (fromBlocks_scaleAt_mul_eq_one 𝔰 ?_ ?_)
-    · simp [← star_mul]
-    · simp [mul_right_comm _ (↑p⁻¹ : R), ← star_mul]
-  inv_val := by
-    rw [fromCols_middleInclusionMatrix]
-    refine fromBlocks_one_mul_eq_one 𝔰 (fromBlocks_scaleAt_mul_eq_one 𝔰 ?_ ?_)
-    · simp [← star_mul]
-    · simp [mul_comm (star (↑p⁻¹ : R))]
+        0 0 1))
+    (fromBlocks 1 0 0 (fromBlocks (fromCols (middleInclusionMatrix 𝔰 p) (fromRows 0 1)) 0 0 1))
+    (by
+      rw [fromCols_middleInclusionMatrix]
+      refine fromBlocks_one_mul_eq_one 𝔰 (fromBlocks_scaleAt_mul_eq_one 𝔰 ?_ ?_)
+      · simp [← star_mul]
+      · simp [mul_right_comm _ (↑p⁻¹ : R), ← star_mul])
 
 variable {𝔰} {T : 𝔰.Form R} (γ : T.G)
 

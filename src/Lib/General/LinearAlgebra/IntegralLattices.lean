@@ -5,11 +5,11 @@ import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
-import TauCeti.RingTheory.Valuation.Pair
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 public import Lib.Adelic.Hecke.Basic
 public import Lib.General.Groups.BesselGroups
+public import TauCeti.RingTheory.Valuation.Pair
 
 /-!
 # Integral matrices over subrings: Smith normal form, Gelfand's condition and lattices
@@ -134,16 +134,21 @@ variable {A : Type*} [CommRing A] (R : Subring A) {n : Type*} [Fintype n] [Decid
 abbrev IsValuationPair : Prop :=
   ∀ a b : A, ∃ e : R, e.val * e = e ∧ R ∙ a ⊔ R ∙ b ≤ R ∙ (a - e * (a - b))
 
+variable {R} in
+/-- The ambient-ring idempotence condition is equivalent to idempotence inside the subring. -/
+lemma isValuationPair_iff : IsValuationPair R ↔ R.IsValuationPair := by
+  simp only [IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
+    Subring.coe_mul]
+
 /-- A valuation subring `O` of a field `F` satisfies `New.IsValuationPair`: of two elements of `F`
 one is an `O`-multiple of the other. -/
 lemma isValuationPair_valuationSubring {F : Type*} [Field F] (O : ValuationSubring F) :
-    IsValuationPair O.toSubring := by
-  simpa only [IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
-    Subring.coe_mul] using O.isValuationPair_toSubring
+    IsValuationPair O.toSubring :=
+  isValuationPair_iff.mpr O.isValuationPair_toSubring
 
 /-- If `R ⊆ A` satisfies `New.IsValuationPair`, so does `R` as a subring of itself. -/
-lemma IsValuationPair.top : IsValuationPair R → IsValuationPair (⊤ : Subring R) := by
-  simp_all [Subtype.ext_iff, IsValuationPair]
+lemma IsValuationPair.top : IsValuationPair R → IsValuationPair (⊤ : Subring R) :=
+  fun hR ↦ isValuationPair_iff.mpr (isValuationPair_iff.mp hR).top_subring
 
 /-- For an idempotent e of the commutative ring A, the endomorphism g ↦ e·g + (1−e)·1 of GL_n(A). -/
 def cutGL (he : IsIdempotentElem e) : GL n A →* GL n A :=
@@ -174,11 +179,8 @@ have entries in `R`. No divisibility among the entries of `d` is stated. -/
 lemma New.IsValuationPair.smith_normal_form {A n : Type*} [CommRing A] {R : Subring A} [Fintype n]
     [DecidableEq n] (hR : IsValuationPair R) (y : Matrix n n A) :
     ∃ k ∈ intGL n R, ∃ k' ∈ intGL n R, ∃ d : n → A, y = k.val * diagonal d * k'.val := by
-  have hR' : R.IsValuationPair := by
-    simpa only [New.IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
-      Subring.coe_mul] using hR
   simpa only [intGL, MonoidHom.mem_range, exists_exists_eq_and]
-    using hR'.exists_eq_mul_diagonal_mul y
+    using (isValuationPair_iff.mp hR).exists_eq_mul_diagonal_mul y
 
 end Smith
 

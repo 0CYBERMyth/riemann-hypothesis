@@ -103,9 +103,6 @@ def coordSection (j : ι) : L.H0 R :=
 lemma coordSection_val (i j : ι) : (coordSection h j).val i = L.transition i j :=
   rfl
 
-lemma isSection_val (s : L.H0 R) : L.IsSection s.val :=
-  s.prop.1
-
 /-- Two sections of `L` are equal if they agree on each chart `L.opens i`. Only charts on which both
 `i`-th components are regular need to be checked, and there they must agree at all points that land
 in the chart. -/
@@ -141,7 +138,7 @@ noncomputable def pullSections : L.H0 R →ₛₗ[φ] M.H0 R' where
   toFun s :=
     ⟨fun i ↦ PointFn.pull f (s.val i), by
       subst e
-      exact ⟨s.property.1.pull f, fun i A t ht ↦ s.property.2 i A (t ≫ f) ht⟩⟩
+      exact ⟨(H0.isSection_val s).pull f, fun i A t ht ↦ s.property.2 i A (t ≫ f) ht⟩⟩
   map_add' s s' := by
     ext
     simp
@@ -160,7 +157,8 @@ lemma exists_isPullbackVia (u : κ × ι → PointFn Y.left)
   obtain ⟨hu_sec, hu_unit⟩ := hu
   -- for each `s`: a section `r s` of `N` (`hr`) with `r s = u * F^* s` locally (`h_eq`)
   choose r hr h_eq _ using fun s : L.H0 R ↦
-    exists_section_mul (𝟙 Y.left) hu_sec ((isSection_val s).pull F.left) (h_fibre := by simp)
+    exists_section_mul (𝟙 Y.left) hu_sec ((H0.isSection_val s).pull F.left)
+      (h_fibre := by simp)
   simp only [Category.comp_id] at h_eq
   -- it is additive and `R`-linear in `s`, as the local formula `h_eq` is
   refine ⟨⟨⟨fun s ↦ ⟨r s, hr s⟩, fun s s' ↦ ?_⟩, fun c s ↦ ?_⟩, ⟨hu_sec, hu_unit⟩, h_eq⟩
@@ -212,7 +210,7 @@ lemma exists_isSectionLift_coordSection {s : ι → N.H0 R}
   -- the components `(s a).val i` form a frame of `N ⊗ (F^* L)⁻¹`: by `hs` they transform
   -- correctly, and `(s a).val i` divides the unit `(s j).val i`
   have h_frame : (N.mul (L.pull F.left).inv).IsFrame fun (i, a) ↦ (s a).val i := by
-    have h_sec (j : ι) : N.IsSection (s j).val := isSection_val (s j)
+    have h_sec (j : ι) : N.IsSection (s j).val := H0.isSection_val (s j)
     simp_all [IsSection, IsRegularOn, IsFrame]
     grind
   obtain ⟨Φ, hΦ_frame, hΦ_eq⟩ := exists_isPullbackVia F (fun (i, a) ↦ (s a).val i) h_frame

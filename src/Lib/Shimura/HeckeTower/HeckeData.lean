@@ -657,9 +657,9 @@ lemma IsFrameFor.unique (w : InfinitePlace E) (h : IsFrameFor β x) (h' : IsFram
           (adeleBasis b).repr (trace (β'.map (algebraMap E (𝔸f E)))) k := by
       rw [h_adelic]
     -- In coordinates over `ℚ` this says `u * b.repr β.trace k = b.repr β'.trace k`.
+    simp [← map_trace, ← smul_toAlgebra, adeleBasis_repr_algebraMap] at h_coord
     use (b.repr β.trace k)⁻¹ • b.repr β'.trace k
-    simpa [← adeleCombination_repr b, adeleBasis, algebraMap_eq_smul_one, ← map_trace,
-      ← smul_toAlgebra, ← eq_inv_smul_iff₀ hk, mul_smul] using h_coord
+    simpa [algebraMap_eq_smul_one, ← eq_inv_smul_iff₀ hk, mul_smul] using h_coord
   -- So multiplying by `u` over the adeles is multiplying by `s` over `E`, and `β' = s • β`.
   have h_smul (A : Matrix n n E) :
       ((s : E) • A).map (algebraMap E (𝔸f E)) =
@@ -790,8 +790,7 @@ private lemma trace_eq_card_of_mem_congruenceGL {E : Type} [Field.{0} E] [CMType
     rify at h_large ⊢
     rw [← ht_eq] at h_conj_le
     refine (NumberField.RingOfIntegers.abs_norm_le_pow t (fun σ ↦ ?_)).trans_lt h_large
-    rw [← InfinitePlace.apply σ (t : E), ← PlaceEmbedding.mk_Φ (.mk σ), InfinitePlace.apply]
-    exact h_conj_le (.mk σ)
+    simpa only [PlaceEmbedding.norm_mk_eq] using h_conj_le (.mk σ)
   -- The norm of `t` is a multiple of `absNorm I` and smaller in absolute value, hence `0`.
   have h_zero : t = 0 := Algebra.norm_eq_zero_iff.1
     (Int.eq_zero_of_abs_lt_dvd (absNorm_dvd_norm_of_mem ht_mem) h_norm_lt)

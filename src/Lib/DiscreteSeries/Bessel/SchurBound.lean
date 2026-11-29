@@ -133,15 +133,6 @@ lemma lintegral_enorm_sq (hF_int : Integrable F ν) (h_top : MemLp F ∞ ν) :
   have h_sq_int := hF_int.norm.mul_of_top_left h_top.norm
   simpa [sq] using (ofReal_integral_norm_eq_lintegral_eNorm h_sq_int).symm
 
-/-- Schur's orthogonality relation for an idempotent kernel `ψ`:
-`∫ ψ a⁻¹ * ψ (g * (a * y)) da = ψ g / ψ 1 * ψ y`, where `ψ a⁻¹ = conj (ψ a)`. -/
-theorem IsIdempotentKernel.integral_inv_mul_translate [(volume : Measure G).IsMulRightInvariant]
-    [LocallyCompactSpace G] [PolishSpace G] (hψ : IsIdempotentKernel ψ) (g y : G) :
-    ∫ a : G, ψ a⁻¹ * ψ (g * (a * y)) = ψ g / ψ 1 * ψ y := by
-  -- The convolution identity of the kernel, after the substitution `a ↦ a⁻¹`.
-  rw [← integral_inv_eq_self]
-  simpa [mul_assoc] using hψ.convolution_eq g⁻¹ y
-
 /-- For an idempotent kernel `ψ` and a function `x` with `ψ * x = x`, the function
 `x⋆ y = conj (x y⁻¹)`, written `⟪x y⁻¹, 1⟫` here, satisfies `x⋆ * ψ = x⋆`. -/
 theorem convolve_star (hψ : IsIdempotentKernel ψ) (hx_conv : convolve ψ x = x) :
@@ -269,6 +260,23 @@ theorem IsBoundedMeasurable.integral_inner_convolve (hν : orbitMeasure ρ volum
     _ = ∫ a, ∫ y, ⟪h y, x a⁻¹ • F (y * a)⟫_ℂ ∂ν := (integral_integral_swap h_int).symm
     _ = _ := by simp only [inner_smul_right, integral_const_mul]
 
+omit [CompleteSpace E] [SFinite ν] in
+/-- Let `F` be bounded and strongly measurable, with `F (s * y) = c s • F y` for `s` in the subgroup
+`S`, where `|c g| = 1` for all `g : G`. Then the `ν`-integral of `⟪F (y * a), F (y * b)⟫` depends
+only on `a⁻¹ * b`: it is the integral of `⟪F y, F (y * (a⁻¹ * b))⟫`. -/
+theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (hν : orbitMeasure ρ volume = ν)
+    (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
+    (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y) (a b : G) :
+    ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ∫ y : G, ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ ∂ν := by
+  have hF_meas : StronglyMeasurable F := hF.stronglyMeasurable
+  have h_inv (u : S) (y : G) :
+      ⟪F (u • y), F (u • y * (a⁻¹ * b))⟫_ℂ = ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by
+    simp [Subgroup.smul_def, mul_assoc, hF_left _ u.property,
+      mul_left_comm (c (u : G)), Complex.mul_conj', hc]
+  have h_meas : StronglyMeasurable fun y : G ↦ ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by fun_prop
+  simpa [hν, mul_assoc] using (identDistrib_orbitMeasure_mul_right (ν := ρ) (μ := volume)
+    a h_inv h_meas.measurable).integral_eq
+
 /-- Let `F * ψ = F` for an idempotent kernel `ψ` with `ψ 1 = d`, where `F` is bounded, transforms
 under `S` by factors `c s` of modulus one and is integrable for the measure `ν` of `S \ G`. Then
 the inner product in `L²(ν)` of the right translates of `F` by `a` and `b` is `ψ (a⁻¹ b) / d`
@@ -283,14 +291,8 @@ theorem IsBoundedMeasurable.integral_inner_translate (hν : orbitMeasure ρ volu
   have hF_meas : StronglyMeasurable F := hF.stronglyMeasurable
   obtain ⟨C, hC⟩ := hF.bounded
   let k (g : G) : ℂ := ∫ y : G, ⟪F y, F (y * g)⟫_ℂ ∂ν
-  have shift (s t : G) : ∫ y : G, ⟪F (y * s), F (y * t)⟫_ℂ ∂ν = k (s⁻¹ * t) := by
-    have h_inv (u : S) (y : G) :
-        ⟪F (u • y), F (u • y * (s⁻¹ * t))⟫_ℂ = ⟪F y, F (y * (s⁻¹ * t))⟫_ℂ := by
-      simp [Subgroup.smul_def, mul_assoc, hF_left _ u.property,
-        mul_left_comm (c (u : G)), Complex.mul_conj', hc]
-    have h_meas : StronglyMeasurable fun y : G ↦ ⟪F y, F (y * (s⁻¹ * t))⟫_ℂ := by fun_prop
-    simpa [k, hν, mul_assoc] using (identDistrib_orbitMeasure_mul_right (ν := ρ) (μ := volume)
-      s h_inv h_meas.measurable).integral_eq
+  have shift (s t : G) : ∫ y : G, ⟪F (y * s), F (y * t)⟫_ℂ ∂ν = k (s⁻¹ * t) :=
+    hF.integral_inner_translate_eq_inv_mul hν hc hF_left s t
   have k_inv (g : G) : k g⁻¹ = starRingEnd ℂ (k g) := by
     rw [← mul_one g⁻¹, ← shift, ← integral_conj]
     simp only [mul_one, inner_conj_symm]

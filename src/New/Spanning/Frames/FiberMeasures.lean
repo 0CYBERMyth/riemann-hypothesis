@@ -354,19 +354,15 @@ lemma HyperbolicBasis.measurePreserving_inclMatrix_flatChart {T : 𝔰.Form A}
   have h_chart : P.IsDisintegration (volume.map (ι₀ *ᵥ ·)) T.splitGram
       fun b' : skewAdjoint A ↦ ((P.quadricMeasure S b').map (E *ᵥ ·)).map (ι₀ *ᵥ ·) :=
     (isDisintegration_map_quadricMeasure hE h_card F.modulus_det hS hS_sq).map h_form h_left
-  have h_vol : volume.map (ι₀ *ᵥ ·) = floorVolume 𝔰.top :=
-    map_inclMatrix_eq_floorVolume (inr ∘ inl)
   have h_floor : P.IsDisintegration (volume.map (ι₀ *ᵥ ·)) T.splitGram
       fun b' : skewAdjoint A ↦ F.floorQuadricMeasure 𝔰.top b' :=
-    F.isDisintegration_floorVolume 𝔰.top h_vol
-  have h_chart_meas : Measurable (flatChart S b) := by fun_prop
-  have h_pres : MeasurePreserving (flatChart S b) (volume.prod P.skewMeasure)
-      (P.quadricMeasure S b) :=
-    h_chart_meas.measurePreserving _
-  have hE_meas : Measurable (E *ᵥ ·) := by fun_prop
-  have hι_meas : Measurable (ι₀ *ᵥ ·) := by fun_prop
+    F.isDisintegration_floorVolume 𝔰.top map_inclMatrix_middle_eq_floorVolume
   rw [h_floor.unique h_chart]
-  exact (hι_meas.measurePreserving _).comp ((hE_meas.measurePreserving _).comp h_pres)
+  -- The chart is followed by the basis map `E` and the inclusion `ι₀`.
+  refine ⟨by fun_prop, ?_⟩
+  rw [quadricMeasure, Measure.map_map (by fun_prop) (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  rfl
 
 /-- Let `π π̄ = N` and `b = -δ N`, where `δ = P.skewUnit`. The form `fromBlocks 1 0 0 (-1)` is an
 orthonormal part on `κ` plus a vector of norm `-1`, and its `flatChart` parametrises the quadric of

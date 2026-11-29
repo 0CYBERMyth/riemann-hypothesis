@@ -5,7 +5,8 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | file | declaration | Mathlib declaration | Mathlib file |
 |---|---|---|---|
 | `src/Lib/Adelic/Adeles/Basic.lean` | `DenseRange.eq` | `DenseRange.equalizer` | `Mathlib/Topology/DenseEmbedding.lean` |
-| `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleNorm_algebraMap` | `Subalgebra.LinearDisjoint.norm_algebraMap`, `Subalgebra.LinearDisjoint.leftMulMatrix_basisOfBasisRight_algebraMap` | `Mathlib/RingTheory/LinearDisjoint.lean` |
+| `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleBasis_repr_algebraMap` | `Subalgebra.LinearDisjoint.algebraMap_basisOfBasisRight_repr_apply` (statement) | `Mathlib/RingTheory/LinearDisjoint.lean` |
+| `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleNorm_algebraMap` | `Subalgebra.LinearDisjoint.norm_algebraMap` (statement) | `Mathlib/RingTheory/LinearDisjoint.lean` |
 | `src/Lib/Adelic/Adeles/StrongApproximation.lean` | `New.one_le_prod_norm_Φ` | `NumberField.InfinitePlace.one_le_of_lt_one` | `Mathlib/NumberTheory/NumberField/InfinitePlace/Basic.lean` |
 | `src/Lib/Adelic/Hecke/Basic.lean` | `New.levelSpace` | `Representation.invariants` | `Mathlib/RepresentationTheory/Invariants.lean` |
 | `src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` | `New.integrable_mul_comp_inv_mul` | `MeasureTheory.measurePreserving_prod_mul` | `Mathlib/MeasureTheory/Group/Prod.lean` |

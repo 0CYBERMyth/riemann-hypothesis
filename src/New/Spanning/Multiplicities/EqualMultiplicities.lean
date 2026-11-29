@@ -8,6 +8,7 @@ import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import New.Determinant.Norms.AdjointThetaLift
 import Lib.Adelic.TraceFormula.CuspidalComparison
 import Lib.Adelic.TraceFormula.CuspidalType
+import Lib.Adelic.TraceFormula.LineDeterminant
 import Lib.PadicComparison.Descent.TestCategory
 import New.Reduction.Data.Sizes
 
@@ -300,9 +301,8 @@ theorem charpoly_heckeOnGood_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).H
 Hecke operator away from `M` has the same determinant on the good forms of `V` and of `V'`. -/
 theorem det_heckeOnGood_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap]
     [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap] (T : D.heckeAlgebra) :
-    (D.heckeOnGood V T).det = (D.heckeOnGood V' T).det := by
-  rw [det_eq_sign_charpoly_coeff, det_eq_sign_charpoly_coeff, ← charpoly_natDegree,
-    ← charpoly_natDegree, D.charpoly_heckeOnGood_eq V V']
+    (D.heckeOnGood V T).det = (D.heckeOnGood V' T).det :=
+  det_eq_of_charpoly_eq (D.charpoly_heckeOnGood_eq V V' T)
 
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. One spherical
 Hecke operator acts on the forms of principal level of both spaces as `D.rallisOperator ϑ j`, the
