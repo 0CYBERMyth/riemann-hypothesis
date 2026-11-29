@@ -282,20 +282,27 @@ lemma realIdele_mul_finIdeleIncl_ideleParts (a : (𝔸 E)ˣ) :
     realIdele (ideleParts E a).1 * finIdeleIncl (ideleParts E a).2 = a :=
   Units.ext (Prod.fst_mul_snd _)
 
+/-- An involutive continuous multiplicative automorphism preserves regular Haar measure:
+its positive scaling factor has square one. -/
+lemma _root_.New.measurePreserving_of_involutive_mulEquiv {G : Type*} [Group G]
+    [TopologicalSpace G] [MeasurableSpace G] [BorelSpace G] [IsTopologicalGroup G]
+    [LocallyCompactSpace G] (μ : Measure G) [IsHaarMeasure μ] [Regular μ]
+    (e : G ≃ₜ* G) (he : Function.Involutive e) : MeasurePreserving e μ μ := by
+  have h_square : e.trans e = .refl G := ContinuousMulEquiv.ext he
+  have h_factor : mulEquivHaarChar e ^ 2 = 1 := by
+    rw [pow_two, ← mulEquivHaarChar_trans, h_square, mulEquivHaarChar_refl]
+  have h_one : mulEquivHaarChar e = 1 :=
+    (pow_eq_one_iff_of_nonneg (zero_le : 0 ≤ mulEquivHaarChar e) (by decide : (2 : ℕ) ≠ 0)).1
+      h_factor
+  exact ⟨by fun_prop, by simpa [h_one] using mulEquivHaarChar_smul_map μ e⟩
+
 variable (E) in
-/-- The Poisson change of variable preserves Haar measure: it is an involution, so its positive
-Haar scaling factor has square one. -/
+/-- The Poisson change of variable preserves Haar measure because it is an involution. -/
 lemma measurePreserving_poissonVariable (β : Bool) :
     MeasurePreserving (poissonVariable E β) haar haar := by
-  let e := poissonVariable E β
-  have h_square : e.trans e = .refl (𝔸 E)ˣ := by
-    ext1 a
-    cases β <;> simp [e, ContinuousMulEquiv.trans_apply, poissonVariable_false,
-      poissonVariable_true, ← star_inv]
-  have h_one : mulEquivHaarChar e = 1 := by
-    apply (pow_eq_one_iff_of_nonneg (zero_le : 0 ≤ mulEquivHaarChar e) (by decide : (2 : ℕ) ≠ 0)).1
-    rw [pow_two, ← mulEquivHaarChar_trans, h_square, mulEquivHaarChar_refl]
-  exact ⟨by fun_prop, by simpa [h_one] using mulEquivHaarChar_smul_map haar e⟩
+  refine New.measurePreserving_of_involutive_mulEquiv haar (poissonVariable E β) ?_
+  intro a
+  cases β <;> simp [poissonVariable_false, poissonVariable_true, ← star_inv]
 
 variable (E) in
 /-- In either Poisson variable, splitting the ideles carries Haar measure to the product of
