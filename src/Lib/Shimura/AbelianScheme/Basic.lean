@@ -129,15 +129,15 @@ universal pair of points, the two projections `fst A A` and `snd A A` of `A ⊗ 
 lemma isAdditive_of_universal (h_univ : (fst A A + snd A A) ≫ f = fst A A ≫ f + snd A A ≫ f) :
     IsAdditive f := by
   constructor
-  · -- At the point `(0, 0)` of `A ⊗ A`, `h_univ` reads `f 0 = f 0 + f 0`, so `f 0 = 0`.
-    have h_at_zero : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 ≫ f + 0 ≫ f := by
-      have h0 := lift (0 : 𝟙_ (Over S) ⟶ A) 0 ≫= h_univ
-      rw [comp_add_assoc, comp_add, lift_fst, lift_snd, _root_.add_zero, ← Category.assoc, lift_fst,
-        ← Category.assoc, lift_snd] at h0
-      exact h0
-    have h0 : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 :=
-      add_left_cancel (a := (0 : 𝟙_ (Over S) ⟶ A) ≫ f)
-        (by rw [_root_.add_zero]; exact h_at_zero.symm)
+  · -- The universal pair shows that composition with `f` is additive on sections,
+    -- so the induced additive homomorphism preserves zero.
+    let onSections : (𝟙_ (Over S) ⟶ A) →+ (𝟙_ (Over S) ⟶ B) :=
+      AddMonoidHom.mk' (fun z ↦ z ≫ f) fun x y ↦ by
+        have h := lift x y ≫= h_univ
+        rw [comp_add_assoc, comp_add, lift_fst, lift_snd, ← Category.assoc, lift_fst,
+          ← Category.assoc, lift_snd] at h
+        exact h
+    have h0 : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 := onSections.map_zero
     have h_toUnit : toUnit (𝟙_ (Over S)) = 𝟙 (𝟙_ (Over S)) := toUnit_unique _ _
     rw [Hom.zero_def, Hom.zero_def, h_toUnit, Category.id_comp, Category.id_comp] at h0
     exact h0

@@ -142,9 +142,11 @@ lemma finMean_prod (f : α × β → ℂ) :
     finMean f = finMean fun x : α ↦ finMean fun y : β ↦ f (x, y) := by
   simp only [finMean_eq, sum_prod_type, card_prod, Nat.cast_mul, ← sum_div, div_div, mul_comm]
 
-/-- Let `p : α →+ β` be a surjective homomorphism of finite additive groups. Then the mean of
+/-- Let `p : α →* β` be a surjective homomorphism of finite groups. Then the mean of
 `f ∘ p` over `α` equals the mean of `f` over `β`. -/
-lemma finMean_comp_surjective [AddGroup α] [AddGroup β] (p : α →+ β) (hp : Function.Surjective p)
+@[to_additive finMean_comp_surjective /-- Let `p : α →+ β` be a surjective homomorphism of finite
+additive groups. Then the mean of `f ∘ p` over `α` equals the mean of `f` over `β`. -/]
+lemma finMean_comp_surjective_mul [Group α] [Group β] (p : α →* β) (hp : Function.Surjective p)
     (f : β → ℂ) : finMean (fun x : α ↦ f (p x)) = finMean f := by
   -- `α` is in bijection with `β × ker p`, and `p` becomes the first projection
   let e : α ≃ β × p.ker :=
