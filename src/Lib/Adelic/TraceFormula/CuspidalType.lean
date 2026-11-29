@@ -201,14 +201,9 @@ lemma convIndicator_mapDomain_liftResidue_of_notMem [hw : IsConjApart w]
     (a : ℂ[∀ i : ι, GL n (ResField (w i))]) {g : Gf E n} (hg : g ∉ stdLevel E n) :
     (convIndicator hK_open hK_compact
       (mapDomain (fun s : ∀ i : ι, GL n (ResField (w i)) ↦ (liftResidue s).val) a)).val g = 0 := by
-  induction a using induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [mapDomain_add, ha, hb]
-  | single s c =>
-    have h_notMem : (liftResidue s).val⁻¹ * g ∉ levelOf w ⊥ := fun h_mem ↦
-      hg (((stdLevel E n).mul_mem_cancel_left (inv_mem (liftResidue s).property)).1
-        (levelOf_le_stdLevel h_mem))
-    rw [mapDomain_single, convIndicator_single, ite_eq_right h_notMem]
+  refine convIndicator_mapDomain_eq_zero hK_open hK_compact a fun s _ h_mem ↦ ?_
+  exact hg (((stdLevel E n).mul_mem_cancel_left (inv_mem (liftResidue s).property)).1
+    (levelOf_le_stdLevel h_mem))
 
 variable [DecidableEq ι]
 

@@ -95,6 +95,19 @@ lemma convIndicator_single_mul {K : Subgroup G} (hK_open : IsOpen (K : Set G))
       c * (convIndicator hK_open hK_compact a : G → ℂ) (b⁻¹ * x) := by
   simp [convIndicator]
 
+open MonoidAlgebra in
+/-- Convolution of the lift of `a` by `f` with `1_K` vanishes at `x` if no coset
+`f y K` for `y` in the support of `a` contains `x`. -/
+lemma convIndicator_mapDomain_eq_zero {H : Type*} {K : Subgroup G}
+    (hK_open : IsOpen (K : Set G)) (hK_compact : IsCompact (K : Set G))
+    {f : H → G} (a : MonoidAlgebra ℂ H) {x : G}
+    (h : ∀ y ∈ a.coeff.support, (f y)⁻¹ * x ∉ K) :
+    (convIndicator hK_open hK_compact (mapDomain f a)).val x = 0 := by
+  classical
+  rw [← sum_coeff_single a, mapDomain_sum]
+  simp only [Finsupp.sum, map_sum, Submodule.coe_sum, Finset.sum_apply]
+  exact Finset.sum_eq_zero fun y hy ↦ by simp [convIndicator_single, h y hy]
+
 /-- The representation of `G × G` on test functions by translation is smooth: each test function is
 fixed by all translations near the identity. -/
 instance : IsSmoothRep (TestFunction.translate (G := G)) := by
