@@ -102,6 +102,87 @@ lemma New.Rows.transvection_gram {n : Type} [Fintype n] [DecidableEq n] {s : n �
     mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec, mul_div]
   module
 
+/-- The upper-triangular matrix for `o` built from signs `s`, vector `v`, real parameter `τ`, and
+leading-minor sequence `p`, whose inverse gives the Borel factor in
+`New.Rows.exists_unitary_mul_triangular_of_pos`. -/
+private noncomputable def New.Rows.transvectionBorelInv {n : Type} [DecidableEq n]
+    (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (τ : ℝ) (p : ℤ → ℝ) : Matrix n n ℂ :=
+  -- `L k` is the logarithm of the ratio of consecutive minors, and the diagonal entry is
+  -- `exp (-L k / 2)` when `p (o k) ≠ 0`.
+  let L (k : n) : ℝ := (p (o k + 1)).log - (p (o k)).log
+  let r (k : n) : ℝ := (-L k / 2).exp / p (o k)
+  let β (l : n) : ℂ := s l * conj (v l) * r l
+  of fun k l ↦ if o k < o l then v k * τ * β l else if k = l then r l * p (o l) else 0
+
+/-- The matrix `New.Rows.transvectionBorelInv` is block-triangular for `o`. -/
+private lemma New.Rows.blockTriangular_transvectionBorelInv {n : Type} [DecidableEq n]
+    (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (τ : ℝ) (p : ℤ → ℝ) :
+    (transvectionBorelInv s o v τ p).BlockTriangular o := by
+  unfold transvectionBorelInv
+  grind [BlockTriangular, of_apply]
+
+/-- For an injective order `o`, isotropic `v` for `signMatrix s`, `x k = s k * |v k|²`, and
+positive leading minors `p a = 1 - 2 * t.re * ∑ (x l, o l < a)`, multiplying the transvection
+`1 - t • vecMulVec v (star v) * signMatrix s` on the right by
+`transvectionBorelInv s o v (2 * t.re) p` preserves the Gram matrix `signMatrix s`. -/
+private lemma New.Rows.transvection_mul_transvectionBorelInv_gram {n : Type} [Fintype n]
+    [DecidableEq n] {s : n → ℤˣ} {o : n → ℤ} {v : n → ℂ} {t : ℂ} {x : n → ℝ} {p : ℤ → ℝ}
+    (o_inj : Injective o) (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0)
+    (hx : ∀ k : n, (x k : ℂ) = conj (v k) * (s k * v k))
+    (hp : ∀ a : ℤ, p a = 1 - 2 * t.re * ∑ l : n with o l < a, x l) (p_pos : ∀ a : ℤ, 0 < p a) :
+    let M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
+    let c : Matrix n n ℂ := transvectionBorelInv s o v (2 * t.re) p
+    (M * c)ᴴ * signMatrix s * (M * c) = signMatrix s := by
+  let τ : ℝ := 2 * t.re
+  replace hp (a : ℤ) : p a = 1 - τ * ∑ l with o l < a, x l := hp a
+  have p_succ (k : n) : p (o k + 1) = p (o k) - τ * x k := by
+    rw [hp, hp, sum_filter_lt_add_one o_inj]
+    ring
+  -- `L k` is the logarithm of the ratio of consecutive minors, and `c k k = exp (-L k / 2)`.
+  let L (k : n) : ℝ := (p (o k + 1)).log - (p (o k)).log
+  let r (k : n) : ℝ := (-L k / 2).exp / p (o k)
+  let β (l : n) : ℂ := s l * conj (v l) * r l
+  set M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
+  set c : Matrix n n ℂ := transvectionBorelInv s o v τ p
+  have hc : c = of fun k l ↦
+      if o k < o l then v k * τ * β l else if k = l then r l * p (o l) else 0 := rfl
+  have c_block : c.BlockTriangular o := blockTriangular_transvectionBorelInv s o v τ p
+  have row : star v ᵥ* (signMatrix s * c) = β := by
+    ext
+    simp [vecMul, dotProduct, signMatrix, hc, hp, ← mul_assoc, hx, mul_sub, sum_ite, ← sum_mul]
+    ring
+  have gram : (M * c)ᴴ * signMatrix s * (M * c) =
+      cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) := by
+    rw [show (M * c)ᴴ * signMatrix s * (M * c) = cᴴ * (Mᴴ * signMatrix s * M) * c by
+      simp [mul_assoc], transvection_gram t hv]
+    simp [τ, ← row, mul_sub, sub_mul, mul_assoc, vecMulVec_mul]
+  ext i l
+  wlog! hil : o i ≤ o l generalizing i l
+  · simpa [← conjTranspose_apply, mul_assoc] using congr_arg star (this l i hil.le)
+  -- `cᴴ` and `c - τ v β` are lower triangular, so for `o i ≤ o l` only the term `l` of the
+  -- product can survive; it is `0` for `i ≠ l` and `s l` for `i = l`.
+  have right_apply (j : n) : (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) j l =
+      s j * (c j l - τ * (v j * β l)) := by
+    simp [signMatrix, vecMulVec_apply]
+  rw [gram, Matrix.mul_apply, sum_eq_single l]
+  · rw [right_apply, conjTranspose_apply]
+    obtain rfl | hne := eq_or_ne i l
+    · have diag : r i * p (o i) * r i * (p (o i) - τ * x i) = 1 := by
+        simp [r, L, exp_sub, p_pos, ← p_succ, ne_of_gt, mul_div, ← exp_add, exp_log,
+          div_mul_eq_mul_div]
+      calc star (c i i) * (s i * (c i i - τ * (v i * β i)))
+          = (s i : ℂ) * (r i * p (o i) * r i * (p (o i) - τ * x i) : ℝ) := by
+            simp [hc, β, hx]
+            ring
+        _ = signMatrix s i i := by simp [diag, signMatrix]
+    · simp [c_block (hil.lt_of_ne (o_inj.ne hne) : o i < o l), signMatrix, hne]
+  · intro j _ hj
+    obtain h_lt | h_gt := (o_inj.ne hj).lt_or_gt
+    · rw [right_apply]
+      simp [hc, h_lt, mul_assoc, mul_left_comm]
+    · simp [c_block (hil.trans_lt h_gt : o i < o j)]
+  · simp
+
 /-- Completing squares. Let `o` be injective, `v` isotropic for `J = diag s`, put
 `x k = s k |v k|²`, and suppose that the numbers `p a = 1 - 2 re t ∑ (x l, o l < a)` are positive.
 Then `1 - t v v^* J = h b` with `h` in `USign s` (preserving `diag s`) and `b` invertible and
@@ -116,63 +197,19 @@ lemma New.Rows.exists_unitary_mul_triangular_of_pos {n : Type} [Fintype n] [Deci
       ∀ k : n, b k k = Real.exp (((p (o k + 1)).log - (p (o k)).log) / 2) := by
   -- The leading minors of `Mᴴ J M` are, up to sign, the numbers `p a`, and an explicit triangular
   -- `c` makes `M * c` unitary; take `b = c⁻¹`.
-  let τ : ℝ := 2 * t.re
-  replace hp (a : ℤ) : p a = 1 - τ * ∑ l with o l < a, x l := hp a
-  have p_succ (k : n) : p (o k + 1) = p (o k) - τ * x k := by
-    rw [hp, hp, sum_filter_lt_add_one o_inj]
-    ring
-  -- `L k` is the logarithm of the ratio of consecutive minors, and `c k k = exp (-L k / 2)`
-  let L (k : n) : ℝ := (p (o k + 1)).log - (p (o k)).log
-  let r (k : n) : ℝ := (-L k / 2).exp / p (o k)
-  let β (l : n) : ℂ := s l * conj (v l) * r l
-  let c : Matrix n n ℂ :=
-    of fun k l ↦ if o k < o l then v k * τ * β l else if k = l then r l * p (o l) else 0
-  have c_block : c.BlockTriangular o := by grind [BlockTriangular, of_apply]
+  set M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
+  set c : Matrix n n ℂ := transvectionBorelInv s o v (2 * t.re) p
+  have c_block : c.BlockTriangular o := blockTriangular_transvectionBorelInv s o v (2 * t.re) p
   have c_tri : IsBorelMatrix o c := by
     refine ⟨c_block, ?_⟩
     rw [c_block.det_eq_prod_diag o_inj]
-    simp [prod_ne_zero_iff, c, r, p_pos, ne_of_gt]
-  set M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
-  have unitary : (M * c)ᴴ * signMatrix s * (M * c) = signMatrix s := by
-    have row : star v ᵥ* (signMatrix s * c) = β := by
-      ext
-      simp [vecMul, dotProduct, signMatrix, c, hp, ← mul_assoc, hx, mul_sub, sum_ite,
-        ← sum_mul]
-      ring
-    have gram : (M * c)ᴴ * signMatrix s * (M * c) =
-        cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) := by
-      rw [show (M * c)ᴴ * signMatrix s * (M * c) = cᴴ * (Mᴴ * signMatrix s * M) * c by
-        simp [mul_assoc], transvection_gram t hv]
-      simp [τ, ← row, mul_sub, sub_mul, mul_assoc, vecMulVec_mul]
-    ext i l
-    wlog! hil : o i ≤ o l generalizing i l
-    · simpa [← conjTranspose_apply, mul_assoc] using congr_arg star (this l i hil.le)
-    -- `cᴴ` and `c - τ v β` are lower triangular, so for `o i ≤ o l` only the term `l` of the
-    -- product can survive; it is `0` for `i ≠ l` and `s l` for `i = l`
-    have right_apply (j : n) : (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) j l =
-        s j * (c j l - τ * (v j * β l)) := by
-      simp [signMatrix, vecMulVec_apply]
-    rw [gram, Matrix.mul_apply, sum_eq_single l]
-    · rw [right_apply, conjTranspose_apply]
-      obtain rfl | hne := eq_or_ne i l
-      · have diag : r i * p (o i) * r i * (p (o i) - τ * x i) = 1 := by
-          simp [r, L, exp_sub, p_pos, ← p_succ, ne_of_gt, mul_div, ← exp_add, exp_log,
-            div_mul_eq_mul_div]
-        calc star (c i i) * (s i * (c i i - τ * (v i * β i)))
-            = (s i : ℂ) * (r i * p (o i) * r i * (p (o i) - τ * x i) : ℝ) := by
-              simp [c, β, hx]
-              ring
-          _ = signMatrix s i i := by simp [diag, signMatrix]
-      · simp [c_block (hil.lt_of_ne (o_inj.ne hne) : o i < o l), signMatrix, hne]
-    · intro j _ hj
-      obtain h_lt | h_gt := (o_inj.ne hj).lt_or_gt
-      · rw [right_apply]
-        simp [c, h_lt, mul_assoc, mul_left_comm]
-      · simp [c_block (hil.trans_lt h_gt : o i < o j)]
-    · simp
+    simp [prod_ne_zero_iff, c, transvectionBorelInv, p_pos, ne_of_gt]
+  have unitary : (M * c)ᴴ * signMatrix s * (M * c) = signMatrix s :=
+    transvection_mul_transvectionBorelInv_gram o_inj hv hx hp p_pos
   refine ⟨U.of IsHermitianInvolution.isUnit (M * c) unitary, c⁻¹, c_tri.inv, by simp [c_tri.2],
     fun k ↦ ?_⟩
-  have c_diag : c k k = Real.exp (-L k / 2) := by simp [c, r, (p_pos _).ne']
+  have c_diag : c k k = Real.exp (-((p (o k + 1)).log - (p (o k)).log) / 2) := by
+    simp [c, transvectionBorelInv, (p_pos _).ne']
   rw [c_tri.inv_apply_diag o_inj, c_diag, ← Complex.ofReal_inv, ← Real.exp_neg, neg_div, neg_neg]
 
 /-- A zero-sum weighted sum bounded by `A - c` on the `+1` signs and `A` on the `-1` signs is at
