@@ -129,11 +129,8 @@ lemma ellVal_eq_zero_iff_isUnit {x : intQpBar ℓ} : ellVal x.val = 0 ↔ IsUnit
 /-- The valuation `ellVal` of a product of integral elements of `ℚ̄_ℓ` is the sum of their
 valuations. -/
 lemma ellVal_multiset_prod (s : Multiset (intQpBar ℓ)) :
-    ellVal s.prod.val = (s.map fun x : intQpBar ℓ ↦ ellVal x.val).sum := by
-  induction s using Multiset.induction_on with
-  | empty => exact ellVal_eq_zero_iff_isUnit.2 isUnit_one
-  | cons x s ih =>
-    rw [Multiset.prod_cons, ellVal_val_mul, ih, Multiset.map_cons, Multiset.sum_cons]
+    ellVal s.prod.val = (s.map fun x : intQpBar ℓ ↦ ellVal x.val).sum :=
+  map_multiset_prod (AddValuation.toValuation (ellAddVal (ℓ := ℓ))) s
 
 /-- The valuation `v = ellVal` of a finite product of elements of `ℤ̄_ℓ = intQpBar ℓ` is the sum of
 their valuations. -/
