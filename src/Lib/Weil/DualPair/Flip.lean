@@ -134,6 +134,25 @@ lemma flipCoords_apply (hc : star (c : 𝔸f E) * c = -1) (ht : t' = -t) (x : a 
   simp [flipCoords, stdForm, matrixToVec, vecToMatrix, field, starCoordEquiv, pairSign,
     val_flipIdele, _root_.funext_iff, Prod.ext_iff]
 
+/-- Let `g` be in `G E t` and `h` in `G E s`. Then `onHom (h, neg g)` is the reindexed transpose of
+`neg (onHom (g, h))⁻¹`, so they have the same `weilMultiplier`: its finite factor and the principal
+minors of its real factors do not see transposition or reindexing. -/
+private lemma weilMultiplier_onHom_swap_neg (g : G E t) (h : G E s) :
+    weilMultiplier (onHom (h, neg g)) = weilMultiplier (neg (onHom (g, h))⁻¹) := by
+  let swap : Matrix (n × a) (n × a) (𝔸f E) →+* Matrix (a × n) (a × n) (𝔸f E) :=
+    (reindexRingEquiv (𝔸f E) (Equiv.prodComm n a)).toRingHom
+  have h_fin_eq : (((onHom (h, neg g)).2 : GL (a × n) (𝔸f E)) : Matrix (a × n) (a × n) (𝔸f E)) =
+      ((Units.map swap.toMonoidHom ((neg (onHom (g, h))⁻¹).2 : GL (n × a) (𝔸f E)) :
+        GL (a × n) (𝔸f E)) : Matrix (a × n) (a × n) (𝔸f E))ᵀ := ext fun _ _ ↦ mul_comm ..
+  have h_le : (Ô E).matrix ≤ (Ô E).matrix.comap swap := by tauto
+  rw [weilMultiplier, finMultiplier, IsSaturating.glMultiplier_transpose
+    ((saturatingElem _).property.map_of_le_comap swap h_le) h_fin_eq]
+  congrm (∏ w, starRingEnd ℂ ?_) * chiFin $(Units.ext (det_reindex_self ..))
+  rw [← principalMinor_submatrix (.prodComm ..), ← principalMinor_transpose]
+  congr!
+  · exact ext fun _ _ ↦ mul_comm ..
+  · simp [mul_comm, pairSign]
+
 /-- Let V, W be spaces of ranks |a| and |n|, let V' have the signs opposite to those of V, and let c
 be a unit of Ô with c̄c = −1. Transport by `New.flipCoords` is the change of coordinates x ↦ (1,
 cα/ᾱ) ε_s xᴴ ε_t, where α is the idele of the Weil data and ε are the diagonal sign forms. It sends
@@ -160,20 +179,8 @@ lemma flipCoords_map_omega (hc : star (c : 𝔸f E) * c = -1) (V : Space E a t) 
   -- `onHom (h, neg g)` is the reindexed transpose of `neg (onHom (g, h))⁻¹`, so they have the same
   -- `weilMultiplier`: its finite factor and the principal minors of its real factors do not see
   -- transposition or reindexing.
-  have Δ_transpose : weilMultiplier (onHom (h, neg g)) = weilMultiplier (neg (onHom (g, h))⁻¹) := by
-    let swap : Matrix (n × a) (n × a) (𝔸f E) →+* Matrix (a × n) (a × n) (𝔸f E) :=
-      (reindexRingEquiv (𝔸f E) (Equiv.prodComm n a)).toRingHom
-    have h_fin_eq : (((onHom (h, neg g)).2 : GL (a × n) (𝔸f E)) : Matrix (a × n) (a × n) (𝔸f E)) =
-        ((Units.map swap.toMonoidHom ((neg (onHom (g, h))⁻¹).2 : GL (n × a) (𝔸f E)) :
-          GL (a × n) (𝔸f E)) : Matrix (a × n) (a × n) (𝔸f E))ᵀ := ext fun _ _ ↦ mul_comm ..
-    have h_le : (Ô E).matrix ≤ (Ô E).matrix.comap swap := by tauto
-    rw [weilMultiplier, finMultiplier, IsSaturating.glMultiplier_transpose
-      ((saturatingElem _).property.map_of_le_comap swap h_le) h_fin_eq]
-    congrm (∏ w, starRingEnd ℂ ?_) * chiFin $(Units.ext (det_reindex_self ..))
-    rw [← principalMinor_submatrix (.prodComm ..), ← principalMinor_transpose]
-    congr!
-    · exact ext fun _ _ ↦ mul_comm ..
-    · simp [mul_comm, pairSign]
+  have Δ_transpose : weilMultiplier (onHom (h, neg g)) = weilMultiplier (neg (onHom (g, h))⁻¹) :=
+    weilMultiplier_onHom_swap_neg g h
   -- So `conj_weilMultiplier_of_eq_neg` at `(onHom (g, h))⁻¹` is the required ratio, as inversion
   -- conjugates `weilMultiplier`.
   simpa [Δ_transpose, det_onHom, weilMultiplier_inv]
