@@ -951,13 +951,9 @@ theorem IsHolOfWeight.circle_mean_weightMinors (ho : o.Injective) {u : Φ → n 
       · subst hij
         simpa only [d, diagonal_apply_eq] using h_pow (o i)
       · simpa only [d, diagonal_apply_ne _ hij] using continuous_const
-  have h_prod_cont {ι : Type} (s : Finset ι) {f : ι → UnitAddCircle → ℂ}
-      (hf : ∀ i ∈ s, Continuous (f i)) : Continuous fun θ ↦ ∏ i ∈ s, f i θ :=
-    (Finset.prod_induction f (fun g : UnitAddCircle → ℂ ↦ Continuous g)
-      (fun _ _ ha hb ↦ ha.mul hb) continuous_const hf).congr fun θ ↦ Finset.prod_apply θ s f
   have h_prod : Continuous fun θ : UnitAddCircle ↦
       ∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i :=
-    h_prod_cont univ fun τ _ ↦ h_prod_cont univ fun i _ ↦
+    continuous_finsetProd univ fun τ _ ↦ continuous_finsetProd univ fun i _ ↦
       continuous_iff_continuousAt.2 fun θ ↦
         (h_pow (o i)).continuousAt.zpow₀ (u τ i) (Or.inl (zpow_ne_zero _ (Circle.coe_ne_zero _)))
   have h_weight : Continuous fun θ : UnitAddCircle ↦ weight θ.toCircle :=
