@@ -371,6 +371,7 @@ eigenforms at `w` with the eigenvalues of `x`. -/
 lemma _root_.New.Patching.Isotypic.eventually_le_eigenformsAt_of_fg (x : Isotypic V κ)
     (U : Submodule ℂ (V.forms κ)) (hU : U.FG) :
     U ≤ x.val → ∀ᶠ w : FinPlace E in cofinite, U ≤ eigenformsAt V κ w (x.heckeEigenvalues w) := by
+  -- At almost every place, all the finitely many generators are eigenforms simultaneously.
   obtain ⟨s, rfl⟩ := hU
   intro h_le
   simp only [span_le] at h_le ⊢
