@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 public import New.Appendix.DiscreteSeries.Positions
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
@@ -458,14 +459,16 @@ theorem IsStationary.period_lower_bound_of_surjective [Fintype X] [DecidableEq X
   let f : S →* positionGroup ε v :=
     ((MonoidHom.fst (USign ε) (USign η)).comp j).codRestrict _ fun s ↦ ⟨σ s, h_lowers s⟩
   have hf_val (s : S) : (f s : USign ε) = (j s).1 := rfl
-  have hf : Measurable f := (h_proper.continuous.subtype_mk _).measurable
+  have hf_proper : IsProperMap f :=
+    isProperMap_of_comp_of_inj (h_proper.continuous.subtype_mk _) continuous_subtypeVal
+      h_proper Subtype.val_injective
+  have hf : Measurable f := hf_proper.continuous.measurable
   have : (ν.map f).IsMulRightInvariant := ⟨fun g ↦ by
     obtain ⟨t, rfl⟩ : ∃ t : S, f t = g := (h_onto g g.prop).imp fun _ ↦ Subtype.ext
     conv_rhs => rw [← map_mul_right_eq_self ν t]
     simp (disch := fun_prop) only [Measure.map_map, Function.comp_def, map_mul]⟩
-  have : IsFiniteMeasureOnCompacts (ν.map f) := ⟨fun K hK ↦ by
-    rw [Measure.map_apply hf hK.measurableSet, ← Set.preimage_image_eq K Subtype.val_injective]
-    exact (h_proper.isCompact_preimage (hK.image continuous_subtypeVal)).measure_lt_top⟩
+  have : IsFiniteMeasureOnCompacts (ν.map f) :=
+    ν.isFiniteMeasureOnCompacts_map_of_isProperMap hf_proper
   obtain ⟨h_int, h_vol⟩ := hP.integrable_periodIntegrand_and_measure_le h_steep hB h_sign_inl
     h_weight_inl
     h_weight_nonneg h_weight_le hl_gap hk_gap hl_le hk_le hβ h_card hh (ν.map f)
