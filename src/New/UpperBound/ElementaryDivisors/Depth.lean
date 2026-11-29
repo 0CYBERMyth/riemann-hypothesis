@@ -145,7 +145,11 @@ theorem letterRep_mulVec_eq_zero_of_mem_deepForms {n r τ : ℕ} {F : Exponents 
 private lemma map_polyOfCoeffs_sum {L : Type} [CommRing L] {n : ℕ}
     (φ : MvPolynomial (Fin k × ZMod N) K →+* L) (F : Exponents N k n → K) :
     φ (polyOfCoeffs F) = ∑ β, φ (C (F β)) * ∏ v, φ (X v) ^ exponentOf β v := by
-  simp [polyOfCoeffs, monomial_eq, Finsupp.prod_fintype]
+  rw [polyOfCoeffs, LinearMap.sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun β _ ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.proj_apply, monomial_eq,
+    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), map_mul, map_prod]
+  simp only [map_pow]
 
 /-- Let `F` lie in `T.deepForms k n r τ`. If a ring map `ψ` sends the translates by `g⁻¹` of the
 deep variables into an ideal `𝔪`, then it sends the form with coefficients `F` into `𝔪 ^ τ`. -/
@@ -160,7 +164,8 @@ theorem map_polyOfCoeffs_mem_pow_of_mem_deepForms {n r τ : ℕ} {F : Exponents 
   have h_expand : ψ (polyOfCoeffs F) = ∑ β : Exponents N k n,
       ψ (C (G β)) * ∏ v : Fin k × ZMod N, ψ (T.polyAction g⁻¹ (X v)) ^ exponentOf β v := by
     rw [hF_eq, ← polyAction_polyOfCoeffs]
-    simpa using map_polyOfCoeffs_sum (ψ.comp (T.polyAction g⁻¹).toRingHom) G
+    simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply,
+      algHom_C, algebraMap_eq] using map_polyOfCoeffs_sum (ψ.comp (T.polyAction g⁻¹).toRingHom) G
   rw [h_expand]
   refine sum_mem fun β _ ↦ ?_
   obtain h_deep | h_shallow := le_or_gt τ (T.depth k n r β)
@@ -222,8 +227,14 @@ theorem exists_eq_of_mem_support_specializeShallow {L : Type} [CommRing L] {n r 
       ∑ β : Exponents N k n, C (c β) * ∏ v ∈ deep, X v ^ exponentOf β v := by
     rw [map_polyOfCoeffs_sum]
     refine Finset.sum_congr rfl fun β _ ↦ ?_
-    -- The shallow factors enter the coefficient; the deep variables stay in the monomial.
-    simp [specializeShallow, c, deep, Finset.prod_ite, mul_assoc]
+    have h_prod :
+        (∏ v : Fin k × ZMod N, T.specializeShallow r x (X v) ^ exponentOf β v) =
+          C (x (∏ v with T.deepIndicator r v = 0, X v ^ exponentOf β v)) *
+            ∏ v ∈ deep, X v ^ exponentOf β v := by
+      simp only [specializeShallow, eval₂Hom_X', ite_pow, Finset.prod_ite, map_prod, map_pow, deep]
+    rw [h_prod]
+    simp only [specializeShallow, eval₂Hom_C, RingHom.coe_comp, Function.comp_apply, map_prod,
+      map_pow, C_mul, mul_assoc, c]
   have h_coeff : ∑ β : Exponents N k n, (if α = deepPart β then c β else 0) ≠ 0 := by
     simpa [h_expand, coeff_sum, coeff_prod_X_pow] using hα
   obtain ⟨β, h_eq, hc⟩ : ∃ β : Exponents N k n, α = deepPart β ∧ c β ≠ 0 := by
