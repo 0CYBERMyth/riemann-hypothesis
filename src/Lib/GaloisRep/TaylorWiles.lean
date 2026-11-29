@@ -205,6 +205,7 @@ variable {L}
 /-- View a `ℂ`-linear endomorphism of `D.formsOfLevel L` as an element of `D.FormEnd L`. -/
 def ofEnd (T : End ℂ (D.formsOfLevel L)) : D.FormEnd L := T
 
+/-- Two endomorphisms in `D.FormEnd L` are equal if they agree on every form. -/
 @[ext]
 lemma ext {a b : D.FormEnd L} (h : ∀ y, a y = b y) : a = b :=
   DFunLike.ext a b h
@@ -221,41 +222,52 @@ lemma zero_apply (y : D.formsOfLevel L) : (0 : D.FormEnd L) y = 0 := rfl
 @[simp]
 lemma one_apply (y : D.formsOfLevel L) : (1 : D.FormEnd L) y = y := rfl
 
+/-- Evaluation of a sum of endomorphisms on automorphic forms. -/
 @[simp]
 lemma add_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a + b) y = a y + b y := rfl
 
+/-- Evaluation of a difference of endomorphisms on automorphic forms. -/
 @[simp]
 lemma sub_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a - b) y = a y - b y := rfl
 
+/-- Evaluation of a product of endomorphisms on automorphic forms: the composite. -/
 @[simp]
 lemma mul_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a * b) y = a (b y) := rfl
 
+/-- Evaluation of a natural-number multiple of an endomorphism on automorphic forms. -/
 @[simp]
 lemma nsmul_apply (k : ℕ) (a : D.FormEnd L) (y : D.formsOfLevel L) : (k • a) y = k • a y := rfl
 
-
+/-- Evaluation of an `New.Patching.EllAdicIntegers`-multiple of an endomorphism on automorphic
+forms. -/
 @[simp]
 lemma smul_apply [ThePrime ℓ] [PadicIso ℓ] (r : EllAdicIntegers) (a : D.FormEnd L)
     (y : D.formsOfLevel L) :
     (r • a) y = r • a y := rfl
 
+/-- Evaluation of the endomorphism given by a natural number `k` on automorphic forms:
+`y ↦ k • y`. -/
 @[simp]
 lemma natCast_apply (k : ℕ) (y : D.formsOfLevel L) : (k : D.FormEnd L) y = k • y :=
   natCast_apply_eq_smul (F := Module.End ℂ ↥(D.formsOfLevel L)) k y
 
+/-- Evaluation of the endomorphism given by an integer `k` on automorphic forms: `y ↦ k • y`. -/
 @[simp]
 lemma intCast_apply (k : ℤ) (y : D.formsOfLevel L) : (k : D.FormEnd L) y = k • y :=
   intCast_apply_eq_smul (F := Module.End ℂ ↥(D.formsOfLevel L)) k y
 
+/-- Evaluation of the image of `r` in `D.FormEnd L` on automorphic forms: `y ↦ r • y`. -/
 @[simp]
 lemma algebraMap_apply [ThePrime ℓ] [PadicIso ℓ] (r : EllAdicIntegers) (y : D.formsOfLevel L) :
     algebraMap EllAdicIntegers (D.FormEnd L) r y = r • y := rfl
 
+/-- Evaluation of a finite sum of endomorphisms on automorphic forms. -/
 @[simp]
 lemma sum_apply {ι : Type*} (s : Finset ι) (f : ι → D.FormEnd L) (y : D.formsOfLevel L) :
     (∑ i ∈ s, f i) y = ∑ i ∈ s, f i y :=
   LinearMap.sum_apply s f y
 
+/-- An endomorphism in `D.FormEnd L` commutes with scalars `r` that act compatibly with `ℂ`. -/
 lemma map_smul_of_tower {R : Type*} [SMul R ↥(D.formsOfLevel L)]
     [LinearMap.CompatibleSMul ↥(D.formsOfLevel L) ↥(D.formsOfLevel L) R ℂ]
     (a : D.FormEnd L) (r : R) (y : D.formsOfLevel L) : a (r • y) = r • a y :=
