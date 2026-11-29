@@ -605,7 +605,7 @@ lemma weilMatrixCoeff_mul {A : Set (FinPlace E)} (b : AutChar E) {f : 𝒮 (S.ho
   -- a multiple of `u`.
   set u : 𝒮 (S.hom T) := pairWeil S T 1 b (g, 1) f with hu
   have hu_vac : projOn (S.hom T) A u = u :=
-    projOn_pairWeil hf (g, 1) fun w hw ↦ onHom_atPlace_mem (hg w hw) (by simp)
+    projOn_pairWeil hf (g, 1) (onHom_mem_localLevel hg (one_mem _))
   have h_char : pairChar (s' := t) 1 b ((γ : G E s), 1) = (b.val (detFin 1 γ) : ℂ)⁻¹ := by
     -- The determinant of a finite point does not depend on the signs.
     have h_det : detFin 1 γ = detFin s γ := by ext <;> simp

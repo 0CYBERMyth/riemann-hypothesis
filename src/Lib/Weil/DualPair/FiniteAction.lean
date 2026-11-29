@@ -102,6 +102,12 @@ lemma G.onHom_atPlace_mem {p : G E s × G E s'} {w : FinPlace E}
     (onHom p).2.atPlace w ∈ localIntGL (n' × n) w := by
   simp_all [mem_intGL, ← map_inv, ← Prod.snd_inv, mul_mem]
 
+/-- The action `x ↦ h x g⁻¹` is integral above `A` when both factors are integral above `A`. -/
+lemma G.onHom_mem_localLevel {p : G E s × G E s'}
+    (hg : p.1.2 ∈ localLevel n A) (hh : p.2.2 ∈ localLevel n' A) :
+    (onHom p).2 ∈ localLevel (n' × n) A :=
+  fun w hw ↦ onHom_atPlace_mem (hg w hw) (hh w hw)
+
 /-! ### Scalars and the finite multiplier -/
 
 variable (n) in
