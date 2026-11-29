@@ -179,6 +179,7 @@ lemma span_columnLattice {E : Type} [Field E] [CMType E] {𝔰 : Shape} {ι : Ty
   -- The span is closed and contains the dense image of the rational columns.
   refine Submodule.eq_top_iff'.2 fun x ↦ denseRange_conjColumnsAtInfinity.induction_on x
     (Submodule.isClosed_of_finiteDimensional _) ?_
+  -- Every tuple of vectors of `X₀` has a nonzero integer multiple in `Λ ∩ X₀`.
   exact fun q ↦ range_conjColumnsAtInfinity_subset_span ⟨q, rfl⟩
 
 /-- For an algebraic integer `y` of the CM field `E`, the sum over the infinite places `v` of twice
