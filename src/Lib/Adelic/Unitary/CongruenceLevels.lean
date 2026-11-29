@@ -233,16 +233,19 @@ lemma Variety.isOpen_congruenceGL_span (ha_ne : a ≠ 0) :
   rw [h_image]
   exact (isUnit_algebraMap_finAdele ha_ne).isOpenMap_smul _ (isOpen_Ô (E := E))
 
+/-- For a nonzero integer `a`, the principal level `principalLevel n a` is open. -/
 lemma isOpen_principalLevel (ha_ne : a ≠ 0) : (principalLevel n a).IsOpen := by
   rw [principalLevel, copy_eq]
   exact (Variety.isOpen_congruenceGL_span ha_ne).preimage_val
 
+/-- The principal level `principalLevel n a` is contained in K₀ = `stdLevel E n`. -/
 lemma principalLevel_le_stdLevel : principalLevel n a ≤ stdLevel E n := fun _ hg ↦ hg.1
 
 instance [Fact (a ≠ 0)] : IsLevel (principalLevel n a) where
   le := principalLevel_le_stdLevel
   isOpen := isOpen_principalLevel Fact.out
 
+/-- If `a` divides `b`, then the principal level of `b` is contained in that of `a`. -/
 lemma principalLevel_le_of_dvd (hab : a ∣ b) : principalLevel n b ≤ principalLevel n a := by
   obtain ⟨c, rfl⟩ := hab
   refine fun x ⟨hx, h_cong⟩ ↦ ⟨hx, fun i j ↦ ?_⟩
@@ -313,6 +316,7 @@ def levelOf (w : ι → FinPlace E) (H : Subgroup (∀ i : ι, GL n (ResField (w
     Subgroup (Gf E n) :=
   (H.comap (reduceFamily w)).map (stdLevel E n).subtype
 
+/-- The subgroup `levelOf w H` is contained in K₀ = `stdLevel E n`. -/
 lemma levelOf_le_stdLevel : levelOf w H ≤ stdLevel E n := map_subtype_le _
 
 /-- An element of G_f is in `levelOf w H` if and only if it lies in K₀ = `stdLevel E n` and its
@@ -557,6 +561,8 @@ lemma levelSpace_levelOf_apply {v : W}
   subst hk
   exact mem_levelSpace.1 hv ⟨k, mem_levelOf.2 ⟨k.property, hx⟩⟩
 
+/-- A vector `v` has level `levelOf w H` and character `χ` if and only if it lies in the weight
+space of `χ` for the action of the preimage of `H` under the reduction `stdLevel.reduceFamily w`. -/
 private lemma mem_levelSpace_iff_mem_weightSpace {v : W} :
     v ∈ levelSpace π (levelOf w H) (χ.comp (levelOf.reduction w H)) ↔
       v ∈ Representation.weightSpace
@@ -574,9 +580,11 @@ of K₀ supported at the w_i and their conjugates whose reductions modulo the w_
 @[local grind]
 noncomputable def liftResidue : stdLevel E n := (exists_reduceFamily_eq s).choose
 
+/-- The chosen lift `liftResidue s` is supported at the places `w i` and their conjugates. -/
 lemma liftResidue_mem_supportedOn : (liftResidue s).val ∈ Gf.supportedOn n (Set.range w) :=
   (exists_reduceFamily_eq s).choose_spec.1
 
+/-- The reduction of the chosen lift `liftResidue s` modulo the places `w i` is `s`. -/
 @[local simp]
 lemma reduceFamily_liftResidue : stdLevel.reduceFamily w (liftResidue s) = s :=
   (exists_reduceFamily_eq s).choose_spec.2
