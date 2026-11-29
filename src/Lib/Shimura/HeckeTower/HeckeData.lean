@@ -657,9 +657,9 @@ lemma IsFrameFor.unique (w : InfinitePlace E) (h : IsFrameFor β x) (h' : IsFram
           (adeleBasis b).repr (trace (β'.map (algebraMap E (𝔸f E)))) k := by
       rw [h_adelic]
     -- In coordinates over `ℚ` this says `u * b.repr β.trace k = b.repr β'.trace k`.
+    simp [← map_trace, ← smul_toAlgebra, adeleBasis_repr_algebraMap] at h_coord
     use (b.repr β.trace k)⁻¹ • b.repr β'.trace k
-    simpa [← adeleCombination_repr b, adeleBasis, algebraMap_eq_smul_one, ← map_trace,
-      ← smul_toAlgebra, ← eq_inv_smul_iff₀ hk, mul_smul] using h_coord
+    simpa [algebraMap_eq_smul_one, ← eq_inv_smul_iff₀ hk, mul_smul] using h_coord
   -- So multiplying by `u` over the adeles is multiplying by `s` over `E`, and `β' = s • β`.
   have h_smul (A : Matrix n n E) :
       ((s : E) • A).map (algebraMap E (𝔸f E)) =
