@@ -302,6 +302,35 @@ lemma mulVec_apply_inl_of_mem_floorGroup {l : ℕ} {g : T.G} {c : Fin 𝔰.ϱ} (
   conv_rhs => rw [← one_mulVec v]
   exact sum_congr rfl fun i _ ↦ congrArg (· * v i) (h_row i)
 
+/-- Change of variables along a section: for a unit c and a measurable Ψ, the integral of
+Ψ(c n⁻¹ e*_a) (`sectionPoint a c n`) over the n in the Heisenberg group of floor a
+(`heisenbergMeasure a`) is |c|^(-r) times the integral of Ψ for `sectionMeasure T a c`, where
+|c| = `modulus c` and r = k + 1 + 2 (ϱ - a - 1). -/
+private lemma lintegral_heisenbergMeasure_sectionPoint (c : Aˣ) {Ψ : (𝔰.BesselIndex → A) → ℝ≥0∞}
+    (hΨ : Measurable Ψ) :
+    ∫⁻ n, Ψ (sectionPoint a c.val n) ∂heisenbergMeasure (T := T) a =
+      modulus c⁻¹.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) * ∫⁻ z, Ψ z ∂sectionMeasure T a c := by
+  simp [sectionMeasure, lintegral_map hΨ (measurable_sectionPoint _), ← mul_assoc, ← mul_pow,
+    ENNReal.inv_mul_cancel]
+
+/-- Let φ be a common bound of the gauge for a set W of vectors (`F.IsCommonBound`) and c a unit.
+The integral of φ(z_X)^s over the points z of size 20 n of the section ⟨e_a, z⟩ = c is at most
+|c|^(-1/2) Λ^(10⁶ n²). Here z_X = `F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z`, the section carries
+`sectionMeasure T a c`, s = `F.volumeExponent`, |c| = `modulus c`, Λ = `Γ.loss` and n = `𝔰.n`. -/
+private lemma lintegral_sectionMeasure_le_of_isCommonBound (c : Aˣ) {W : Set (F.FreeIndex → A)}
+    {φ : (F.FreeIndex → A) → ℝ≥0∞} (hφ : F.IsCommonBound Γ.toSize Γ.loss W φ) :
+    ∫⁻ z, (Γ.vecsOfSize (20 * 𝔰.n)).indicator
+        (fun z ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z) ^ F.volumeExponent) z
+        ∂sectionMeasure T a c ≤
+      modulus c⁻¹.val ^ (2⁻¹ : ℝ) * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) := by
+  have hφ_meas : Measurable φ := hφ.measurable
+  have h_exp : 20 * 𝔰.n + 3 + (99 * 𝔰.n * (20 * 𝔰.n + 7) + 99 * 𝔰.n * (20 * 𝔰.n + 5 + 1)) ≤
+      10 ^ 6 * (𝔰.n * 𝔰.n) := by
+    nlinarith
+  grw [lintegral_indicator measurableSet_vecsOfSize,
+    setLIntegral_sectionMeasure_le c (hφ.lintegral_le (20 * 𝔰.n + 5)), ← pow_add, ← pow_add,
+    pow_le_pow_right₀ Γ.one_le_loss h_exp]
+
 /-- Let the head p of length a + 1 be adapted (`Γ.IsHead`), x in `F.positions`, y in the box
 `F.boxSet` and ν in `unipotentBelow a`, and write w_p for the Weyl element `weylElem (a + 1) p`. The
 integral of the s-th power of the depth `F.depth a z x`, the inverse volume of
@@ -354,19 +383,13 @@ lemma lintegral_depth_pow_section_le {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (hx
       sectionPoint_mem_vecsOfSize_of_isNear hp hy hn hν h_near
     simp only [Ψ, indicator_of_mem h_size]
     exact pow_le_pow_left' (h_depth n hn) _
+  have h_modulus : modulus c⁻¹.val = modulus (p a)⁻¹.val := by simp [c]
   have h_section : ∫⁻ z, Ψ z ∂sectionMeasure T a c ≤
-      modulus (p a)⁻¹.val ^ (2⁻¹ : ℝ) * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) := by
-    have h_modulus : modulus c⁻¹.val = modulus (p a)⁻¹.val := by simp [c]
-    have h_exp : 20 * 𝔰.n + 3 + (99 * 𝔰.n * (20 * 𝔰.n + 7) + 99 * 𝔰.n * (20 * 𝔰.n + 5 + 1)) ≤
-        10 ^ 6 * (𝔰.n * 𝔰.n) := by
-      nlinarith
-    grw [lintegral_indicator measurableSet_vecsOfSize,
-      setLIntegral_sectionMeasure_le c (hφ.lintegral_le (20 * 𝔰.n + 5)), ← pow_add, ← pow_add,
-      h_modulus, pow_le_pow_right₀ Γ.one_le_loss h_exp]
+      modulus (p a)⁻¹.val ^ (2⁻¹ : ℝ) * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) :=
+    h_modulus ▸ lintegral_sectionMeasure_le_of_isCommonBound Γ a c hφ
   have h_heisenberg : ∫⁻ n, Ψ (sectionPoint a c.val n) ∂heisenbergMeasure (T := T) a =
-      modulus (p a)⁻¹.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) * ∫⁻ z, Ψ z ∂sectionMeasure T a c := by
-    simp [sectionMeasure, lintegral_map hΨ (measurable_sectionPoint _), c, ← mul_assoc, ← mul_pow,
-      ENNReal.inv_mul_cancel]
+      modulus (p a)⁻¹.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) * ∫⁻ z, Ψ z ∂sectionMeasure T a c :=
+    h_modulus ▸ lintegral_heisenbergMeasure_sectionPoint a c hΨ
   grw [lintegral_le_of_ae_imp ae_mem_floorUnipotent h_point, h_heisenberg, h_section, floorModulus,
     mul_assoc]
 
@@ -399,6 +422,33 @@ lemma lintegral_invDepthWeight_succ_le {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (
   grw [lintegral_le_of_ae_imp ae_mem_floorUnipotent h_split, lintegral_const_mul _ (by fun_prop),
     Γ.lintegral_depth_pow_section_le a hp hx hy hν]
 
+/-- Let the head p of length j ≤ ϱ be adapted (`Γ.IsHead`), x a position and g in the box
+`F.boxSet`. For l ≤ j, the integral of the inverse weight `F.invDepthWeight l x` at
+`weylElem l p` ν g, for the convolution of the Heisenberg measures of the floors below l in the
+variable ν, is at most the product over a < l of the `F.floorModulus a (p a)⁻¹`, times the power
+10⁶ n² l of `Γ.loss`, where n = `𝔰.n`. -/
+private lemma lintegral_invDepthWeight_le_of_mem_boxSet {g : T.G} (hj : j ≤ 𝔰.ϱ)
+    (hp : Γ.IsHead j p) (hx : x ∈ F.positions) (hg : g ∈ F.boxSet) {l : ℕ} (hl : l ≤ j) :
+    ∫⁻ ν, F.invDepthWeight l x (weylElem l p * (ν * g)) ∂ascConv heisenbergMeasure l ≤
+      (∏ a ∈ .range l, F.floorModulus a (p a)⁻¹) * Γ.loss ^ (10 ^ 6 * (𝔰.n * (𝔰.n * l))) := by
+  induction l with
+  | zero => simp [invDepthWeight, depthWeight, ascConv, indicator_apply_le']
+  | succ a ih =>
+    lift a to Fin 𝔰.ϱ using hl.trans hj
+    have hp_succ : Γ.IsHead (a + 1) p := fun i hi ↦ hp i (hi.trans hl)
+    calc
+      _ = ∫⁻ ν, ∫⁻ u, F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (u * ν * g))
+            ∂heisenbergMeasure a ∂ascConv heisenbergMeasure a := by
+        rw [ascConv_heisenbergMeasure_succ, lintegral_mconv_symm (by fun_prop)]
+      _ ≤ ∫⁻ ν, F.invDepthWeight a x (weylElem a p * (ν * g)) *
+            (F.floorModulus a (p a)⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)))
+            ∂ascConv heisenbergMeasure a :=
+        lintegral_le_of_ae_imp ae_ascConv_mem_unipotentBelow fun ν hν ↦
+          Γ.lintegral_invDepthWeight_succ_le a hp_succ hx hg hν
+      _ ≤ _ := by
+        grw [lintegral_mul_const _ (by fun_prop), ih (by lia), prod_range_succ]
+        exact le_of_eq (by ring)
+
 /-- The integral of the inverse weight. Let the head p of length j ≤ ϱ be adapted (`Γ.IsHead`), x a
 position and g near at j (ξ g lies in the box for some ξ in `partialUnitriangularGroup j`). Let
 w_p = `weylElem j p`. The integral of the inverse weight `F.invDepthWeight j x` at w_p ν g, for the
@@ -414,24 +464,8 @@ lemma lintegral_invDepthWeight_le {g : T.G} (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead
   obtain ⟨γ, hγ, n, hn, rfl⟩ := exists_floorGroup_mul_unipotentBelow hξ
   have h_floors (a : ℕ) (ha : a ≤ j) :
       ∫⁻ ν, F.invDepthWeight a x (weylElem a p * (ν * (γ * n * g))) ∂ascConv heisenbergMeasure a ≤
-        (∏ l ∈ .range a, F.floorModulus l (p l)⁻¹) * Γ.loss ^ (10 ^ 6 * (𝔰.n * (𝔰.n * a))) := by
-    induction a with
-    | zero => simp [invDepthWeight, depthWeight, ascConv, indicator_apply_le']
-    | succ a ih =>
-      lift a to Fin 𝔰.ϱ using ha.trans hj
-      have hp_succ : Γ.IsHead (a + 1) p := fun l hl ↦ hp l (hl.trans ha)
-      calc
-        _ = ∫⁻ ν, ∫⁻ u, F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (u * ν * (γ * n * g)))
-              ∂heisenbergMeasure a ∂ascConv heisenbergMeasure a := by
-          rw [ascConv_heisenbergMeasure_succ, lintegral_mconv_symm (by fun_prop)]
-        _ ≤ ∫⁻ ν, F.invDepthWeight a x (weylElem a p * (ν * (γ * n * g))) *
-              (F.floorModulus a (p a)⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)))
-              ∂ascConv heisenbergMeasure a :=
-          lintegral_le_of_ae_imp ae_ascConv_mem_unipotentBelow fun ν hν ↦
-            Γ.lintegral_invDepthWeight_succ_le a hp_succ hx h_box hν
-        _ ≤ _ := by
-          grw [lintegral_mul_const _ (by fun_prop), ih (by lia), prod_range_succ]
-          exact le_of_eq (by ring)
+        (∏ l ∈ .range a, F.floorModulus l (p l)⁻¹) * Γ.loss ^ (10 ^ 6 * (𝔰.n * (𝔰.n * a))) :=
+    Γ.lintegral_invDepthWeight_le_of_mem_boxSet hj hp hx h_box ha
   have h_right_inv : ascConv heisenbergMeasure j ∗ₘ .dirac n = ascConv heisenbergMeasure j :=
     (ascConv_heisenbergMeasure_invariant hn).left
   calc ∫⁻ ν, F.invDepthWeight j x (weylElem j p * (ν * g)) ∂ascConv heisenbergMeasure j
@@ -508,6 +542,16 @@ lemma form_sub_form_heisenbergElem_inv_mulVec {ζ ζ' o : 𝔰.BesselIndex → A
 close position for some ν in U_(<l). -/
 def closeBelow (l : ℕ) (g : T.G) : Set T.G :=
   {z : T.G | ∃ ν ∈ unipotentBelow l, g⁻¹ * (ν * z) ∈ Γ.positionsOfSize}
+
+/-- If the weighted integral over the lower floors is nonzero, some translate of the point
+lies in the position ball. -/
+lemma lintegral_eq_zero_or_mem_closeBelow (f : T.G → ℝ≥0∞) (j : ℕ) (g z : T.G) :
+    (∫⁻ ν : T.G, Γ.positionsOfSize.indicator f (g⁻¹ * (ν * z)) ∂ascConv heisenbergMeasure j) = 0 ∨
+      z ∈ Γ.closeBelow j g := by
+  apply or_iff_not_imp_left.mpr
+  intro h
+  obtain ⟨ν, hν, hx⟩ := exists_ne_zero_of_ae ae_ascConv_mem_unipotentBelow h
+  exact ⟨ν, hν, mem_of_indicator_ne_zero hx⟩
 
 /-- Two points of the position ball: if g lies in the box K = `F.boxSet` and x, y lie in the
 position ball (`Γ.positionsOfSize`), then all entries of (g x (g y)⁻¹ - 1) / M have size 14, where
@@ -632,26 +676,16 @@ lemma lintegral_depthWeight_succ_le {g : T.G} {C : ℝ≥0∞} (hg : g ∈ F.box
     ∫⁻ ν : T.G, Γ.positionsOfSize.indicator (F.depthWeight (a + 1) g) (g⁻¹ * (ν * y))
       ∂ascConv heisenbergMeasure (a + 1) ≤ C * (F.floorModulus a * Γ.loss ^ (4600 * 𝔰.n)) := by
   have h_meas : MeasurableSet Γ.positionsOfSize := Γ.measurableSet_positionsOfSize
-  -- Unless the integral is zero, some `g⁻¹ * (τ * y)` is a close position. Translate by `τ`.
-  by_cases h_zero : ∫⁻ ν : T.G, Γ.positionsOfSize.indicator (F.depthWeight (a + 1) g)
-      (g⁻¹ * (ν * y)) ∂ascConv heisenbergMeasure (a + 1) = 0
+  obtain h_zero | ⟨τ, hτ, hy⟩ :=
+    Γ.lintegral_eq_zero_or_mem_closeBelow (F.depthWeight (a + 1) g) (a + 1) g y
   · exact h_zero.trans_le zero_le
-  obtain ⟨τ, hτ, h_ne⟩ : ∃ τ ∈ unipotentBelow (a + 1),
-      Γ.positionsOfSize.indicator (F.depthWeight (a + 1) g) (g⁻¹ * (τ * y)) ≠ 0 :=
-    exists_ne_zero_of_ae ae_ascConv_mem_unipotentBelow h_zero
-  have hy : g⁻¹ * (τ * y) ∈ Γ.positionsOfSize := mem_of_indicator_ne_zero h_ne
   -- On a coset `U_(<a) z` the depth of `e_a` is constant, so it leaves the integral.
   have h_coset (z : T.G) :
       ∫⁻ ν : T.G, Γ.positionsOfSize.indicator (F.depthWeight (a + 1) g) (g⁻¹ * (ν * z))
         ∂ascConv heisenbergMeasure a ≤ C * (Γ.closeBelow a g).indicator
           (fun z : T.G ↦ (F.depth a g (g⁻¹ * z))⁻¹ ^ F.volumeExponent) z := by
-    by_cases hz_zero : ∫⁻ ν : T.G, Γ.positionsOfSize.indicator (F.depthWeight (a + 1) g)
-        (g⁻¹ * (ν * z)) ∂ascConv heisenbergMeasure a = 0
+    obtain hz_zero | hz := Γ.lintegral_eq_zero_or_mem_closeBelow (F.depthWeight (a + 1) g) a g z
     · exact hz_zero.trans_le zero_le
-    obtain ⟨ν₀, hν₀, h_ne⟩ : ∃ ν₀ ∈ unipotentBelow a,
-        Γ.positionsOfSize.indicator (F.depthWeight (a + 1) g) (g⁻¹ * (ν₀ * z)) ≠ 0 :=
-      exists_ne_zero_of_ae ae_ascConv_mem_unipotentBelow hz_zero
-    have hz : z ∈ Γ.closeBelow a g := ⟨ν₀, hν₀, mem_of_indicator_ne_zero h_ne⟩
     grw [indicator_of_mem hz, ← hC z, ← lintegral_mul_const _ (by fun_prop)]
     refine lintegral_le_of_ae_imp ae_ascConv_mem_unipotentBelow fun ν hν ↦ ?_
     rw [← indicator_mul_const, ← depth_unipotentBelow_mul hν]

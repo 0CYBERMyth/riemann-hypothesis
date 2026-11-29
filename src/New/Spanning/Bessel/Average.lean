@@ -37,6 +37,7 @@ open RealPlace Filling
 
 variable (𝔰 : Shape)
 
+/-- For `h` in `U(κ)`, the image `embedH h` lies in `besselS`. -/
 lemma Shape.embedH_mem_besselS (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) : embedH h ∈ besselS :=
   mem_partialUnitriangularGroup_of_mem_floorGroup (toBesselH_mem h)
 
@@ -91,6 +92,11 @@ instance : 𝔰.besselGraphMeasure.IsOpenPosMeasure :=
 instance Shape.besselGraphMeasure_finiteOnCompacts :
     IsFiniteMeasureOnCompacts 𝔰.besselGraphMeasure :=
   Measure.IsFiniteMeasureOnCompacts.map _ 𝔰.besselGraphChart
+
+/-- The measure `du dh` on `R` (`besselGraphMeasure`) is s-finite. -/
+instance Shape.besselGraphMeasure_sFinite : SFinite 𝔰.besselGraphMeasure := by
+  unfold Shape.besselGraphMeasure
+  infer_instance
 
 /-- The measure `du dh` on `R` (`besselGraphMeasure`) is invariant under right multiplication. -/
 instance Shape.besselGraphMeasure_isMulRightInvariant :

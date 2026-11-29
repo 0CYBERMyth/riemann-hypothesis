@@ -425,8 +425,8 @@ private theorem New.eventually_integral_conj_weightMinors_mul_dsCoeff (hg : l.Ha
   -- of `j` times a function of `k`.
   have h_average : ∫ p, H.uncurry p ∂(haarK ε).prod (haarK ε) =
       ∫ p, G p.1 p.1 1 * F p.2 * (if ν = l.lowestKType then 1 else 0) ∂(haarK ε).prod (haarK ε) :=
-    integral_eq_of_circle_mean (T := fun θ p ↦ p * (1, τ θ)) (Continuous.measurable (by fun_prop))
-      (fun θ ↦ measurePreserving_mul_right _ (1, τ θ))
+    integral_eq_of_probability_mean (T := fun θ p ↦ p * (1, τ θ))
+      (Continuous.measurable (by fun_prop)) (fun θ ↦ measurePreserving_mul_right _ (1, τ θ))
       hH_int fun (j, k) ↦ by simpa using h_mean j k
   have hc : c ≠ 0 := by simp [c, ne_of_gt]
   apply mul_right_cancel₀ hc

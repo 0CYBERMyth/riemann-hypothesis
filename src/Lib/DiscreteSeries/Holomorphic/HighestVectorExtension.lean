@@ -233,6 +233,32 @@ theorem exists_borel_chart (L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ) {E : Ma
       Matrix.sub_apply, h_eq, sub_self]
   · exact mem_blockDiagAlg.1 b_mem i j h_sign
 
+/-- Every block diagonal matrix near `1` is a product `(1 + lowerMask ε o Z) * b`, where
+`b` is block diagonal, invertible and upper triangular for `o`. The parameters `Z` and `b`
+can be taken in prescribed neighbourhoods of `0` and `1`. The order `o` may have ties. -/
+theorem eventually_exists_lowerMask_mul_borel {P Q : Set (Matrix n n ℂ)}
+    (hP : P ∈ 𝓝 0) (hQ : Q ∈ 𝓝 1) :
+    ∀ᶠ y : Matrix n n ℂ in 𝓝 1, y ∈ blockDiagAlg ε →
+      ∃ Z ∈ P, ∃ b ∈ Q, 1 + lowerMask ε o Z ∈ blockDiagAlg ε ∧ b ∈ blockDiagAlg ε ∧
+        IsBorelMatrix o b ∧ y = (1 + lowerMask ε o Z) * b := by
+  let L := (lowerMask ε o).restrictScalars ℝ
+  have h_mem (Z : Matrix n n ℂ) : 1 + L Z ∈ blockDiagAlg ε :=
+    add_mem (one_mem _) (mem_blockDiagAlg.2 fun i j h_sign ↦ by simp [L, h_sign])
+  have h_idem (Z : Matrix n n ℂ) : lowerMask ε o (L Z) = lowerMask ε o Z := by
+    ext i j
+    simp +contextual [L]
+  obtain ⟨ψ, ⟨hψ, hψ_one⟩, h_chart⟩ :=
+    exists_borel_chart ε o L (E := fun Z ↦ 1 + Z) (.const_add 1 (hasStrictFDerivAt_id 0))
+      (add_zero 1) h_mem h_idem
+  have hZ : ∀ᶠ y in 𝓝 1, ψ y ∈ P := hψ.continuousAt (hψ_one ▸ hP)
+  have h_borel : ∀ᶠ y in 𝓝 1, 1 + (1 - L) (ψ y) ∈ Q :=
+    (continuousAt_const.add
+      ((1 - L).continuous.continuousAt.comp hψ.continuousAt)).preimage_mem_nhds
+      (by simpa [hψ_one] using hQ)
+  filter_upwards [h_chart, hZ, h_borel] with y hy hZy hby hy_mem
+  obtain ⟨hb, ⟨ha_mem, hb_mem⟩, hy_eq⟩ := hy hy_mem
+  exact ⟨ψ y, hZy, _, hby, ha_mem, hb_mem, hb, hy_eq⟩
+
 variable {ε ε' : n → ℤˣ} {o : n → ℤ} {M X : Type*} [AddCommGroup M] [Module ℂ M]
   [NormedAddCommGroup X] [NormedSpace ℂ X]
 
@@ -775,36 +801,24 @@ lemma eventually_exists_isCircleFactorization (ho : o.Injective) {w : n → ℤ}
     ∀ᶠ x : Matrix n n ℂ in 𝓝 1, x ∈ blockDiagAlg ε →
       ∃ (A : ℂ → Matrix n n ℂ) (b : Matrix n n ℂ),
         IsCircleFactorization ε o w x A b ∧ ∀ s ∈ closedBall (0 : ℂ) 1, A s ∈ P := by
-  -- Near `1` write `x = a b` with `a = 1 + lowerMask (ψ x)` lower unipotent; conjugation by
-  -- `diag (s ^ o)` multiplies its entry `(i, j)` by `s ^ (o i - o j)`, a polynomial in `s`.
-  have lower_mem (Z : Matrix n n ℂ) : 1 + lowerMask ε o Z ∈ blockDiagAlg ε :=
-    add_mem (one_mem _) (mem_blockDiagAlg.2 fun i j h_sign ↦ by
-      rw [lowerMask_apply]; simp only [h_sign, and_false, ↓reduceIte])
-  have lower_idem (Z : Matrix n n ℂ) : lowerMask ε o (lowerMask ε o Z) = lowerMask ε o Z :=
-    Matrix.ext fun i j ↦ by
-      rw [lowerMask_apply, lowerMask_apply]
-      split_ifs <;> rfl
-  obtain ⟨ψ, ⟨ψ_deriv, ψ_one⟩, chart⟩ := exists_borel_chart ε o ((lowerMask ε o).restrictScalars ℝ)
-    (E := fun Z ↦ 1 + Z) (.const_add 1 (hasStrictFDerivAt_id 0)) (add_zero 1) lower_mem lower_idem
+  -- Conjugation by `diag (s ^ o)` multiplies each strictly lower entry by a natural power of `s`.
   let A (Z : Matrix n n ℂ) (s : ℂ) : Matrix n n ℂ :=
     1 + of fun i j ↦ s ^ (o i - o j).toNat * lowerMask ε o Z i j
-  -- `A 0 s = 1`, so by compactness of the disc `A Z s ∈ P` holds on it for `Z` near `0 = ψ 1`.
-  have A_one (s : ℂ) : A (ψ 1) s = 1 := Matrix.ext fun i j ↦ by
-    simp only [A, ψ_one, map_zero, Matrix.add_apply, of_apply, Matrix.zero_apply, mul_zero,
+  -- `A 0 s = 1`, so by compactness of the disc `A Z s ∈ P` holds on it for `Z` near `0`.
+  have A_one (s : ℂ) : A 0 s = 1 := Matrix.ext fun i j ↦ by
+    simp only [A, map_zero, Matrix.add_apply, of_apply, Matrix.zero_apply, mul_zero,
       add_zero]
   have hA_cont : Continuous (Function.uncurry A) :=
     continuous_const.add (continuous_matrix fun i j ↦
       (continuous_snd.pow _).mul
         ((continuous_apply j).comp ((continuous_apply i).comp
           ((lowerMask ε o).continuous.comp continuous_fst))))
-  have near : ∀ᶠ Z in 𝓝 (ψ 1), ∀ s ∈ closedBall (0 : ℂ) 1, A Z s ∈ P :=
+  have near : ∀ᶠ Z in 𝓝 0, ∀ s ∈ closedBall (0 : ℂ) 1, A Z s ∈ P :=
     (isCompact_closedBall 0 1).eventually_forall_mem A P (fun s _ ↦ by rwa [A_one]) hA_cont
-  filter_upwards [chart, ψ_deriv.continuousAt near] with x hx_chart hx_near hx
-  let a : Matrix n n ℂ := 1 + lowerMask ε o (ψ x)
-  let b : Matrix n n ℂ := 1 + (1 - (lowerMask ε o).restrictScalars ℝ) (ψ x)
-  obtain ⟨hb, ⟨ha_mem, hb_mem⟩, x_eq⟩ :
-      IsBorelMatrix o b ∧ (a ∈ blockDiagAlg ε ∧ b ∈ blockDiagAlg ε) ∧ x = a * b := hx_chart hx
-  have A_differentiable : Differentiable ℂ (A (ψ x)) :=
+  filter_upwards [eventually_exists_lowerMask_mul_borel ε o near univ_mem] with x hx_chart hx
+  obtain ⟨Z, hx_near, b, -, ha_mem, hb_mem, hb, x_eq⟩ := hx_chart hx
+  let a : Matrix n n ℂ := 1 + lowerMask ε o Z
+  have A_differentiable : Differentiable ℂ (A Z) :=
     differentiable_pi.2 fun i ↦ differentiable_pi.2 fun j ↦
       (differentiable_const _).add ((differentiable_id.pow _).mul_const _)
   have det_b : b.det ≠ 0 := hb.2
@@ -820,11 +834,11 @@ lemma eventually_exists_isCircleFactorization (ho : o.Injective) {w : n → ℤ}
     rw [x_eq, hw.weightMinors_oppBorel_mul ho det_b ha_mem (isBorelMatrix_one_add_lowerMask ho _),
       h_da, one_mul, h_wb]
   have on_circle (s : Circle) : diagonal (fun i : n ↦ (s : ℂ) ^ o i) * x =
-      A (ψ x) s * (diagonal (fun i : n ↦ (s : ℂ) ^ o i) * b) := by
+      A Z s * (diagonal (fun i : n ↦ (s : ℂ) ^ o i) * b) := by
     have h1 : diagonal (fun i : n ↦ (s : ℂ) ^ o i) * x =
         diagonal (fun i : n ↦ (s : ℂ) ^ o i) * (a * b) := congrArg _ x_eq
     rw [h1, ← Matrix.mul_assoc, diagonal_mul_one_add_lowerMask, Matrix.mul_assoc]
-  exact ⟨A (ψ x), b,
+  exact ⟨A Z, b,
     { mem_blockDiagAlg := hb_mem
       isBorelMatrix := hb
       analyticAt := A_differentiable.analyticAt
@@ -951,13 +965,9 @@ theorem IsHolOfWeight.circle_mean_weightMinors (ho : o.Injective) {u : Φ → n 
       · subst hij
         simpa only [d, diagonal_apply_eq] using h_pow (o i)
       · simpa only [d, diagonal_apply_ne _ hij] using continuous_const
-  have h_prod_cont {ι : Type} (s : Finset ι) {f : ι → UnitAddCircle → ℂ}
-      (hf : ∀ i ∈ s, Continuous (f i)) : Continuous fun θ ↦ ∏ i ∈ s, f i θ :=
-    (Finset.prod_induction f (fun g : UnitAddCircle → ℂ ↦ Continuous g)
-      (fun _ _ ha hb ↦ ha.mul hb) continuous_const hf).congr fun θ ↦ Finset.prod_apply θ s f
   have h_prod : Continuous fun θ : UnitAddCircle ↦
       ∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i :=
-    h_prod_cont univ fun τ _ ↦ h_prod_cont univ fun i _ ↦
+    continuous_finsetProd univ fun τ _ ↦ continuous_finsetProd univ fun i _ ↦
       continuous_iff_continuousAt.2 fun θ ↦
         (h_pow (o i)).continuousAt.zpow₀ (u τ i) (Or.inl (zpow_ne_zero _ (Circle.coe_ne_zero _)))
   have h_weight : Continuous fun θ : UnitAddCircle ↦ weight θ.toCircle :=
@@ -1064,7 +1074,7 @@ theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) �
       (Complex.continuous_conj.comp (DiscreteSeries.continuous_weightMinors
         (continuous_U_iff_matrix.1 continuous_subtypeVal)
         fun k ↦ GeneralLinearGroup.det_ne_zero k.val.val))
-  refine (integral_eq_of_circle_mean (T := fun θ k ↦ T θ * k)
+  refine (integral_eq_of_probability_mean (T := fun θ k ↦ T θ * k)
     ((hT_cont.comp continuous_fst).mul continuous_snd).measurable
     (fun θ ↦ measurePreserving_mul_left _ (T θ))
     (integrable_of_compactSpace h_int_cont) h_mean).trans ?_

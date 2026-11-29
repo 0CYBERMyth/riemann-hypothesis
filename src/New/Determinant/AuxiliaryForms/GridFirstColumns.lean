@@ -261,24 +261,22 @@ lemma exists_petersson_eq_diagonalPeriodForm (D : Data P)
     have hv : v.val ∈ levelOf (D.levelPlaces ϑ).placeAt ⊥ := by
       refine D.chosenLevel_inf_trivialOn_le ϑ ⟨hv_chosen, ?_⟩
       -- At the primes of `ϑ` it is trivial: they are none of those on which it is supported.
-      have h_notMem (w : FinPlace D.E) (hw : w ∈ ϑ.Q ∨ star w ∈ ϑ.Q) :
-          w ∉ (D.gridModulus 1).places := by
-        simp [places_twistModulus, IsChosen, toAutChar_one_and_toTwist_one_and_Q_one,
-          (normQ_mem_and_notMem_of_mem_Q D ϑ.toTwist.toTameChar hw).2]
-      simpa using fun w hw ↦ mem_supportedOn.1 hv_supp w (h_notMem w (.inl hw))
-        (h_notMem (star w) (.inr (by simpa using hw)))
+      have h_disjoint :
+          Disjoint (↑ϑ.Q : Set (FinPlace D.E)).conjClosure (D.gridModulus 1).places :=
+        Set.disjoint_left.2 fun w hw ↦ by
+          simp [places_twistModulus, IsChosen, toAutChar_one_and_toTwist_one_and_Q_one,
+            (normQ_mem_and_notMem_of_mem_Q D ϑ.toTwist.toTameChar hw).2]
+      exact Gf.supportedOn_le_trivialOn_of_disjoint h_disjoint.conjClosure_right.symm hv_supp
     calc conjPeriod φ (ρ u y)
       _ = star (diagonalPeriodForm ϑ zero_le g ((D.gridSpace 0 false 0 0).formRep
             (D.gridKernel false 0 0 true) (u * v).val (conjForm he_star y)) φ) := by
         have h_form : conjForm he_star (ρ u y) =
             (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 true) (u * v).val
               (conjForm he_star y) := by
-          refine Subtype.ext (funext fun x ↦ ?_)
-          have h_g : (x * (1, u.val)) * (1, v.val) = x * (1, u.val * v.val) := by
-            rw [mul_assoc]
-            exact congrArg (x * ·) (Prod.ext (one_mul 1) rfl)
-          exact congrArg star ((mem_levelSpace_formRep_iff.1 hy v.1 hv (x * (1, u.1))).symm.trans
-            (congrArg y.val h_g))
+          have h_uv : ρ u y = ρ (u * v).val y := by
+            rw [Subgroup.coe_mul, map_mul, mul_apply_eq_comp,
+              (hy ⟨v.val, hv⟩).trans (one_smul ℂ y)]
+          rw [h_uv, ← formRep_conjForm he_star]
         have h_diag : diagonalPeriodForm 1 zero_le g = diagonalPeriodForm ϑ zero_le g := by
           simp only [diagonalPeriodForm, pow_zero]
         rw [conjPeriod_apply, h_diag, h_form]
@@ -405,23 +403,13 @@ lemma sum_tuplesOn_union {ϑ : D.MFoldTwist} {w w' : Finset (GridNode × GridNod
     (hw : Disjoint w w') (F : EdgeTuple ϑ → ℂ) :
     ∑ S ∈ tuplesOn ϑ (w ∪ w'), F S =
       ∑ S ∈ tuplesOn ϑ w, ∑ S' ∈ tuplesOn ϑ w', F (w.piecewise S S') := by
-  rw [← sum_product']
-  -- The inverse of gluing cuts a tuple into its parts on `w` and off `w`.
-  refine sum_nbij' (fun S ↦ (w.piecewise S 0, w.piecewise 0 S)) (fun p ↦ w.piecewise p.1 p.2)
-    (fun S hS ↦ by
-      simp only [mem_product, mem_tuplesOn] at hS ⊢
-      refine ⟨fun e he ↦ by simp [Finset.piecewise, he], fun e he ↦ ?_⟩
-      by_cases h : e ∈ w
-      · simp [Finset.piecewise, h]
-      · simp [Finset.piecewise, h, hS e (by simp [h, he])])
-    (fun p hp ↦ by
-      simp only [mem_product, mem_tuplesOn] at hp ⊢
-      intro e he
-      simp only [mem_union, not_or] at he
-      simp [Finset.piecewise, he.1, hp.2 e he.2])
-    (fun S _ ↦ by simp [piecewise_same]) (fun p hp ↦ ?_) fun S _ ↦ by simp [piecewise_same]
-  simp only [mem_product, mem_tuplesOn] at hp
-  ext e : 2 <;> by_cases he : e ∈ w <;> simp [he, hp, disjoint_left.1 hw]
+  rw [sum_tuplesOn_union_updateFinset hw]
+  refine sum_congr rfl fun S hS ↦ ?_
+  rw [sum_tuplesOn]
+  refine sum_congr rfl fun y _ ↦ congrArg F (funext fun e ↦ ?_)
+  by_cases he : e ∈ w
+  · simp [updateFinset, he, disjoint_left.mp hw he]
+  · simp [updateFinset, he, mem_tuplesOn.mp hS e he]
 
 /-- The edges of the column from `(0, m)` down to `(0, b)` in the grid `z` are those from `(0, i)`
 to `(0, i + 1)` with `b ≤ i < m`. -/

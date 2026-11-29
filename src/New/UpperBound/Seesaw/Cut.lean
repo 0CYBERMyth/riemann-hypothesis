@@ -54,15 +54,16 @@ lemma exists_conj_pow_mem_stdLevel {j : ℕ} {x : Gf D.E (D.Y j)}
   -- `u ≡ 1` are close to `1` by lifting the exponent.
   obtain ⟨n, hn⟩ := (ϑ.Q.eventually_all.2 fun w _ ↦ eventually_localCongruence_subset
     (((isOpen_localIntGL w).preimage (continuous_conj (x.atPlace w))).mem_nhds (by simp))).exists
-  refine ⟨n, fun u hu ↦ mem_stdLevel_iff.2 fun w ↦ ?_⟩
+  refine ⟨n, fun u hu ↦ ?_⟩
   have hu_int := mem_stdLevel_iff.1 (levelOf_le_stdLevel hu)
-  have h_onQ {w} (hw : w ∈ ϑ.Q) : ((x * u * x⁻¹) ^ ϑ.normQ ^ n).atPlace w ∈ localIntGL _ w := by
-    have := pow_pow_mem_localCongruence (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hw)).1
-      (mem_localCongruence_zero.2 ⟨hu_int w, congrFun (mem_levelOf.1 hu).2 (.inr ⟨w, hw⟩)⟩) n
-    simpa using hn w hw (by simpa using this)
-  by_cases hw : w ∈ ϑ.Q ∨ star w ∈ ϑ.Q
-  · exact hw.elim h_onQ fun hw ↦ atPlace_star_mem_iff.1 (h_onQ hw)
-  · simp [hx w hw, mul_mem, pow_mem (hu_int w)]
+  have h_off : (x * u * x⁻¹) ^ ϑ.normQ ^ n ∈
+      localLevel (D.Y j) (ϑ.Q : Set (FinPlace D.E)).conjClosureᶜ := by
+    intro w hw
+    simp [hx w hw, mul_mem, pow_mem (hu_int w)]
+  refine (mem_stdLevel_iff_of_integral_off h_off).2 fun w hw ↦ ?_
+  have := pow_pow_mem_localCongruence (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hw)).1
+    (mem_localCongruence_zero.2 ⟨hu_int w, congrFun (mem_levelOf.1 hu).2 (.inr ⟨w, hw⟩)⟩) n
+  simpa using hn w hw (by simpa using this)
 
 /-- A cut for the `j`-th outer variable: a finite set `T` of classes of `G_j = Gf D.E (D.Y j)`
 modulo the level `levelY ϑ j`, used to write integrals over `R_j \ G_j` as finite sums. Here `R_j`
@@ -87,6 +88,19 @@ structure IsStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) (T : Finset (Gf D.E (D.
     coverMultiplicity (D.gradingY j hj).besselFin (stdLevel D.E (D.Y j)) T x ≠ 0
 
 open scoped Pointwise in
+/-- For `C : Set (Gf D.E (D.Y j))` supported on `ϑ.Q`, any point of
+`C * (stdLevel D.E (D.Y j) : Set (Gf D.E (D.Y j)))` lies in `localIntGL (D.Y j) w` at every
+place `w` outside `ϑ.Q` and its conjugate. -/
+private lemma atPlace_mul_stdLevel_mem_localIntGL {j : ℕ}
+    {C : Set (Gf D.E (D.Y j))} (hC_supp : C ⊆ Gf.supportedOn (D.Y j) (ϑ.Q : Set (FinPlace D.E)))
+    {x : Gf D.E (D.Y j)} (hx : x ∈ C * (stdLevel D.E (D.Y j) : Set (Gf D.E (D.Y j))))
+    {w : FinPlace D.E} (hw : ¬(w ∈ ϑ.Q ∨ star w ∈ ϑ.Q)) :
+    x.atPlace w ∈ localIntGL (D.Y j) w := by
+  rcases hx with ⟨c, hc, z, hz, rfl⟩
+  obtain ⟨hw_q, hw_star⟩ := not_or.1 hw
+  simp [mem_supportedOn.1 (hC_supp hc) w hw_q hw_star, mem_stdLevel_iff.1 hz]
+
+open scoped Pointwise in
 /-- For every `j ≤ 2 D.ϱ + 1` there is a finite set `T` of classes of `Gf D.E (D.Y j)` modulo
 `levelY ϑ j` with `IsStageCut ϑ j hj T`. Let `R_j` be the finite Bessel subgroup
 `(D.gradingY j hj).besselFin`, and let `stdLevel` be the lattice stabiliser. The multiplicity of a
@@ -103,19 +117,16 @@ lemma exists_isStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) :
   obtain ⟨C, hC_finite, hC_supp, hC_meets⟩ :=
     (D.gradingY j hj).exists_finite_representatives (Q := (ϑ.Q : Set (FinPlace D.E)))
       (twistIdele ϑ) j fun w hw ↦ (valued_twistIdele ϑ w).trans (ite_eq_right hw)
-  have h_off : ∀ x ∈ C * (stdLevel D.E (D.Y j) : Set (Gf D.E (D.Y j))), ∀ w : FinPlace D.E,
-      ¬(w ∈ ϑ.Q ∨ star w ∈ ϑ.Q) → x.atPlace w ∈ localIntGL (D.Y j) w := by
-    rintro _ ⟨c, hc, z, hz, rfl⟩ w hw
-    obtain ⟨hw, hw_star⟩ := not_or.1 hw
-    simp [mem_supportedOn.1 (hC_supp hc) w hw hw_star, mem_stdLevel_iff.1 hz]
   have h_int : ∀ x ∈ C * (stdLevel D.E (D.Y j) : Set (Gf D.E (D.Y j))),
       x ∈ localLevel (D.Y j) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} := fun x hx w hw ↦
-    h_off x hx w fun hwQ ↦ hw (D.normQ_mem_and_notMem_of_mem_Q ϑ hwQ).1
+    atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx
+      (fun hwQ ↦ hw (D.normQ_mem_and_notMem_of_mem_Q ϑ hwQ).1)
   -- A cut on these points: its multiplicity divides a power of `q` also where the bounds are met.
   obtain ⟨T, h_stable, h_integral, h_dvd⟩ :=
     exists_finset_coverMultiplicity_dvd_pow (J := levelY ϑ j) levelOf_le_stdLevel
       (hC_finite.isCompact.mul isCompact_stdLevel) stdLevel_le_localLevel
-      (fun x hx ↦ ⟨h_int x hx, exists_conj_pow_mem_stdLevel ϑ (h_off x hx)⟩) hC_meets
+      (fun x hx ↦ ⟨h_int x hx, exists_conj_pow_mem_stdLevel ϑ
+        (fun _ hw ↦ atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx hw)⟩) hC_meets
   refine ⟨T, h_stable, h_integral, fun x hx ↦ h_dvd x (.inl hx), fun x hx ↦ ?_⟩
   obtain ⟨n, hn⟩ := h_dvd x (.inr hx)
   exact ne_zero_of_dvd_ne_zero

@@ -136,7 +136,7 @@ theorem IntegralPlace.extendedBesselChar_besselS_mul {x y u : T.G} {g : Aˣ} (hx
   · rw [extendedBesselChar_eq_zero hy, mul_zero, extendedBesselChar_eq_zero]
     rintro ⟨v, hv, hvxy⟩
     exact hy ⟨x⁻¹ * (v * u⁻¹) * x,
-      by simpa using (besselS_le_normalizer_besselU (inv_mem hx) _).1 (mul_mem hv (inv_mem hu)),
+      (besselS_le_normalizer_besselU (inv_mem hx) _).1 (mul_mem hv (inv_mem hu)),
       by simpa [mul_assoc] using mul_mem (inv_mem hux) hvxy⟩
 
 /-- The function χ_g = `extendedBesselChar g` is invariant under right translation by the principal
@@ -645,7 +645,7 @@ theorem enorm_integral_extendedBesselChar_eq_enorm_mul :
     calc
       _ = ∫ z : T.G, f z ∂(ν ∗ₘ θ) := by rw [← integral_indicator Z.isOpen.measurableSet, h_conv]
       _ = ∫ y : T.G, ∫ u : T.G, f (u * y) ∂ν ∂θ :=
-        (integral_mconv h_int).trans (integral_integral_swap (h_int.comp_measurable measurable_mul))
+        integral_mconv_symm h_int
       _ = ∫ y : T.G, F.unipotentMass.toReal * ⟪Z.besselVector y, Z.besselVector (y * x)⟫_ℂ ∂θ := by
         simp only [unipotentMass_mul_inner_besselVector Z, f, ν]
       _ = F.unipotentMass.toReal * F.partialCorrelation 0 (frameCorrelation Z.besselVector 1) 1

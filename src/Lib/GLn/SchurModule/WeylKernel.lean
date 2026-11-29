@@ -15,7 +15,6 @@ public import Lib.GLn.SchurModule.TensorModel
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.Groups.CongruenceSubgroups
-import Lib.Shimura.ComplexTheta.AppellHumbertData
 
 /-!
 # The Weyl kernel and its Gram matrix: the hook number bound, positivity, Schur's lemma
@@ -82,9 +81,12 @@ lemma hookNumber_pos : 0 < hookNumber κ N := by
     MvPolynomial.ext _ _ fun d ↦ by simp
   simpa only [hookNumber, h_star] using fockPairing_star_self_pos h_ne
 
+/-- The hook number `hookNumber κ N` is nonzero. -/
 @[simp]
 lemma hookNumber_ne_zero : hookNumber κ N ≠ 0 := hookNumber_pos.ne'
 
+/-- The product of the factorials `(a i)!` over a finite set `s` is at most the factorial of the
+sum of the `a i`. -/
 lemma prod_factorial_le_factorial_sum {ι : Type} (s : Finset ι) (a : ι → ℕ) :
     ∏ i ∈ s, (a i)! ≤ (∑ i ∈ s, a i)! :=
   le_of_dvd (factorial_pos _) (prod_factorial_dvd_factorial_sum s a)
@@ -234,6 +236,8 @@ section
 
 omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)]
 
+/-- Mapping the coefficients of the kernel `weylKernel n κ y` along a ring homomorphism `φ` gives
+the kernel at the array `φ ∘ y`. -/
 lemma map_weylKernel : MvPolynomial.map φ (weylKernel n κ y) = weylKernel n κ (φ ∘ y) := by
   simp [weylKernel, rowSubst, map_aeval_eq_aeval_map_map, -map_aeval, ← C_mul']
 
@@ -288,6 +292,8 @@ lemma eval_toPoly : MvPolynomial.eval y (toPoly n κ ξ) = weylEval n κ y ⬝�
   simp [toPoly, mul_comm, linearCombination_apply, dotProduct, weylEval]
 
 omit [(τ : Φ) → DecidableEq (n τ)] in
+/-- The combination of the basis minor products `b_i` with coefficients `weylGramOver *ᵥ ξ` is
+the polynomial `toPoly n κ ξ`. -/
 lemma nablaCombination_weylGramOver_mulVec :
     nablaCombination κ (weylGramOver *ᵥ ξ) = toPoly n κ ξ := rfl
 
@@ -331,6 +337,8 @@ lemma rowSubst_weylKernel_permArray (hg_tri : ∀ τ : Φ, (g τ)ᵀ.BlockTriang
     exact prod_congr rfl fun τ _ ↦ prod_congr rfl fun a _ ↦ ite_eq_right_iff.2 fun h ↦ by simp [h]
 
 omit [Fintype Φ] [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
+/-- If `n' τ` is in bijection with `n τ ⊕ Unit` for every `τ`, then the cardinality `rankAt n' τ`
+is `rankAt n τ + 1`. -/
 lemma rankAt_eq_succ (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ n' τ) (τ : Φ) : rankAt n' τ = rankAt n τ + 1 := by
   simp [← card_congr (ι τ)]
 
@@ -398,6 +406,9 @@ lemma GL.weylGram_eq_submatrix {Ψ : Type} [Fintype Ψ] [DecidableEq Ψ] (κ : �
     linearCombination_apply, mulVec, dotProduct, weylEval, h_basis, h_eval] at h ⊢
   exact h
 
+omit [∀ τ : Φ, DecidableEq (n τ)] in
+/-- Mapping the coefficients of `toPoly n κ ξ` along a ring homomorphism `φ` gives the polynomial
+`toPoly n κ (φ ∘ ξ)`. -/
 @[simp]
 lemma map_toPoly : MvPolynomial.map φ (toPoly n κ ξ) = toPoly n κ (φ ∘ ξ) := by
   simp [toPoly, ← C_mul', linearCombination_apply, mulVec, dotProduct]
@@ -491,6 +502,7 @@ lemma weylGramOver_mul_schur :
 
 /-! ### Schur matrices and substitution -/
 
+omit [(τ : Φ) → DecidableEq (n' τ)] in
 /-- If the ranks fit `κ`, then `c ᵥ* S_κ(z) = x` if and only if the substitution `y ↦ z y` sends
 `Σ_i c_i b'_i` to `(Σ_j x_j b_j) · ∏_τ det(y_τ)^{d_τ}`, with `d = New.schurDetExp n n' κ`. -/
 lemma GL.vecMul_schur_eq_iff (h_fits : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' τ) (n τ) R)

@@ -550,12 +550,6 @@ lemma norm_integral_normalizedVolume_le {ι : Type} [Fintype ι] {a C : ℝ}
   exact .of_integral_ne_zero ((integral_exp_neg_inv_mul_normalizedVolume ha).trans_ne
     (by positivity))
 
-/-- The vacuum `realVac y` has modulus `exp (-|y|² / 2)`. -/
-lemma norm_realVac {ι : Type} [Fintype ι] (y : ι → ℂ) :
-    ‖realVac y‖ = exp (-(∑ i : ι, ‖y i‖ ^ 2) / 2) := by
-  rw [realVac, star_dotProduct_self_eq_sum, Complex.norm_exp]
-  norm_cast
-
 /-- A factor `c` in the scale of the Taylor series can be moved into the differential operator: the
 jet along `Q` at scale `c * a` is the jet along `Q (c z)` at scale `a`. Here `jetPairing Q G` is the
 jet of the power series `G` along `Q`, namely `Q(∂) G` at `0`. The series `V.jetSeries a F` is the
@@ -594,11 +588,7 @@ lemma Parameters.map_jet_eq_integral {V : Space (P.E s) (n' × n) (homSigns 1 1)
           exact map_jetPairing (σ : ℂ →+* ℂ) _ _
       _ = jetPairing Q' (V.jetSeries t F') :=
           jet_rename ((placePerm s σ).symm.prodCongr 1).toEmbedding h_rename _
-  -- The jet is `θ` of an integrated operator, and the integrands agree monomial by monomial.
-  rw [h_jet, jet_jetSeries_eq_theta, theta_integrated]
-  congr! 2 with y
-  rw [polyVector_apply, Q'.as_sum]
-  simp [monomial_eq, ← C_mul', holomorphicCoord_eq, realSigns, pairSign]
+  exact h_jet.trans (jet_jetSeries_eq_integral (V := V) F' t Q')
 
 /-- Cauchy's estimate for the jets of one finite translate `ϱ(x) ω(g) (intVacuum V)` of the integral
 vacuum `intVacuum V` of a standard space `V` (all signs `+1`, the point the identity matrix), at

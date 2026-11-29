@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.NumberTheory.RamificationInertia.Galois
@@ -89,6 +90,8 @@ def centerPrime (K : Type*) [Field K] [Algebra K Ω] (A : ValuationSubring Ω) :
   (maximalIdeal A).comap
     (((algebraMap K Ω).comp (algebraMap (𝓞 K) K)).codRestrict A (algebraMap_ringOfIntegers_mem A))
 
+/-- An element `x : 𝓞 K` lies in `centerPrime K A` if and only if
+`valuationVia K A x < 1`. -/
 lemma mem_centerPrime {x : 𝓞 K} : x ∈ centerPrime K A ↔ valuationVia K A x < 1 :=
   A.valuation_lt_one_iff _
 
@@ -108,7 +111,7 @@ theorem isUniformizer_iff_of_isEquiv (h_equiv : (A.valuation.comap (algebraMap K
     IsUniformizer A π ↔ w π = exp (-1) := by
   -- Both sides of `IsUniformizer` transfer to `w`, where `w x < 1` means `w x ≤ exp (-1)`.
   have h_lt (x : K) : A.valuation (algebraMap K Ω x) < 1 ↔ w x ≤ exp (-1) :=
-    h_equiv.lt_one_iff_lt_one.trans (lt_mul_exp_iff_le (exp_ne_zero (a := -1)))
+    h_equiv.lt_one_iff_lt_one.trans TauCeti.lt_one_iff_le_exp_neg_one
   have h_le (x : K) :
       A.valuation (algebraMap K Ω x) ≤ A.valuation (algebraMap K Ω π) ↔ w x ≤ w π :=
     h_equiv x π
@@ -171,6 +174,8 @@ lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
   simp [isEquiv_iff_valuationSubring, ← v.valuationSubringAtPrime_eq_valuationSubring,
     SetLike.ext_iff, h_eq]
 
+/-- When `A` lies over `v`, `valuationVia K A x = 1` holds if and only if
+`v.valuation K x = 1`. -/
 lemma valuationVia_eq_one_iff [NumberField K] (h : IsPlaceOver A v) {x : K} :
     valuationVia K A x = 1 ↔ v.valuation K x = 1 :=
   h.isEquiv.eq_one_iff_eq_one
@@ -194,12 +199,18 @@ lemma exists_above :
     (mem_centerPrime (x := algebraMap (𝓞 L) (𝓞 Ω) x)).symm
   exact ⟨u, hu, hu.isPlaceOver_below.unique h⟩
 
+/-- When `A` lies over `v`, `A n < 1` holds for a natural number `n` if and
+only if `(n : 𝓞 K) ∈ v.asIdeal`. -/
 lemma valuation_natCast_lt_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
   mod_cast h n
 
+/-- When `A` lies over `v`, `A n = 1` holds for a natural number `n` if and
+only if `(n : 𝓞 K) ∉ v.asIdeal`. -/
 lemma valuation_natCast_eq_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
   simp [← h n, le_antisymm_iff]
 
+/-- When `A` lies over `v`, the valuation of `v.q` in `A` is strictly less
+than `1`. -/
 lemma valuation_q_lt_one [NumberField K] (h : IsPlaceOver A v) : A v.q < 1 :=
   h.valuation_natCast_lt_one_iff.mpr (absNorm_mem _)
 
@@ -236,6 +247,7 @@ def ratPlace {p : ℕ} (hp : p.Prime) : FinPlace ℚ :=
     apply (irreducible_of_irreducible_absNorm ?_).prime
     rwa [RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)])
 
+/-- For a prime `p`, the residue cardinality of `ratPlace hp` equals `p`. -/
 lemma q_ratPlace {p : ℕ} (hp : p.Prime) : (ratPlace hp).q = p :=
   RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ) p
 
@@ -397,6 +409,8 @@ variable {E : Type*} [Field E] [NumberField E] {p : ℕ} [Fact p.Prime]
   {F : Type*} [NormedField F] [IsUltrametricDist F] [CharZero F] [PadicField F p] (σ : E →+* F)
 
 omit [Fact p.Prime] [CharZero F] [PadicField F p] in
+/-- The image under `ι : R →+* F` of an integral element `x : R` over `ℤ`
+has norm at most `1`. -/
 lemma norm_le_one_of_isIntegral {R : Type*} [CommRing R] (ι : R →+* F) {x : R}
     (hx : IsIntegral ℤ x) : ‖ι x‖ ≤ 1 :=
   -- The valuation ring of `‖ι ·‖` is integrally closed in `R`.
@@ -461,6 +475,19 @@ instance : FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range σ)) := by
 
 /-! ### Extension to the completion and to finite adeles -/
 
+omit [CharZero F] in
+/-- On `E`, the norm pulled back by `σ` is a fixed positive power of the norm pulled back
+from the completion at `placeOfEmb σ`. -/
+private lemma exists_norm_eq_completion_norm_rpow :
+    ∃ c > (0 : ℝ), ∀ x : E, ‖σ x‖ =
+      ‖algebraMap E (LocField (placeOfEmb σ)) x‖ ^ c := by
+  have h_equiv : (place (algebraMap E (LocField (placeOfEmb σ)))).IsEquiv (place σ) := by
+    intro x y
+    simpa [Valued.toNormedField.norm_le_iff, v_algebraMap_eq_valuation, ← coe_le_coe]
+      using (isEquiv_placeOfEmb σ).symm x y
+  obtain ⟨c, hc, h_pow⟩ := AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp h_equiv
+  exact ⟨c, hc, fun x ↦ (congrFun h_pow x).symm⟩
+
 /-- Let `F` be an ultrametric normed field of characteristic 0 that is a normed `ℚ_p`-algebra, not
 necessarily complete. Let `σ` be an embedding of the number field `E` into `F`, and let
 `New.placeOfEmb σ` be the prime of `E` made of the integers `x` with `‖σ x‖ < 1`. Then `σ` extends
@@ -478,21 +505,13 @@ lemma exists_placeOfEmb_extension :
   set L : IntermediateField ℚ_[p] F := adjoin ℚ_[p] (Set.range σ)
   have h_complete : CompleteSpace L := FiniteDimensional.completeSpace ℚ_[p] L
   let σL : E →+* L := σ.codRestrict L fun x ↦ subset_adjoin _ _ ⟨x, rfl⟩
-  -- The norm of the completion and `‖σ ·‖` order the elements of `E` alike.
-  have h_place_equiv : (place (algebraMap E (LocField (placeOfEmb σ)))).IsEquiv (place σ) := by
-    intro x y
-    simpa [Valued.toNormedField.norm_le_iff, v_algebraMap_eq_valuation, ← coe_le_coe]
-      using (isEquiv_placeOfEmb σ).symm x y
-  -- Equivalent absolute values are powers of each other.
-  obtain ⟨c, hc_pos, h_pow⟩ : ∃ c : ℝ, 0 < c ∧
-      (fun x : E ↦ ‖algebraMap E (LocField (placeOfEmb σ)) x‖ ^ c) = fun x : E ↦ ‖σ x‖ :=
-    AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp h_place_equiv
+  obtain ⟨c, hc_pos, h_pow⟩ := exists_norm_eq_completion_norm_rpow σ
   -- Give `E` the norm of the completion. As `‖σ x‖ = ‖x‖ ^ c`, the map `σL` is uniformly
   -- continuous.
   let seminormed_E : SeminormedRing E :=
     SeminormedRing.induced E (LocField (placeOfEmb σ)) (FinitePlace.embedding (placeOfEmb σ))
   have h_unif : UniformContinuous σL := uniformContinuous_of_tendsto_zero
-    (squeeze_zero_norm (fun x ↦ (congrFun h_pow x).ge)
+    (squeeze_zero_norm (fun x ↦ (h_pow x).le)
       (tendsto_norm_zero.rpow_const_nhds_zero hc_pos))
   -- The uniform structure of `E` is induced from the completion.
   have h_inducing : IsUniformInducing (algebraMap E (LocField (placeOfEmb σ))) := ⟨rfl⟩
@@ -505,7 +524,7 @@ lemma exists_placeOfEmb_extension :
     simp [φ, σL, extendRingHom, extend_eq, h_unif.continuous]
   -- The relation `‖σ x‖ = ‖x‖ ^ c` passes to the completion by density.
   have hφ_norm : ∀ y : LocField (placeOfEmb σ), ‖(φ y : F)‖ = ‖y‖ ^ c :=
-    h_dense.eq (fun x ↦ (congrArg norm (hφ_ext x)).trans (congrFun h_pow x).symm) hφ_cont.norm
+    h_dense.eq (fun x ↦ (congrArg norm (hφ_ext x)).trans (h_pow x)) hφ_cont.norm
       (continuous_norm.rpow_const fun _ ↦ .inr hc_pos.le)
   refine ⟨(algebraMap L F).comp φ, continuous_subtypeVal.comp hφ_cont, hφ_ext,
     fun x ↦ (φ x).prop, fun x y ↦ ?_⟩
@@ -598,10 +617,22 @@ section EfgFormula
 open NumberField IsDedekindDomain HeightOneSpectrum Ideal New
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [NumberField K] [NumberField L]
-  [IsGalois K L] (w : FinPlace L)
 
 /-- The place `w` of `L` lies over the place of `K` below it. -/
-instance : w.asIdeal.LiesOver (w.below K).asIdeal := ⟨rfl⟩
+instance (w : FinPlace L) : w.asIdeal.LiesOver (w.below K).asIdeal := ⟨rfl⟩
+
+/-- The finite places of `L` above `v` count the prime ideals of `𝓞 L` over the ideal of `v`. -/
+lemma New.FinPlace.ncard_above_eq_ncard_primesOver (v : FinPlace K) :
+    {u : FinPlace L | u.below K = v}.ncard = (v.asIdeal.primesOver (𝓞 L)).ncard := by
+  have h_iff (u : FinPlace L) :
+      u.below K = v ↔ u.asIdeal ∣ v.asIdeal.map (algebraMap (𝓞 K) (𝓞 L)) := by
+    rw [← liesOver_iff_dvd_map u.isPrime.ne_top]
+    refine ⟨fun hu ↦ ?_, fun hu ↦ asIdeal_injective hu.over.symm⟩
+    rw [← hu]
+    infer_instance
+  exact Set.ncard_congr' ((Equiv.subtypeEquivRight h_iff).trans (equivPrimesOver _ (ne_bot _)))
+
+variable [IsGalois K L] (w : FinPlace L)
 
 /-- For a Galois extension `L / K` of number fields and a finite place `w` of `L`: the number of
 places of `L` over the place of `K` below `w`, times the ramification index and the inertia
@@ -610,18 +641,8 @@ lemma New.FinPlace.ncard_mul_ramificationIdx_mul_inertiaDeg :
     {u : FinPlace L | u.below K = w.below K}.ncard *
         (w.asIdeal.ramificationIdx (𝓞 K) * w.asIdeal.inertiaDeg (𝓞 K)) =
       Module.finrank K L := by
-  -- This is Mathlib's formula for the prime ideals over `w.below K`: the places over it correspond
-  -- to these ideals, and all of them have the ramification index and inertia degree of `w`.
-  have h_iff (u : FinPlace L) :
-      u.below K = w.below K ↔ u.asIdeal ∣ (w.below K).asIdeal.map (algebraMap (𝓞 K) (𝓞 L)) := by
-    rw [← liesOver_iff_dvd_map u.isPrime.ne_top]
-    refine ⟨fun hu ↦ ?_, fun hu ↦ asIdeal_injective hu.over.symm⟩
-    rw [← hu]
-    infer_instance
-  have h_card : {u : FinPlace L | u.below K = w.below K}.ncard =
-      ((w.below K).asIdeal.primesOver (𝓞 L)).ncard :=
-    Set.ncard_congr' ((Equiv.subtypeEquivRight h_iff).trans (equivPrimesOver _ (ne_bot _)))
-  rw [h_card, ← IsGalois.card_aut_eq_finrank,
+  -- The primes over `w.below K` all have the ramification index and inertia degree of `w`.
+  rw [ncard_above_eq_ncard_primesOver, ← IsGalois.card_aut_eq_finrank,
     ← (w.below K).asIdeal.ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn (𝓞 L),
     ramificationIdxIn_eq_ramificationIdx _ w Gal(L/K), inertiaDegIn_eq_inertiaDeg _ w Gal(L/K)]
 

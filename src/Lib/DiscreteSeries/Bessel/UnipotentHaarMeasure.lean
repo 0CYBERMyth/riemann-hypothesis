@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
@@ -244,7 +245,7 @@ theorem exists_measurePreserving_freeEntries {S : Subgroup 𝔰.G₁}
     (linMatrix *ᵥ q.1, q.2 + fun a ↦ (gCol a (eStar a) ⬝ᵥ q.1).im)
   have h_linPart : MeasurePreserving linPart :=
     .skew_product (f := linMatrix.mulVec)
-      ⟨by fun_prop, by simp [Fock.map_mulVec_addHaar_eq_smul, h_det]⟩
+      ⟨by fun_prop, by simp [TauCeti.map_mulVec_addHaar_eq_smul, h_det]⟩
       (g := fun v w ↦ w + fun a ↦ (gCol a (eStar a) ⬝ᵥ v).im) (by fun_prop)
       (.of_forall fun v ↦ map_add_right_eq_self _ _)
   -- This instance is not found by search.
@@ -680,10 +681,12 @@ u e* = e* − x ω − e μ. -/
 def eichlerScalars (u : 𝔰.G₁) : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℂ :=
   -(𝔰.isotropicColsᴴ * u.val.val * 𝔰.dualCols)
 
+/-- The Eichler vector parameter assignment map is continuous. -/
 @[fun_prop]
 lemma continuous_eichlerVectors : Continuous (eichlerVectors (𝔰 := 𝔰)) := by
   fun_prop [eichlerVectors]
 
+/-- The Eichler scalar parameter assignment map is continuous. -/
 @[fun_prop]
 lemma continuous_eichlerScalars : Continuous (eichlerScalars (𝔰 := 𝔰)) := by
   fun_prop [eichlerScalars]
@@ -692,6 +695,7 @@ section
 
 variable {u : 𝔰.G₁} {ω : Matrix 𝔰.κ (Fin 𝔰.ϱ) ℂ} {μ : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℂ}
 
+/-- The vector parameter extracted from an Eichler matrix equals its defining vector `ω`. -/
 lemma eichlerVectors_eq_of_coe_eq (hu : u.val.val = eichlerMatrix ω μ) : eichlerVectors u = ω := by
   simp [eichlerVectors, hu, eichlerMatrix, Matrix.mul_assoc, Matrix.mul_add, Matrix.mul_sub,
     Matrix.sub_mul, inclMatrix_gram_mul_eq_self, inclMatrix_gram_mul_eq_zero,

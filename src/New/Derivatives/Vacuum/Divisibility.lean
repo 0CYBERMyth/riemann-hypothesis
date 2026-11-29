@@ -3,7 +3,6 @@ module
 public import Lib.Weil.DualPair.Defs
 public import New.Derivatives.Divisibility.Count
 public import New.Derivatives.Vacuum.IntegralVacuum
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import New.Derivatives.Vacuum.JetIntegrality
 import New.Derivatives.Vacuum.Scale
 import New.Derivatives.Vacuum.StandardDataProducts
@@ -99,6 +98,16 @@ lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n
   rw [map_jetPairing, h_scaled, MvPolynomial.map_map]
   exact P.cmCurve.norm_jet_thetaProd_pow_mul_le_one hν m N hH' (fun x : embValRing ↦ x.property) Q
 
+/-- Factor a scale `c * P.jetScale s` for `δ ≠ 0` as
+`(c / (star (δ : ℂ) * P.d)) * (star (δ : ℂ) * P.d * P.jetScale s)`. -/
+private lemma mul_jetScale_eq_div_mul {P : Parameters} {s : ℕ} {δ : 𝓞 P.K}
+    (hδ : δ ≠ 0) (c : ℂ) :
+    c * P.jetScale s =
+      c / (star (δ : ℂ) * P.d) * (star (δ : ℂ) * P.d * P.jetScale s) := by
+  have h_ne : star (δ : ℂ) * P.d ≠ 0 :=
+    mul_ne_zero (star_ne_zero.2 (mod_cast hδ)) (NeZero.ne _)
+  rw [← mul_assoc, div_mul_cancel₀ _ h_ne]
+
 /-- **Integrality at all primes.** Let `V` be a standard hermitian space over `E = P.E s`, and let
 `f` be standard data of level `δ ≠ 0` at `p` on it (`standardData V δ`): a `p`-integral combination
 of the translates of the integral vacuum by the points that `δ` makes integral above `p`. Let
@@ -114,11 +123,8 @@ theorem norm_jet_jetSeries_le_pow {P : Parameters} {s : ℕ} {n : Type} [Fintype
     ‖ιₚ (jetPairing (Q.map embValRing.subtype) (V.jetSeries (c * P.jetScale s) f))‖ ≤
       ‖ιₚ (c / (star (δ : ℂ) * P.d))‖ ^ l := by
   -- Scaling the variables by `c / (conj δ * d)` multiplies the derivative by the `l`-th power.
-  have h_ne : star (δ : ℂ) * P.d ≠ 0 := mul_ne_zero (star_ne_zero.2 (mod_cast hδ)) (NeZero.ne _)
-  have h_scale : c * P.jetScale s =
-      c / (star (δ : ℂ) * P.d) * (star (δ : ℂ) * P.d * P.jetScale s) := by
-    rw [← mul_assoc, div_mul_cancel₀ _ h_ne]
-  rw [h_scale, V.jetSeries_mul_eq_rescale, jet_rescale (hQ.map _), map_mul, map_pow, norm_mul,
+  rw [mul_jetScale_eq_div_mul hδ c, V.jetSeries_mul_eq_rescale, jet_rescale (hQ.map _),
+    map_mul, map_pow, norm_mul,
     norm_pow]
   exact mul_le_of_le_one_right (by positivity) (norm_jet_jetSeries_le_one hδ hf Q)
 

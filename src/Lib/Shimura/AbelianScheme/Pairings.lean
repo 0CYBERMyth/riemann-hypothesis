@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Group.AffineSequence
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import Mathlib.AlgebraicGeometry.AffineSpace
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
@@ -134,13 +135,11 @@ y⟩ = m⟨x, y⟩ in Pic T for T-points x, y and natural m, where ⟨x,
 y⟩ = (x+y)^*c − x^*c − y^*c + 0^*c. -/
 lemma Pic.ParallelogramLaw.pairing_nsmul_left (hc : c.ParallelogramLaw) (x y : T ⟶ A) (m : ℕ) :
     c.pairing (m • x) y = m • c.pairing x y := by
-  induction m using Nat.twoStepInduction with
-  | zero => simp [pairing]
-  | one => simp
-  | more m ih ih' =>
-    have key : c.pairing ((m + 2) • x) y + c.pairing (m • x) y = 2 • c.pairing ((m + 1) • x) y := by
-      simpa [succ_nsmul] using hc.pairing_add_add_pairing_sub ((m + 1) • x) x y
-    linear_combination (norm := module) key - ih + 2 • ih'
+  have h_rec (n : ℕ) (_ : n + 2 < m + 1) :
+      c.pairing (n • x) y + c.pairing ((n + 2) • x) y = 2 • c.pairing ((n + 1) • x) y := by
+    simpa [succ_nsmul, add_comm] using hc.pairing_add_add_pairing_sub ((n + 1) • x) x y
+  have h_zero : c.pairing 0 y = 0 := by simp [pairing]
+  simpa [h_zero] using TauCeti.eq_add_nsmul_sub_of_add_eq_two_nsmul h_rec m (Nat.lt_succ_self m)
 
 /-- If `c` satisfies the parallelogram law, the pairing of `m • c` at `(x, y)` is the pairing of `c`
 at `(m • x, y)`. -/
@@ -287,7 +286,8 @@ lemma New.Variety.exists_apply_lift_eq_mul_of_isFrame (hp : IsPullback p A'.hom 
   obtain ⟨h_section_x, -⟩ := frame x hxy
   obtain ⟨r, hr⟩ := (frame y rfl).exists_eq_mul h_section_x
   have const : HasConstFunctions (X := (Over.mk s ⊗ A').left) (Limits.pullback.fst s A'.hom) :=
-    hasConstFunctions_of_isPullback (.paste_horiz (.flip (.of_hasPullback ..)) hp)
+    hasConstFunctions_of_isPullback (Over.w (AddMonObj.zero (X := A₀)))
+      (.paste_horiz (.flip (.of_hasPullback ..)) hp)
   have h_over (a : Over.mk s ⟶ A') :
       (lift (𝟙 (Over.mk s)) a).left ≫ (fst (Over.mk s) A').left = 𝟙 (Over.mk s).left := by
     rw [← comp_left, lift_fst, id_left]

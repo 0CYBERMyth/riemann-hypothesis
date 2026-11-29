@@ -6,6 +6,7 @@ import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
+import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
 import TauCeti.RepresentationTheory.Simple.Basic
@@ -106,16 +107,9 @@ lemma labelChar_X_sub_C (χ : MulChar k ℂ) :
 algebraically closed field `K` is fixed by `x ↦ x ^ q`, where `q` is the order of `k`. -/
 lemma splits_of_forall_root_pow_card_eq [IsAlgClosed K]
     (h_roots_fixed : ∀ x : K, aeval x c = 0 → x ^ Nat.card k = x) : c.Splits := by
-  -- It suffices that each root `x` lies in `k`, that is, that its minimal polynomial is linear.
-  refine .of_splits_map_of_injective (algebraMap k K).injective (IsAlgClosed.splits _)
-    fun x hx_mem ↦ ?_
-  obtain ⟨hc_ne, hx_root⟩ : c ≠ 0 ∧ aeval x c = 0 := mem_aroots.mp hx_mem
-  have hx_fixed : x ^ Nat.card k ^ 1 = x := by rw [pow_one, h_roots_fixed x hx_root]
-  have h_irred : Irreducible (minpoly k x) :=
-    minpoly.irreducible (IsAlgebraic.isIntegral ⟨c, hc_ne, hx_root⟩)
-  have h_deg_dvd : (minpoly k x).natDegree ∣ 1 :=
-    (root_pow_card_pow_eq_self_iff h_irred (minpoly.aeval k x)).mp hx_fixed
-  exact minpoly.natDegree_eq_one_iff.mp (Nat.dvd_one.mp h_deg_dvd)
+  refine .of_splits_map_of_injective (algebraMap k K).injective (IsAlgClosed.splits _) fun x hx ↦ ?_
+  exact (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := k) x).mp
+    (h_roots_fixed x (mem_aroots.mp hx).2)
 
 /-- A label `c` of degree `r` that splits over `k` is the product of the `X - charName T (χ i)`
 for some `r` multiplicative characters `χ i` of `k`. -/
@@ -402,15 +396,7 @@ lemma hyperplaneSum_mul_labelIdem {c : Polynomial k} {χ : MulChar k ℂ}
   obtain hc | hc := em' (IsLabel (Fintype.card n) c)
   · -- If `c` is not a label of degree `|n|`, then `e_c = 0`.
     simp [hc, labelIdem]
-  let N : Submonoid (GL n k) :=
-    { carrier := {g : GL n k | ∃ u : n → k, g.val = 1 + vecMulVec u l}
-      mul_mem' := by
-        simp_all [mul_add, mul_vecMulVec, add_assoc, ← add_vecMulVec, add_mulVec]
-        tauto
-      one_mem' := by simp }
-  -- A finite submonoid of a group is a group: `N` inherits left cancellation from `GL n k`.
-  let inst_cancel : LeftCancelMonoid N := {}
-  let inst_group : Group N := LeftCancelMonoid.groupOfFinite
+  let N := hyperplaneGroup l
   -- Split `n → k` as `k` times a copy of the hyperplane `l ⬝ᵥ u = 0`.
   obtain ⟨L, hL⟩ := (ker (dotProductEquiv k n l)).exists_isCompl
   have h_range_dot : LinearMap.range (dotProductEquiv k n l) = ⊤ := by
@@ -435,12 +421,13 @@ lemma hyperplaneSum_mul_labelIdem {c : Polynomial k} {χ : MulChar k ℂ}
     · rintro ⟨g, x⟩ ⟨g', x'⟩ h_param_eq
       have h_vecMulVec_eq :
           vecMulVec (E.symm (g.val - 1, x)) l = vecMulVec (E.symm (g'.val - 1, x')) l := by
-        simpa [param, Units.ext_iff] using h_param_eq
+        simpa [param, Units.ext_iff] using congrArg Subtype.val h_param_eq
       have h_zero : vecMulVec (E.symm (g.val - 1, x) - E.symm (g'.val - 1, x')) l = 0 := by
         rw [sub_vecMulVec, h_vecMulVec_eq, sub_self]
       simpa [Units.ext_iff] using E.symm.injective
         (sub_eq_zero.mp ((vecMulVec_eq_zero.mp h_zero).resolve_right hl))
-    · simp_all [param, E, Units.smul_def, Units.ext_iff]
+    · apply Subtype.ext
+      simp_all [param, E, Units.smul_def, Units.ext_iff]
   -- `ρ` is the one-dimensional representation `χ⁻¹ ∘ det` of `N`.
   let ρ : Representation ℂ N ℂ :=
     .comp .smulOneHom { toFun g := χ⁻¹ g.val.det, map_one' := by simp, map_mul' := by simp }

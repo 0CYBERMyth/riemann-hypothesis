@@ -15,7 +15,9 @@ import Lib.ClassField.Global.ArtinReciprocity
 import Lib.ClassField.Global.NormTheorems
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
+import Lib.General.Groups.IndexOfProduct
 import Lib.General.NumberTheory.SUnitsAndClassNumber
+import TauCeti.RingTheory.DedekindDomain.SInteger.Power
 
 /-!
 # Kummer characters, power indices and the existence theorem for totally complex fields
@@ -30,6 +32,7 @@ unity; otherwise it passes to a cyclic extension of `K` inside `K(μ_n)` and com
 
 * `New.exists_comp_artinMap`: the existence theorem.
 * `New.exists_kummer_chars`: Kummer characters, and the ideles killed by those of the `S`-units.
+* `New.index_idelesPowAt_eq_prod`: the index factors into the indices at the prescribed places.
 * `New.index_pow_local_le`, `New.index_idelesPowAt_ne_zero_and_le`: bounds on the index of local
   `n`-th powers.
 * `New.QZChar.eq_zero_of_unramified_off`, `New.sum_ord_smul_frob_eq_zero`: consequences of the
@@ -140,16 +143,35 @@ lemma index_pow_local_le (v : FinPlace K) :
   rw [h_index_eq, sq]
   gcongr
 
+omit [NeZero n] in
+/-- At finitely many places, local power conditions are independent: the index of their
+intersection is the product of the local power indices. -/
+lemma index_idelesPowAt_eq_prod [Fintype S] :
+    (idelesPowAt S n).index = ∏ v : S, (powMonoidHom n : (LocField v.val)ˣ →* _).range.index := by
+  classical
+  let eval : (𝔸f K)ˣ →* ∀ v : S, (LocField v.val)ˣ :=
+    MonoidHom.pi fun v ↦ ideleAt v.val
+  have h_surj : Function.Surjective eval := by
+    intro x
+    -- Extend the prescribed components by one outside `S` and take their finite product.
+    let component (v : FinPlace K) : (LocField v)ˣ := if hv : v ∈ S then x ⟨v, hv⟩ else 1
+    refine ⟨∏ v ∈ S.toFinset, locIdele v (component v), funext fun v ↦ ?_⟩
+    change ideleAt v.val _ = x v
+    rw [ideleAt_prod_locIdele]
+    simp [component, v.property]
+  let H (v : S) : Subgroup (LocField v.val)ˣ := (powMonoidHom n).range
+  have h_pow : idelesPowAt S n = (Subgroup.pi Set.univ H).comap eval := by
+    ext x
+    simp [idelesPowAt, Subgroup.mem_pi, eval, H]
+  rw [h_pow, index_comap_of_surjective _ h_surj, Seesaw.index_pi_univ]
+
 /-- For `n ≠ 0` and a finite set `S` of finite places of `K`, the ideles that are `n`-th powers at
 the places of `S` have finite index, at most `n ^ (2 |S| + [K : ℚ])`. -/
 lemma index_idelesPowAt_ne_zero_and_le [Fintype S] :
     (idelesPowAt S n).index ≠ 0 ∧
       (idelesPowAt S n).index ≤ n ^ (2 * S.ncard + finrank ℚ K) := by
-  have h_index_comap (v : FinPlace K) (H : Subgroup (LocField v)ˣ) :
-      (H.comap (ideleAt v)).index = H.index :=
-    index_comap_of_surjective _ fun x ↦ ⟨locIdele v x, ideleAt_locIdele v x⟩
-  refine ⟨index_iInf_ne_zero fun v ↦
-    (h_index_comap v.val _).trans_ne (index_pow_local_le n v.val).left, ?_⟩
+  rw [index_idelesPowAt_eq_prod]
+  refine ⟨Finset.prod_ne_zero_iff.mpr fun v _ ↦ (index_pow_local_le n v.val).left, ?_⟩
   -- Multiply the bounds `n ^ 2 * N(v-part of (n))` of `index_pow_local_le`. The `v`-parts of
   -- `(n)` are coprime, so their product divides `(n)`, of norm `n ^ [K : ℚ]`.
   have h_dvd : ∏ v : S, v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)}) ∣
@@ -159,10 +181,10 @@ lemma index_idelesPowAt_ne_zero_and_le [Fintype S] :
       fun v ↦ pow_multiplicity_dvd v.val.asIdeal _
   have h_norm : (Ideal.span {(n : 𝓞 K)}).absNorm = n ^ finrank ℚ K := by
     rw [Ideal.absNorm_span_natCast, RingOfIntegers.rank]
-  calc (idelesPowAt S n).index
+  calc (∏ v : S, (powMonoidHom n : (LocField v.val)ˣ →* _).range.index)
       ≤ ∏ v : S, n ^ 2 *
-          (v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)})).absNorm := by
-        grw [index_iInf_le, (h_index_comap _ _).le, (index_pow_local_le n _).right]
+          (v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)})).absNorm :=
+        Finset.prod_le_prod fun v _ ↦ (index_pow_local_le n v.val).right
     _ = (n ^ 2) ^ S.ncard * (∏ v : S,
           v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)})).absNorm := by
         simp [Finset.prod_mul_distrib]
@@ -443,12 +465,6 @@ lemma kummerChar_apply_eq_zero_iff (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g
   rw [← (rootPowHom_injective (n := n)).eq_iff, rootPowHom_kummerChar h_fix x a ha, map_zero,
     sub_eq_zero]
 
-/-- A point lies in the kernel of a continuous character `χ` with values in `ℚ/ℤ` exactly when `χ`
-vanishes there. -/
-private lemma QZChar.mem_ker_iff_val_eq_zero {G : Type*} [Group G] [TopologicalSpace G]
-    (χ : QZChar G) (g : G) : g ∈ ker χ ↔ χ.val g = 0 :=
-  ofAdd_eq_one
-
 omit [NumberField K] [NeZero n] in
 /-- Let `x ∈ Kˣ` and let `r` be an `n`-th root of `x` in `Ωˣ` (both written additively). Then
 `r ^ n = x` in `Ω`. -/
@@ -486,9 +502,8 @@ private lemma exists_unit_pow_eq_of_nsmul_eq_ofBase {S : Set (FinPlace K)} {u : 
   have h_nsmul : n • x = Additive.ofMul (u : Kˣ) :=
     (ofBase_bijective (K := K) Γ).injective ((map_nsmul (ofBase Γ Ω) n x).trans hy)
   have hx_pow : x.toMul ^ n = (u : Kˣ) := by rw [← toMul_nsmul, h_nsmul, toMul_ofMul]
-  -- `x` is a unit outside `S`, as its `n`-th power is.
-  have hx_unit (v : FinPlace K) (hv : v ∉ S) : v.valuation K (x.toMul : K) = 1 := by
-    simpa [← hx_pow, NeZero.ne n] using S.unit_valuation_eq_one K u hv
+  have hx_unit : x.toMul ∈ S.unit K :=
+    (S.pow_mem_unit_iff K (NeZero.ne n)).1 (hx_pow.symm ▸ u.property)
   exact ⟨⟨x.toMul, hx_unit⟩, rfl, Subtype.ext hx_pow⟩
 
 /-- Let `Γ`, the Galois group of `Ω/K` for the fixed algebraic closure `Ω` of `ℚ`, fix the `n`-th
@@ -497,27 +512,20 @@ roots of unity among the `S`-units. -/
 private lemma dvd_natCard_ker_powMonoidHom_of_cyclotomicCharMod_eq_one
     (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1) (S : Set (FinPlace K)) :
     n ∣ Nat.card (powMonoidHom n : S.unit K →* S.unit K).ker := by
-  -- The root of unity `ζ` of order `n` chosen in `rootPowHom` is `Γ`-invariant, so it is an
-  -- `S`-unit `x` with `x ^ n = 1`. The order of the group of such `x` kills `x`, hence `ζ`.
+  -- The primitive root chosen in `Ω` descends to `K`. TauCeti counts the torsion among the S-units.
   set ζ : DiscreteUnits Ω := (rootPowHom Ω n).val 1
   have hζ : IsPrimitiveRoot ζ.toMul n := isPrimitiveRoot_rootPowHom_one Ω n
   have hζ_nsmul : n • ζ = 0 := ((rootPowHom Ω n).property.right ζ).mp ⟨1, rfl⟩
   have hζ_inv : ζ ∈ (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants :=
     (Representation.mem_invariants _ ζ).mpr fun g ↦
       cyclotomicCharMod_eq_one_iff.mp (h_fix g) ζ hζ_nsmul
-  have hζ_root : n • (⟨ζ, hζ_inv⟩ : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants) =
-      ofBase Γ Ω (Additive.ofMul ((1 : S.unit K) : Kˣ)) :=
-    Subtype.ext (by simp [hζ_nsmul])
-  obtain ⟨x, hx_eq, hx_pow⟩ := exists_unit_pow_eq_of_nsmul_eq_ofBase hζ_root
-  set c : ℕ := Nat.card (powMonoidHom n : S.unit K →* S.unit K).ker
-  have hx_ker : x ∈ (powMonoidHom n : S.unit K →* S.unit K).ker := MonoidHom.mem_ker.mpr hx_pow
-  have hx_card : ((x : Kˣ) : K) ^ c = 1 := by
-    simpa [c] using congrArg (fun z ↦ (((z.val : S.unit K) : Kˣ) : K))
-      (pow_card_eq_one' (x := (⟨x, hx_ker⟩ : (powMonoidHom n : S.unit K →* S.unit K).ker)))
-  have hζ_val : (ζ.toMul : Ω) = algebraMap K Ω ((x : Kˣ) : K) := by
-    simpa using congrArg (fun z ↦ ((Subtype.val z).toMul : Ω)) hx_eq.symm
-  refine hζ.dvd_of_pow_eq_one c (Units.ext ?_)
-  rw [Units.val_pow_eq_pow_val, hζ_val, ← map_pow, hx_card, map_one, Units.val_one]
+  obtain ⟨x, hx⟩ := (ofBase_bijective (K := K) Γ).surjective ⟨ζ, hζ_inv⟩
+  let f := Units.map (algebraMap K Ω).toMonoidHom
+  have hζ_eq : f x.toMul = ζ.toMul := Units.ext (by
+    simpa [f] using congrArg (fun z ↦ ((Subtype.val z).toMul : Ω)) hx)
+  have h_x : IsPrimitiveRoot x.toMul n :=
+    (hζ_eq.symm ▸ hζ).of_map_of_injective (Units.map_injective (algebraMap K Ω).injective)
+  rw [Set.natCard_ker_powMonoidHom_unit, h_x.card_rootsOfUnity']
 
 /-- Let `Γ`, the Galois group of `Ω/K` for the algebraic closure `Ω` of `ℚ`, fix the `n`-th roots of
 unity and let `S` be a set of finite places of `K`. An `S`-unit `u` whose Kummer character vanishes

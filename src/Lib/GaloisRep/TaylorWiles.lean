@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
 public import Lib.GaloisRep.Main.AllRanks
 public import Lib.GaloisRep.Main.Defs
@@ -135,15 +136,11 @@ lemma localGroupAlgebra_le_endPreserving [ThePrime ℓ] [PadicIso ℓ] {w : FinP
   have h_ne (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : v ≠ w := by
     rintro rfl
     exact hw hv
-  -- `a` has component `1` at the places above `ℓ`, which differ from `w` and `star w`.
-  have h_a_one (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : a.atPlace v = 1 := by
-    have hv_star : ↑ℓ ∈ (star v).asIdeal := by rwa [mem_star_place, star_natCast]
-    exact mem_supportedOn.mp ha v (h_ne v hv) (h_ne (star v) hv_star)
-  have h_mul : g * a ∈ integralAbove n ℓ := by
-    refine mem_localLevel.mpr fun v hv ↦ ?_
-    rw [map_mul, h_a_one v hv, mul_one]
-    exact mem_localLevel.mp hg v hv
-  exact hf (g * a) h_mul i
+  -- The support of `a` misses the places above `ℓ`, so it is trivial there.
+  have h_away : a ∈ trivialOn n {v : FinPlace E | ↑ℓ ∈ v.asIdeal} :=
+    supportedOn_le_trivialOn (fun v hv ↦
+      ⟨h_ne v hv, h_ne (star v) (by rwa [mem_star_place, star_natCast])⟩) ha
+  exact hf (g * a) ((integralAbove n ℓ).mul_mem hg (trivialOn_le_localLevel h_away)) i
 
 /-- The action of G_f on forms of weight κ on V by right translation through the components at the
 places outside `D.places` and its conjugates. -/
@@ -178,34 +175,33 @@ action through the components off `D.places` and its conjugates, as the plain tr
 lemma repOff_eq_of_mem_trivialOn (k : Gf E n) (hk : k ∈ trivialOn n D.places) :
     D.repOff k = V.formTranslation κ k := by
   -- Cutting off the components at `D.places` and its conjugates leaves `k` unchanged.
-  have h_cut : componentOn n (.conjClosure D.places)ᶜ k = k :=
-    Gf.ext fun w ↦ by simp_all [← supportedOn_compl]
-  rw [repOff, MonoidHom.comp_apply, h_cut]
+  exact congrArg (V.formTranslation κ) (componentOn_eq_self (supportedOn_compl.ge hk))
 
 /-- The `New.Patching.EllAdicIntegers`-algebra of ℂ-linear endomorphisms of the space of forms
 `New.Patching.BaseLevel.formsOfLevel` attached to the base data D and the family of finite places
 L. -/
-def FormEnd [ThePrime ℓ] : Type := End ℂ (D.formsOfLevel L)
+def FormEnd : Type := End ℂ (D.formsOfLevel L)
   deriving Semiring, Ring
 
 instance [ThePrime ℓ] [PadicIso ℓ] : Algebra EllAdicIntegers (D.FormEnd L) :=
   inferInstanceAs (Algebra EllAdicIntegers (End ℂ (D.formsOfLevel L)))
 
-instance [ThePrime ℓ] :
+instance :
     FunLike (D.FormEnd L) (D.formsOfLevel L) (D.formsOfLevel L) :=
   inferInstanceAs (FunLike (End ℂ (D.formsOfLevel L)) _ _)
 
-instance [ThePrime ℓ] :
+instance :
     LinearMapClass (D.FormEnd L) ℂ (D.formsOfLevel L) (D.formsOfLevel L) :=
   inferInstanceAs (LinearMapClass (End ℂ (D.formsOfLevel L)) ℂ _ _)
 
 namespace FormEnd
 
-variable {L} [ThePrime ℓ]
+variable {L}
 
 /-- View a `ℂ`-linear endomorphism of `D.formsOfLevel L` as an element of `D.FormEnd L`. -/
 def ofEnd (T : End ℂ (D.formsOfLevel L)) : D.FormEnd L := T
 
+/-- Two endomorphisms in `D.FormEnd L` are equal if they agree on every form. -/
 @[ext]
 lemma ext {a b : D.FormEnd L} (h : ∀ y, a y = b y) : a = b :=
   DFunLike.ext a b h
@@ -222,43 +218,52 @@ lemma zero_apply (y : D.formsOfLevel L) : (0 : D.FormEnd L) y = 0 := rfl
 @[simp]
 lemma one_apply (y : D.formsOfLevel L) : (1 : D.FormEnd L) y = y := rfl
 
+/-- Evaluation of a sum of endomorphisms on automorphic forms. -/
 @[simp]
 lemma add_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a + b) y = a y + b y := rfl
 
+/-- Evaluation of a difference of endomorphisms on automorphic forms. -/
 @[simp]
 lemma sub_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a - b) y = a y - b y := rfl
 
-@[simp]
-lemma neg_apply (a : D.FormEnd L) (y : D.formsOfLevel L) : (-a) y = -a y := rfl
-
+/-- Evaluation of a product of endomorphisms on automorphic forms: the composite. -/
 @[simp]
 lemma mul_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a * b) y = a (b y) := rfl
 
+/-- Evaluation of a natural-number multiple of an endomorphism on automorphic forms. -/
 @[simp]
 lemma nsmul_apply (k : ℕ) (a : D.FormEnd L) (y : D.formsOfLevel L) : (k • a) y = k • a y := rfl
 
-
+/-- Evaluation of an `New.Patching.EllAdicIntegers`-multiple of an endomorphism on automorphic
+forms. -/
 @[simp]
-lemma smul_apply [PadicIso ℓ] (r : EllAdicIntegers) (a : D.FormEnd L) (y : D.formsOfLevel L) :
+lemma smul_apply [ThePrime ℓ] [PadicIso ℓ] (r : EllAdicIntegers) (a : D.FormEnd L)
+    (y : D.formsOfLevel L) :
     (r • a) y = r • a y := rfl
 
+/-- Evaluation of the endomorphism given by a natural number `k` on automorphic forms:
+`y ↦ k • y`. -/
 @[simp]
 lemma natCast_apply (k : ℕ) (y : D.formsOfLevel L) : (k : D.FormEnd L) y = k • y :=
   natCast_apply_eq_smul (F := Module.End ℂ ↥(D.formsOfLevel L)) k y
 
+/-- Evaluation of the endomorphism given by an integer `k` on automorphic forms: `y ↦ k • y`. -/
 @[simp]
 lemma intCast_apply (k : ℤ) (y : D.formsOfLevel L) : (k : D.FormEnd L) y = k • y :=
   intCast_apply_eq_smul (F := Module.End ℂ ↥(D.formsOfLevel L)) k y
 
+/-- Evaluation of the image of `r` in `D.FormEnd L` on automorphic forms: `y ↦ r • y`. -/
 @[simp]
-lemma algebraMap_apply [PadicIso ℓ] (r : EllAdicIntegers) (y : D.formsOfLevel L) :
+lemma algebraMap_apply [ThePrime ℓ] [PadicIso ℓ] (r : EllAdicIntegers) (y : D.formsOfLevel L) :
     algebraMap EllAdicIntegers (D.FormEnd L) r y = r • y := rfl
 
+/-- Evaluation of a finite sum of endomorphisms on automorphic forms. -/
 @[simp]
 lemma sum_apply {ι : Type*} (s : Finset ι) (f : ι → D.FormEnd L) (y : D.formsOfLevel L) :
     (∑ i ∈ s, f i) y = ∑ i ∈ s, f i y :=
   LinearMap.sum_apply s f y
 
+/-- An endomorphism in `D.FormEnd L` commutes with scalars `r` that act compatibly with `ℂ`. -/
 lemma map_smul_of_tower {R : Type*} [SMul R ↥(D.formsOfLevel L)]
     [LinearMap.CompatibleSMul ↥(D.formsOfLevel L) ↥(D.formsOfLevel L) R ℂ]
     (a : D.FormEnd L) (r : R) (y : D.formsOfLevel L) : a (r • y) = r • a y :=
@@ -481,7 +486,7 @@ lemma formsOfLevel_le_of_eigensystem {N : Submodule ℂ (V.forms κ)}
     have hx : x ∈ D.Eigensystem L := ⟨f, ⟨hfx, hf⟩, hf_ne⟩
     exact hN ⟨x, hx⟩ ⟨hfx, hf⟩
 
-omit [PadicIso ℓ] in
+omit [ThePrime ℓ] [PadicIso ℓ] in
 /-- Two endomorphisms of the space `New.Patching.BaseLevel.formsOfLevel` L are equal if they agree
 on every form that lies in an isotypic space of a system of level L. -/
 lemma formEnd_ext {a b : D.FormEnd L}
@@ -814,15 +819,16 @@ lemma exists_orbit_weight {G H Δ : Type*} [Group G] [Group H] [Group Δ] [Finty
       simp [mul_smul, h_point, division_def]
     have h_mem : π (x (y⁻¹ • q) * y⁻¹ / x q) ∈ A q := mem_map_of_mem π h_stab_mem
     simp [hy, h_point, A, ← mul_mem_cancel_left (y := π (x q) / ψ d) h_mem]
-  · -- the stabiliser of the point `g Γ` in `K` embeds in `classAut Γ K g⁻¹` by conjugation
+  · -- The stabiliser of `g Γ` in `K` has the same order as `classAut Γ K g⁻¹` by conjugation.
     have h_stab (p : G ⧸ Γ) : Nat.card (stabilizer K p) ∣ c := by
       obtain ⟨g, rfl⟩ : ∃ a : G, (a : G ⧸ Γ) = p := QuotientGroup.mk_surjective p
-      let f : K →* G := (MulAut.conj g⁻¹).toMonoidHom.comp K.subtype
-      have h_le : stabilizer K (g : G ⧸ Γ) ≤ (classAut Γ K g⁻¹).comap f := fun k hk ↦ by
-        simpa [f, classAut, mul_assoc] using QuotientGroup.eq.mp hk.symm
-      calc _ ∣ Nat.card ((classAut Γ K g⁻¹).comap f) := card_dvd_of_le h_le
-        _ ∣ Nat.card (classAut Γ K g⁻¹) := card_comap_dvd_of_injective _ f (by simp [f])
-        _ ∣ c := h_aut g⁻¹
+      have h_classAut : TauCeti.mackeySubgroup g⁻¹ K Γ = classAut Γ K g⁻¹ := by
+        ext δ
+        simp
+      have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
+      rw [inv_inv, h_classAut] at h_card
+      rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
+      exact h_aut g⁻¹
     have h_dvd : Nat.card ((A q).comap ψ) ∣ c :=
       calc Nat.card ((A q).comap ψ)
         _ ∣ Nat.card (A q) := (A q).card_comap_dvd_of_injective _ hψ

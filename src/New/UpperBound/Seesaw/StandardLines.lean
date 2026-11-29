@@ -72,6 +72,7 @@ def lineIdele (a : (𝔸f E)ˣ) (u : unitary (𝔸f E)) (b : Fin s) : (𝔸f E)�
 `𝔩_i` for the fractional ideal that it generates. -/
 def powerIdele (a : (𝔸f E)ˣ) (s i : ℕ) : (𝔸f E)ˣ := a ^ (s - i : ℤ) * star a ^ (-1 - i : ℤ)
 
+/-- For `0 < s`, `powerIdele a s i = a * powerIdele a (s - 1) i`. -/
 lemma powerIdele_eq_mul (hs : 0 < s) (i : ℕ) : powerIdele a s i = a * powerIdele a (s - 1) i := by
   rw [powerIdele, powerIdele, show (s - i : ℤ) = 1 + ((s - 1 : ℕ) - i : ℤ) by omega,
     _root_.zpow_one_add, mul_assoc]
@@ -82,6 +83,7 @@ lemma powerIdele_mul_zpow (i : ℕ) (n : ℤ) : powerIdele a s i * (a * star a) 
     a ^ (s - i + n : ℤ) * star a ^ (-1 - i + n : ℤ) := by
   rw [powerIdele, mul_zpow, mul_mul_mul_comm, ← _root_.zpow_add, ← _root_.zpow_add]
 
+/-- `Unitary.toUnits (divStar a ^ k) = a ^ k * star a ^ (-k)`. -/
 lemma toUnits_divStar_pow (k : ℕ) :
     Unitary.toUnits (divStar a ^ k) = a ^ (k : ℤ) * star a ^ (-k : ℤ) := by
   rw [map_pow, show Unitary.toUnits (divStar a) = a * (star a)⁻¹ from Units.ext (coe_divStar a),
@@ -109,13 +111,16 @@ lemma lineIdele_divStar_pow (b : Fin s) :
   · obtain ⟨h_left, h_right⟩ : (s - b + n : ℤ) = k ∧ (-1 - b + n : ℤ) = -k + 1 := by omega
     simp [hs, hb, h_left, h_right, _root_.zpow_add_one, mul_assoc]
 
+/-- Characterize fixed points `b = b.rev` of `Fin.rev` on `Fin s` by `2 * b.val + 1 = s`. -/
 lemma eq_rev_iff (b : Fin s) : b = b.rev ↔ 2 * b.val + 1 = s := by
   rw [Fin.ext_iff, Fin.val_rev]
   omega
 
+/-- Show `s` is odd when some element `b : Fin s` equals `b.rev`. -/
 lemma odd_of_eq_rev {b : Fin s} (hb : b = b.rev) : Odd s :=
   ⟨b.val, ((eq_rev_iff b).1 hb).symm⟩
 
+/-- Show two elements `b, b' : Fin s` equal to their own reverses are equal. -/
 lemma eq_of_eq_rev {b b' : Fin s} (hb : b = b.rev) (hb' : b' = b'.rev) : b = b' := by
   rw [eq_rev_iff] at hb hb'
   exact Fin.ext (by omega)

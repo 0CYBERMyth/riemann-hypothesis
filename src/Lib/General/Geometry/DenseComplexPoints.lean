@@ -1,5 +1,7 @@
 module
 
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
@@ -90,11 +92,7 @@ lemma New.exists_reduced_closure {Z : Type} {X : Scheme}
     exists_lift_of_dense_preimage I.subschemeι (ξ z)
       (dense_indiscrete ⟨_, ⟨ξ z (closedPoint ℂ), subset_closure ⟨z, rfl⟩⟩, rfl⟩)
   choose e he using h_lift
-  -- On each affine chart the ideal is a vanishing ideal, hence radical.
-  have (U : I.subschemeCover.cover.I₀) : IsReduced (I.subschemeCover.cover.X U) :=
-    (affine_isReduced_iff _).2
-      ((Ideal.isRadical_iff_quotient_reduced _).1 (PrimeSpectrum.isRadical_vanishingIdeal _))
-  have h_red : IsReduced I.subscheme := IsReduced.of_openCover _ I.subschemeCover.cover
+  have h_red : IsReduced I.subscheme := isReduced_subscheme_vanishingIdeal _
   -- The image of a point of the subscheme lies in the closure of the images of the `e z`.
   have h_dense : IsDenseFamily e := by
     have h_pt (z : Z) (x : Spec (CommRingCat.of ℂ)) : I.subschemeι (e z x) = ξ z x := by
@@ -110,6 +108,18 @@ end ReducedClosure
 namespace New
 
 open CategoryTheory AlgebraicGeometry Limits Set Over LineBundle PointFn
+
+/-- A family of complex points is dense if each point of a dense family is a
+specialization of one of its points. -/
+lemma IsDenseFamily.of_specializes {Z W : Type} {X : Scheme}
+    {ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X)} (hξ : IsDenseFamily ξ)
+    {η : W → (Spec (CommRingCat.of ℂ) ⟶ X)}
+    (h : ∀ z, ∃ w, η w (IsLocalRing.closedPoint ℂ) ⤳ ξ z (IsLocalRing.closedPoint ℂ)) :
+    IsDenseFamily η := by
+  intro x
+  refine hξ.induction_on x isClosed_closure fun z ↦ ?_
+  obtain ⟨w, hw⟩ := h z
+  exact hw.mem_closed isClosed_closure (subset_closure (mem_range_self w))
 
 /-- A universally closed morphism `f : Y ⟶ X` is surjective if every point `ξ z` of a dense family
 of complex points of `X` lifts to a complex point `y z` of `Y`. -/
@@ -156,13 +166,13 @@ lemma hom_ext {Z : Type} {S : Scheme} {η : Z → (Spec (CommRingCat.of ℂ) ⟶
     [IsSeparated G.hom] {f g : X ⟶ G} (h_agree : ∀ z : Z, e z ≫ f = e z ≫ g) :
     f = g := by
   obtain ⟨h_red, h_dense⟩ := he
-  -- The equalizer `i` of `f` and `g` is a closed subscheme through which every `e z` factors, so it
-  -- is surjective onto `X`; a reduced source and a separated target then give `f = g`.
-  let i : (equalizer f g).left ⟶ X.left := (equalizer.ι f g).left
-  have : Surjective i := h_dense.surjective i (fun z ↦ (equalizer.lift (e z) (h_agree z)).left)
-    fun z ↦ by rw [← Over.comp_left, equalizer.lift_ι]
-  exact OverMorphism.ext (ext_of_isDominant_of_isSeparated G.hom (by simp) i
-    (by rw [← Over.comp_left, ← Over.comp_left, equalizer.condition]))
+  -- The ranges contain the dense family of images of the closed point of `Spec ℂ`.
+  have h_ranges : Dense (⋃ z, range (e z).left) := by
+    refine Dense.mono (range_subset_iff.2 ?_) h_dense
+    intro z
+    exact mem_iUnion.2 ⟨z, mem_range_self (IsLocalRing.closedPoint ℂ)⟩
+  exact OverMorphism.ext (ext_of_dense_iUnion_range_of_isSeparated G.hom (f.w.trans g.w.symm)
+    (fun z ↦ (e z).left) h_ranges (fun z ↦ congrArg Over.Hom.left (h_agree z)))
 
 /-- Let `e z`, `p z` be complex points of the `S`-schemes `X`, `G` over the same point `η z`, with
 `X` reduced and the `e z` dense. If a linear system `W` on `X` and a projective embedding `M` of
@@ -390,6 +400,14 @@ lemma New.exists_nnreal_valuation_le_comap_maximalIdeal {A : Type*} (K : Type*) 
   exact ⟨v, hv ▸ ⟨g.comp C, fun a ↦ (hg (C a)).trans (aeval_C _ a),
     fun a ha ↦ (under_maximalIdeal V q).ge (hPq (mem_map_of_mem f (mem_map_of_mem C ha)))⟩⟩
 
+/-- If the image of the closed point of `Spec K` under `t` specializes to `s`, then `t` factors
+through the spectrum of the stalk at `s` via the corresponding map on stalks. -/
+lemma New.comp_fromSpecStalk_of_specializes {S : Scheme} {K : CommRingCat} [IsLocalRing K]
+    (t : Spec K ⟶ S) {s : S} (h : t (closedPoint K) ⤳ s) :
+    Spec.map (S.presheaf.stalkSpecializes h ≫ stalkClosedPointTo t) ≫ S.fromSpecStalk s = t := by
+  rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk]
+  exact Spec_stalkClosedPointTo_fromSpecStalk t
+
 /-- Let `S` be a locally noetherian scheme with finitely many complex points `η i` whose images are
 dense. For every point `s` of `S` there are an index `i`, a valuation `v` of `ℂ` with values in
 `ℝ≥0` and a morphism `a` from the spectrum of its valuation ring `V` to `S` that restricts to `η i`
@@ -416,7 +434,8 @@ lemma New.exists_valuative_arc_of_isDenseFamily {S : Scheme} {ι : Type} [IsLoca
   have hφ : ofHom φ ≫ ofHom v.valuationSubring.subtype = θ :=
     CommRingCat.hom_ext (RingHom.ext fun a ↦ hψ (algebraMap O A a))
   refine ⟨i, v, Spec.map (ofHom φ) ≫ S.fromSpecStalk s, ?_, ?_⟩
-  · simp [← map_comp_assoc, hφ, θ, Spec_stalkClosedPointTo_fromSpecStalk _]
+  · rw [← map_comp_assoc, hφ]
+    exact New.comp_fromSpecStalk_of_specializes (η i) h_spec
   · -- `φ` is local, so the closed point goes to the closed point.
     have h_local : maximalIdeal O ≤ (maximalIdeal v.valuationSubring).comap φ :=
       fun y hy ↦ hp_le (h_max_le hy)

@@ -1,10 +1,12 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Complex.HalfPlaneIdentity
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.PiTensorProduct
@@ -53,9 +55,11 @@ def gaussianMellin (j : Fin 2) : ℂ → ℂ := mellin (gaussianMonomial j ·)
 
 variable {j : Fin 2} {c : ℕ → ℂ} {q : ℕ} {t : ℝ} {s : ℂ} [NeZero q] {χ : DirichletCharacter ℂ q}
 
+/-- The Gaussian theta function `gaussianTheta j c` is measurable. -/
 lemma measurable_gaussianTheta : Measurable (gaussianTheta j c) := by
   fun_prop [gaussianTheta, gaussianMonomial]
 
+/-- The theta series `thetaSeries j c` is measurable. -/
 lemma measurable_thetaSeries : Measurable (thetaSeries j c) :=
   (measurable_ofReal.comp continuous_sqrt.measurable).mul measurable_gaussianTheta
 
@@ -91,14 +95,9 @@ lemma mellin_differentiableOn_and_bounded {D : ℝ} {f : ℝ → ℂ}
   have h_integrand (z : ℂ) (hz : z.re ∈ Icc (2⁻¹ : ℝ) 2) (t : ℝ) (ht : 0 < t) :
       ‖(t : ℂ) ^ (z - 1) • f t‖ ≤
         ‖(t : ℂ) ^ ((2⁻¹ : ℂ) - 1) • f t‖ + ‖(t : ℂ) ^ ((2 : ℂ) - 1) • f t‖ := by
-    have h_pow : t ^ (z.re - 1) ≤ t ^ ((2⁻¹ : ℝ) - 1) + t ^ ((2 : ℝ) - 1) := by
-      obtain h | h := le_total t 1
-      · exact le_add_of_le_of_nonneg
-          (rpow_le_rpow_of_exponent_ge ht h (by linarith [hz.1])) (by positivity)
-      · exact le_add_of_nonneg_of_le (by positivity)
-          (rpow_le_rpow_of_exponent_le h (by linarith [hz.2]))
-    simpa [norm_cpow_eq_rpow_re_of_pos ht, ← add_mul] using
-      mul_le_mul_of_nonneg_right h_pow (norm_nonneg (f t))
+    simpa [norm_cpow_eq_rpow_re_of_pos ht, ← add_mul] using mul_le_mul_of_nonneg_right
+      (Real.rpow_le_rpow_add_rpow_of_mem_Icc ht ⟨sub_le_sub_right hz.1 1, sub_le_sub_right hz.2 1⟩)
+      (norm_nonneg (f t))
   exact ⟨fun z hz ↦
       (mellinConvergent_and_differentiableAt h_bound h_meas hz).2.differentiableWithinAt,
     _, fun z hz ↦ norm_integral_le_of_norm_le (h_half.norm.add h_two.norm)
@@ -468,11 +467,9 @@ lemma mellin_gaussianTheta_char (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1)
       (fun _ ↦ norm_gaussianTheta_char_le hχ_ne hχ_parity) measurable_gaussianTheta).1
   have hg : DifferentiableOn ℂ g {z : ℂ | 0 < z.re} :=
     gaussianMellin_differentiableOn_and_bdd.1.mul (by fun_prop)
-  have h_near_two : f =ᶠ[nhds 2] g := .mono ((isOpen_re_gt 1).mem_nhds (by simp)) fun z hz ↦ by
+  have h_agree : EqOn f g {z : ℂ | 1 < z.re} := fun z hz ↦ by
     simp only [f, g, mellin_gaussianTheta (fun n ↦ χ.norm_le_one n) hz, χ.LFunction_eq_LSeries hz]
-  exact (hf.analyticOnNhd (isOpen_re_gt 0)).eqOn_of_preconnected_of_eventuallyEq
-    (hg.analyticOnNhd (isOpen_re_gt 0)) (convex_halfSpace_re_gt 0).isPreconnected
-    (by simp) h_near_two hs
+  exact hf.eqOn_of_eqOn_re_gt hg h_agree hs
 
 /-- **Riemann's formula.** For `χ ≠ 1` with `χ(-1) = (-1) ^ j` and `re s > 0` the
 identity `∫_0^∞ θ_χ(u) u ^ (s - 1/2) du / u = Γ_j(s) L(s, χ)` holds with absolute convergence

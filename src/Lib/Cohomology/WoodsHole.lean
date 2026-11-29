@@ -147,8 +147,6 @@ private lemma Polynomial.dual_sum_pow_mul {k : Type} [Field k] {d h : ℕ}
   simp_rw [hL]
   simp
 
--- Keeps definitional checks from unfolding the Ext groups.
-seal CategoryTheory.Abelian.Ext in
 /-- Applying `hodgeTateMap d` to the pull-back of a cross product `x × y` along `scaledGraph t f g`
 expands as a polynomial in `t` of degree `d`, whose `t ^ j` coefficient is the diagonal pull-back of
 the cross product of `λ_{d - j} (g^* y)` and `λ_j (f^* x)` with the Koszul sign and binomial weight
@@ -164,8 +162,9 @@ private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} {E
             (cup exteriorAlg.mulPairing x y e :)))) =
       ∑ j ∈ range (d + 1), t ^ j •
         PairH.map (freeAb.map (lift (𝟙 W) (𝟙 W)) ≫ freeAb.prod W W)
-          ((d.choose j • (-1 : k) ^ ((q + j) * (d - j)) • HodgeTatePair.cross
-            (hodgeTateMap (d - j) (HodgeH.map (freeAbMap g) y.baseChange)))
+          ((d.choose j • (-1 : k) ^ ((q + j) * (d - j)) •
+            HodgeTatePair.cross (M := HodgeTatePair.pairAlg ⋙ freeAb.obj W)
+              (hodgeTateMap (d - j) (HodgeH.map (freeAbMap g) y.baseChange)))
             (hodgeTateMap j (HodgeH.map (freeAbMap f) x.baseChange))) := by
   let Δ := PairH.map (freeAb.map (lift (𝟙 W) (𝟙 W)) ≫ freeAb.prod W W)
   refine (congrArg (hodgeTateMap (N := freeAb W) d)
@@ -176,8 +175,6 @@ private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} {E
   rw [hodgeTateMap_scale]
   exact (congrArg Δ (_root_.map_smul _ _ _)).trans (_root_.map_smul _ _ _)
 
--- Keeps definitional checks from unfolding the Ext groups.
-seal CategoryTheory.Abelian.Ext in
 /-- On a single cross product `x × y`, if the `b`-weighted sum of `λ_h (f_i^* x)` vanishes when
 `h ≤ d`, then the `b`-weighted sum of `L (t ↦ φ (λ_d ((f_i ∘ s_t, g)^* (x × y))))` vanishes. -/
 private lemma New.Variety.sum_mul_hodgeTateMap_scaledGraph_cross_eq_zero {p : ℕ} {E k : Type}
@@ -224,8 +221,6 @@ private lemma New.Variety.sum_mul_hodgeTateMap_scaledGraph_cross_eq_zero {p : �
       _ = 0 := by rw [h_wt hd, map_zero]
   · simp
 
--- Keeps definitional checks from unfolding the Ext groups.
-seal CategoryTheory.Abelian.Ext in
 /-- The vanishing half of the Woods Hole argument. Let `u i : W ⟶ Y` be maps over `R` and `b i ∈ k`
 almost all zero. Assume that `Y` over `E` (`algPointsOf E R Y`, the functor of `E`-algebra points of
 `Y`) has an atlas of dimension `d`, and that `h > d` or the sum of the `b i • λ_h ((u i)^* x)` is
@@ -281,6 +276,53 @@ lemma New.Variety.sum_mul_hodgeTateMap_scaledGraph_eq_zero {p : ℕ} {A : Type*}
       sum_mul_hodgeTateMap_scaledGraph_cross_eq_zero (fun i ↦ D (u i)) (D c) e x y h_wt φ L hL
     simp [← Pi.add_def, mul_add, sum_add_distrib, -univ_eq_attach, h_cross, ih]
 
+/-- Reducedness of the coincidences of `c` and `u i` from nonvanishing tangent polynomials:
+given an atlas `hW_atlas` of `W` over `k` and tangent polynomials `P` with `P(1) ≠ 0` at every
+coincidence in `S`, each `u i` and `c` have a finite coincidence set `s i` whose union is `S`. -/
+private lemma New.Variety.exists_coincidenceSet_of_isTangentPoly {A : Type*} {E k : Type}
+    {d : ℕ} {I : Type} [CommRing A] [Field E] [Field k] [IsAlgClosed k] [Algebra A E] [Algebra E k]
+    {R : Subalgebra A E}
+    {W Y : Over (Spec (CommRingCat.of R))} [IsSeparated Y.hom] {u : I → (W ⟶ Y)} {b : I →₀ k}
+    (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W)) (c : W ⟶ Y)
+    {S : Set (Σ _ : b.support, PointsIn W (CommAlgCat.of k k))}
+    (hS_def : ∀ w : Σ _ : b.support, PointsIn W (CommAlgCat.of k k),
+      w ∈ S ↔ ((algPoints k (CommRingCat.of R)).map c).app _ w.snd =
+        ((algPoints k (CommRingCat.of R)).map (u w.fst)).app _ w.snd)
+    {P : (Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) → k[X]}
+    (hP : ∀ y ∈ S, IsTangentPoly d ((algPoints k (CommRingCat.of R)).map c)
+      ((algPoints k (CommRingCat.of R)).map (u y.fst)) y.snd (P y) ∧ (P y).eval 1 ≠ 0) :
+    ∃ s : b.support → Finset ((algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k)),
+      (∀ i : b.support, IsCoincidenceSet ((algPoints k (CommRingCat.of R)).map (u i))
+        ((algPoints k (CommRingCat.of R)).map c) (s i)) ∧
+      S = univ.sigma s := by
+  let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
+  let D (f : W ⟶ Y) : XW ⟶ restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y :=
+    (algPoints k (CommRingCat.of R)).map f
+  have h_const (y : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) (hy : y ∈ S)
+      (x : XW.obj (CommAlgCat.of k (DualNumber k))) (hx : XW.map SqZeroExt.fst x = y.snd) :
+      ConstIfCoincident (D (u y.fst)) (D c) x :=
+    IsTangentPoly.constIfCoincident (c := D c) (hP y hy).left hW_atlas.isChartCovered
+      (hP y hy).right hx
+  have h_coin (i : b.support) :
+      ∃ s : Finset (XW.obj (CommAlgCat.of k k)), IsCoincidenceSet (D (u i)) (D c) s := by
+    obtain ⟨r, chart, h_cover⟩ := hW_atlas.exists_finite_charts
+    -- a `k[ε]`-valued coincidence reduces to a `k`-valued one, a point of `S`
+    have h_mem_red (x : XW.obj (CommAlgCat.of k (DualNumber k)))
+        (e : (D c).app _ x = (D (u i)).app _ x) :
+        (⟨i, XW.map SqZeroExt.fst x⟩ : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) ∈ S := by
+      rw [hS_def]
+      exact ULift.down_inj.1 (by congrm _ ≫ $e.1)
+    exact exists_isCoincidenceSet _ _ (hX := isSeparatedFunctor_algPointsOf)
+      (fun x e ↦ h_const ⟨i, XW.map SqZeroExt.fst x⟩ (h_mem_red x e) x rfl e) chart
+      fun K hK x _ ↦ h_cover K hK x
+  choose s hs using h_coin
+  refine ⟨s, hs, Set.ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩⟩
+  · -- a coincidence at a `k`-point comes from a point of `s`
+    obtain ⟨-, -, hs_all⟩ := hs w.fst
+    simpa using hs_all _ (Field.toIsField k) _ ((hS_def w).1 hw)
+  · obtain ⟨-, hs_coin, -⟩ := hs w.fst
+    exact (hS_def w).2 (hs_coin w.snd (by simpa using hw))
+
 /-- Half of the Atiyah–Bott formula. Let `Y` be proper and `W` projective over `R`, a subalgebra of
 `E`; let `R → E → k → ℚ̄_p` with `E`, `k` fields of characteristic 0 and `k` algebraically closed
 (`EmbeddedInQpBar p k`); let `Y` over `E` and `W` over `k` have atlases of dimension `d`
@@ -333,32 +375,12 @@ lemma New.Variety.ellAdicCohom.woods_hole {p : ℕ} {A : Type*} {E k : Type} {d 
       HasJacobianRatio (D (u y.fst)) (D c) d t ((P y).eval t / (P y).eval 1) y.snd :=
     IsTangentPoly.hasJacobianRatio_eval_div (c := D c) (hP y hy).left hW_atlas.isChartCovered
       (hP y hy).right t
-  have h_const (y : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) (hy : y ∈ S)
-      (x : XW.obj (CommAlgCat.of k (DualNumber k))) (hx : XW.map SqZeroExt.fst x = y.snd) :
-      ConstIfCoincident (D (u y.fst)) (D c) x :=
-    IsTangentPoly.constIfCoincident (c := D c) (hP y hy).left hW_atlas.isChartCovered
-      (hP y hy).right hx
-  have h_coin (i : b.support) :
-      ∃ s : Finset (XW.obj (CommAlgCat.of k k)), IsCoincidenceSet (D (u i)) (D c) s := by
-    obtain ⟨r, chart, h_cover⟩ := hW_atlas.exists_finite_charts
-    -- a `k[ε]`-valued coincidence reduces to a `k`-valued one, a point of `S`
-    have h_mem_red (x : XW.obj (CommAlgCat.of k (DualNumber k)))
-        (e : (D c).app _ x = (D (u i)).app _ x) :
-        (⟨i, XW.map SqZeroExt.fst x⟩ : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) ∈ S := by
-      congrm _ ≫ $e.1
-    exact exists_isCoincidenceSet _ _ (hX := isSeparatedFunctor_algPointsOf)
-      (fun x e ↦ h_const ⟨i, XW.map SqZeroExt.fst x⟩ (h_mem_red x e) x rfl e) chart
-      fun K hK x _ ↦ h_cover K hK x
-  choose s hs using h_coin
+  obtain ⟨s, hs, hS⟩ :=
+    exists_coincidenceSet_of_isTangentPoly hW_atlas c (fun _ ↦ ULift.down_inj) hP
   have h_mem (i : b.support) (w : XW.obj (CommAlgCat.of k k)) (hw : w ∈ s i) :
       (⟨i, w⟩ : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) ∈ S := by
-    obtain ⟨-, hs_coin, -⟩ := hs i
-    exact congrArg ULift.down (hs_coin w hw)
-  have hS : S = univ.sigma s := by
-    refine Set.ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ h_mem _ _ (by simpa using hw)⟩
-    -- a coincidence at a `k`-point comes from a point of `s`
-    obtain ⟨-, -, hs_all⟩ := hs w.fst
-    simpa using hs_all _ (Field.toIsField k) _ (ULift.down_inj.1 hw)
+    rw [hS]
+    simpa using hw
   have h_fix (i : b.support) (t : k) :
       Φ t i δ = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w :=
     (hδ (D (u i)) (D c) (s i) t (fun w ↦ (P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) (hs i)

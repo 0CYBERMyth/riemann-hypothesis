@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
+import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Calculus.Deriv.Second
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -13,6 +14,7 @@ import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Speed
 import Lib.General.Measure.IdempotentKernel
+public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Circle means, Taylor series at zero, a power bound, and smooth matrix operations
@@ -29,8 +31,8 @@ The definition `New.taylorAtZero f` is the formal power series whose `n`-th coef
 
 * `New.taylorAtZero_mul`, `New.taylorAtZero_comp_mul`, `New.eq_of_taylorAtZero_eq`: Taylor series
   at 0 of products and of `z ↦ f (a * z)`; such a series determines an entire function.
-* `New.integral_eq_of_circle_mean`: an integral is unchanged when the integrand is replaced by its
-  mean over a family of measure preserving maps indexed by the circle `ℝ / ℤ`.
+* `New.integral_eq_of_probability_mean`: an integral is unchanged when the integrand is
+  averaged over measure preserving maps with respect to a probability measure.
 * `New.integral_comp_toCircle_eq_apply_zero`: the mean value property over the unit circle of a
   function holomorphic on the closed unit disc, for the Haar probability measure of `ℝ / ℤ`.
 * `New.le_of_halving`: let `c ≥ 0`. A function bounded above is at most `c` if each of its bounds
@@ -52,19 +54,21 @@ section CircleMean
 
 open MeasureTheory Real AddCircle
 
-/-- Averaging over a family of measure preserving maps. Let `μ` be s-finite. Let `T θ`, for `θ` in
-`ℝ / ℤ`, be jointly measurable maps that preserve `μ`. If `f` is integrable and the mean of
-`f (T θ x)` over `θ` is `g x` for every `x`, then `f` and `g` have the same integral. -/
-theorem New.integral_eq_of_circle_mean {G : Type*} [MeasurableSpace G] {μ : Measure G} [SFinite μ]
-    {f g : G → ℂ} {T : UnitAddCircle → G → G} (hT_meas : Measurable T.uncurry)
-    (hT : ∀ θ : UnitAddCircle, MeasurePreserving (T θ) μ μ) (hf : Integrable f μ)
-    (h_mean : ∀ x : G, ∫ θ : UnitAddCircle, f (T θ x) = g x) :
+/-- Averaging over a probability space of measure preserving maps leaves the integral unchanged.
+Suppose `μ` is s-finite and the maps `T θ` preserve `μ` and are jointly measurable.
+If `f` is integrable and `g x` is the average of `f (T θ x)`, then `f` and `g` have the same
+integral. -/
+theorem New.integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [MeasurableSpace Ω]
+    {μ : Measure G} [SFinite μ] {ν : Measure Ω} [IsProbabilityMeasure ν]
+    {f g : G → ℂ} {T : Ω → G → G} (hT_meas : Measurable T.uncurry)
+    (hT : ∀ θ : Ω, MeasurePreserving (T θ) μ μ) (hf : Integrable f μ)
+    (h_mean : ∀ x : G, ∫ θ : Ω, f (T θ x) ∂ν = g x) :
     ∫ x : G, f x ∂μ = ∫ x : G, g x ∂μ := by
   -- Fubini's theorem: average over `θ` last; each `T θ` preserves `μ`, so the inner integral is
   -- then the integral of `f`.
-  calc ∫ x : G, f x ∂μ = ∫ _ : UnitAddCircle, ∫ x : G, f x ∂μ := by simp [Measure.real]
-    _ = ∫ x : G, (∫ θ : UnitAddCircle, f (T θ x)) ∂μ :=
-      (integral_integral_skew_product (fun θ ↦ (hT θ).map_eq) (hf.comp_snd _) hT_meas).symm
+  calc ∫ x : G, f x ∂μ = ∫ _ : Ω, (∫ x : G, f x ∂μ) ∂ν := by simp
+    _ = ∫ x : G, (∫ θ : Ω, f (T θ x) ∂ν) ∂μ :=
+      (integral_integral_skew_product (fun θ ↦ (hT θ).map_eq) (hf.comp_snd ν) hT_meas).symm
     _ = ∫ x : G, g x ∂μ := by simp only [h_mean]
 
 /-- The mean value property: the mean over the unit circle of a function holomorphic on the closed
@@ -109,7 +113,7 @@ entire function.
 
 section TaylorSeries
 
-open PowerSeries Finset Nat AnalyticAt Complex
+open PowerSeries Nat AnalyticAt Complex
 
 attribute [fun_prop] Differentiable.analyticAt
 
@@ -148,26 +152,33 @@ lemma eq_of_taylorAtZero_eq {f g : ℂ → ℂ} (hf_diff : Differentiable ℂ f)
   rw [← taylorSeries_eq_of_entire' 0 z hf_diff, ← taylorSeries_eq_of_entire' 0 z hg_diff]
   simp [inv_mul_eq_div, ← coeff_taylorAtZero, h_eq]
 
+/-- For a function analytic at zero, the derivative formula for the Taylor series agrees
+with Tau Ceti's construction by iterated divided differences. -/
+private lemma taylorAtZero_eq_taylorSeries {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) :
+    taylorAtZero f = TauCeti.taylorSeries f 0 := by
+  ext n
+  rw [coeff_taylorAtZero, ← hf.factorial_smul_coeff_taylorSeries n, nsmul_eq_mul,
+    mul_comm, mul_div_cancel_right₀ _ (Nat.cast_ne_zero.mpr (factorial_ne_zero n))]
+
 /-- The Taylor series at 0 of a sum of two functions analytic at 0 is the sum of their Taylor
 series. -/
 @[simp]
 lemma taylorAtZero_add {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
     taylorAtZero (fun z : ℂ ↦ f z + g z) = taylorAtZero f + taylorAtZero g := by
-  ext n
-  simp [iteratedDeriv_fun_add, hf.contDiffAt, hg.contDiffAt, add_div]
+  change taylorAtZero (f + g) = _
+  rw [taylorAtZero_eq_taylorSeries (hf.add hg), taylorAtZero_eq_taylorSeries hf,
+    taylorAtZero_eq_taylorSeries hg]
+  exact TauCeti.taylorSeries_add hf hg
 
 /-- The Taylor series at 0 of a product of two functions analytic at 0 is the product of their
 Taylor series. -/
 @[simp]
 lemma taylorAtZero_mul {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
     taylorAtZero (fun z : ℂ ↦ f z * g z) = taylorAtZero f * taylorAtZero g := by
-  ext n
-  -- Leibniz's rule for `(f g)⁽ⁿ⁾`, with `n.choose i / n ! = 1 / (i ! * (n - i)!)` in each term
-  simp only [coeff_mul, coeff_taylorAtZero, iteratedDeriv_fun_mul hf.contDiffAt hg.contDiffAt,
-    sum_div, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [cast_choose ℂ (mem_range_succ_iff.1 hi)]
-  field [factorial_ne_zero]
+  change taylorAtZero (f * g) = _
+  rw [taylorAtZero_eq_taylorSeries (hf.mul hg), taylorAtZero_eq_taylorSeries hf,
+    taylorAtZero_eq_taylorSeries hg]
+  exact TauCeti.taylorSeries_mul hf hg
 
 /-- Let `f` be analytic at 0 and `P` a polynomial. Then the Taylor series of `P ∘ f` is `P`
 evaluated at the Taylor series of `f`. -/
@@ -255,10 +266,8 @@ lemma contDiff_matrix_mul [Fintype o] :
 
 /-- The conjugate transpose of complex matrices is smooth over `ℝ` for the elementwise norm. -/
 @[fun_prop]
-lemma contDiff_conjTranspose : ContDiff ℝ N (conjTranspose : Matrix l m ℂ → Matrix m l ℂ) := by
-  refine contDiff_pi' fun i ↦ contDiff_pi' fun j ↦ ?_
-  simp only [conjTranspose_apply, ← starRingEnd_apply]
-  fun_prop
+lemma contDiff_conjTranspose : ContDiff ℝ N (conjTranspose : Matrix l m ℂ → Matrix m l ℂ) :=
+  (conjTransposeLinearEquiv l m ℝ ℂ).toContinuousLinearEquiv.contDiff
 
 /-- The exponential of complex square matrices is smooth over `ℝ` for the elementwise norm. -/
 @[fun_prop]

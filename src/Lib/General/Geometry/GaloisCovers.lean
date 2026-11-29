@@ -150,6 +150,18 @@ lemma countable_sections {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Coun
   have := (MvPolynomial.basisMonomials (Fin n) R).repr.injective.countable
   exact hf.countable
 
+/-- Every residue field of a scheme locally of finite type over a countable ring is countable. -/
+lemma countable_residueField {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Countable R]
+    [LocallyOfFiniteType s] (z : X) : Countable (X.residueField z) := by
+  -- In an affine neighbourhood of z, its stalk is a localisation of the ring of sections.
+  obtain ⟨_, ⟨W, hW, rfl⟩, hz, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ z) isOpen_univ
+  have : Countable Γ(X, W) := countable_sections s hW
+  let z' : W := ⟨z, hz⟩
+  let := X.presheaf.algebra_section_stalk z'
+  have : Countable (X.presheaf.stalk z) := (hW.isLocalization_stalk z').mk'_surjective.countable
+  exact (residue_surjective (R := X.presheaf.stalk z)).countable
+
 /-- Let `X` be locally of finite type over a countable ring. Every point `t : Spec K ⟶ X` with
 values in a field `K` factors through the residue field of a point `z` of `X`, as `Spec` of a ring
 map `φ` (written `specMap φ`) followed by the canonical map to `X`, and this residue field is
@@ -159,15 +171,8 @@ lemma exists_countable_residue_point {X : Scheme} {R : CommRingCat} (s : X ⟶ S
     ∃ z : X, ∃ φ : X.residueField z →+* K,
       specMap φ ≫ X.fromSpecResidueField z = t ∧ Countable (X.residueField z) := by
   let z : X := t (closedPoint K)
-  refine ⟨z, (X.SpecToEquivOfField K t).2.hom, (X.SpecToEquivOfField K).left_inv t, ?_⟩
-  -- The stalk at the image `z` of `t` is a localisation of the countable ring of sections over an
-  -- affine open `W ∋ z`, and it surjects onto the residue field.
-  obtain ⟨W, hW, ht⟩ := exists_isAffineOpen_landsIn t
-  have : Countable Γ(X, W) := countable_sections s hW
-  let z' : W := ⟨z, landsIn_iff_mem.1 ht⟩
-  let := X.presheaf.algebra_section_stalk z'
-  have : Countable (X.presheaf.stalk z) := (hW.isLocalization_stalk z').mk'_surjective.countable
-  exact (residue_surjective (R := X.presheaf.stalk z)).countable
+  exact ⟨z, (X.SpecToEquivOfField K t).2.hom, (X.SpecToEquivOfField K).left_inv t,
+    countable_residueField s z⟩
 
 /-- For countably many analytic functions on a connected open set `N` and an open set `V` meeting
 `N`, some point of `N ∩ V` is a zero only of those functions that vanish on all of `N`. -/
@@ -500,16 +505,16 @@ lemma exists_algHom_specMap_comp_eq {W Z : Scheme} {c : W ⟶ Z} {A B : Type} [C
   exact ⟨χ, by rw [h_left, hp.lift_fst]⟩
 
 /-- Let `c : W ⟶ Z` be a Galois covering with group `Δ` acting through `s`, and let `Spec B` be its
-pull-back along `u : Spec A ⟶ Z`, where the field-valued points of `A` have characteristic zero and
-the projection `p : Spec B ⟶ W` is a monomorphism. Then `Δ` acts on the `A`-algebra `B` from the
-right, compatibly with `s` and simply transitively on the field-valued points of `B` over `A`.
+pull-back along `u : Spec A ⟶ Z`, where the field-valued points of `A` have characteristic zero.
+Then `Δ` acts on the `A`-algebra `B` from the right, compatibly with `s` and simply transitively
+on the field-valued points of `B` over `A`.
 (Galois covering: `c` is surjective and `Δ` is simply transitive on its fibres of points in fields
 of characteristic zero; `specMap φ` is the morphism of spectra induced by `φ`.) -/
 lemma IsGaloisCovering.exists_simply_transitive_action {R : CommRingCat} {W Z : Over (Spec R)}
     {c : W ⟶ Z} {Δ : FiniteGrp} {s : Δ →* CategoryTheory.End W} (hG : IsGaloisCovering c s)
     {A B : Type} [CommRing A] [CommRing B] [Algebra A B]
     (h_char : ∀ (K : Type) [Field K], (Spec (of K) ⟶ Spec (of A)) → CharZero K)
-    {p : Spec (of B) ⟶ W.left} {u : Spec (of A) ⟶ Z.left} [Mono p]
+    {p : Spec (of B) ⟶ W.left} {u : Spec (of A) ⟶ Z.left}
     (hp : IsPullback p (specMap (algebraMap A B)) c.left u) :
     ∃ σ : Δ →* (B →ₐ[A] B)ᵐᵒᵖ,
       (∀ g : Δ, specMap (σ g).unop ≫ p = p ≫ (s g).asHom.left) ∧
@@ -519,10 +524,15 @@ lemma IsGaloisCovering.exists_simply_transitive_action {R : CommRingCat} {W Z : 
     exists_algHom_specMap_comp_eq hp B (p ≫ (s g).asHom.left)
       (by simp [← comp_left, hG.comp_eq, hp.w])
   choose act h_act using h_exists
-  -- As `p` is mono, identities between points of `W` are identities between ring maps.
+  -- Both points have the same projection to `Spec A`, so the pullback makes `p` detect equality.
+  have h_base {K : Type} [CommRing K] [Algebra A K] (x : B →ₐ[A] K) :
+      specMap (x : B →+* K) ≫ specMap (algebraMap A B) = specMap (algebraMap A K) := by
+    simp [← Spec.map_comp, ← ofHom_comp]
   have h_cancel {K : Type} [CommRing K] [Algebra A K] (x y : B →ₐ[A] K) :
       specMap (x : B →+* K) ≫ p = specMap (y : B →+* K) ≫ p ↔ x = y := by
-    simp [cancel_mono, Spec.map_inj, ConcreteCategory.hom_ext_iff, AlgHom.ext_iff]
+    refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+    have h_spec := hp.hom_ext h ((h_base x).trans (h_base y).symm)
+    simpa [Spec.map_inj, ConcreteCategory.hom_ext_iff, AlgHom.ext_iff] using h_spec
   have h_comp {K : Type} [CommRing K] [Algebra A K] (x : B →ₐ[A] K) (g : Δ) :
       specMap (x.comp (act g) : B →+* K) ≫ p = (specMap (x : B →+* K) ≫ p) ≫ (s g).asHom.left := by
     rw [Category.assoc, ← h_act, ← Spec.map_comp_assoc]
@@ -584,11 +594,11 @@ lemma exists_algebraMap_eq_of_isIntegral_of_smooth {P A : Type} [CommRing P]
   exact ⟨x, congrArg Subtype.val hw⟩
 
 /-- Let `Spec B` be the pull-back of a Galois covering `c : W ⟶ Z` with group `Δ` along
-`u : Spec A ⟶ Z`, where `A` has field-valued points of characteristic zero, `B` is integral over `A`
-and `p : Spec B ⟶ W` is a monomorphism. Let `σ` be the action of `Δ` on `B` compatible with the
-action `s` on `W` (`specMap f` is the morphism of spectra induced by `f`). If an ideal `I` of `B`
-contains the image of no nonzero element of `A` and contains all the conjugates `σ g b`, then `b` is
-nilpotent. -/
+`u : Spec A ⟶ Z`. Assume `K` has characteristic zero for every field-valued point
+`Spec K ⟶ Spec A`, `B` is integral over `A`, and `p : Spec B ⟶ W` is a monomorphism.
+Let `σ` be the action of `Δ` on `B` compatible with the action `s` on `W` (`specMap f` is the
+morphism of spectra induced by `f`). If an ideal `I` of `B` contains the image of no nonzero element
+of `A` and contains all the conjugates `σ g b`, then `b` is nilpotent. -/
 lemma IsGaloisCovering.isNilpotent_of_forall_mem {R : CommRingCat} {W Z : Over (Spec R)}
     {c : W ⟶ Z} {Δ : FiniteGrp} {s : Δ →* CategoryTheory.End W} (hG : IsGaloisCovering c s)
     {A B : Type} [CommRing A] [CommRing B] [Algebra A B] [Algebra.IsIntegral A B]
@@ -622,9 +632,10 @@ lemma mem_range_algebraMap_of_forall_apply_eq {A B K Ω : Type*} [CommRing A] [C
   (InfiniteGalois.mem_bot_iff_fixed _).mpr fun τ ↦ hz ((τ.restrictScalars A).toAlgHom.comp χ)
 
 /-- Let `c : W ⟶ Z` be a Galois covering with group `Δ`, with `W` proper and `Z` separated over
-`R`. Let `A` be étale over a normal domain `P`, with field-valued points of characteristic zero, and
-let `Spec B` be the pull-back of `c` along `u : Spec A ⟶ Z`. If `B` is reduced and finite over `A`
-and the projection `p : Spec B ⟶ W` is a monomorphism, then `B` is étale over `A`.
+`R`. Let `A` be étale over a normal domain `P` and suppose `K` has characteristic zero for every
+field-valued point `Spec K ⟶ Spec A`. Let `Spec B` be the pull-back of `c` along `u : Spec A ⟶ Z`.
+If `B` is reduced and finite over `A` and the projection `p : Spec B ⟶ W` is a
+monomorphism, then `B` is étale over `A`.
 (Galois covering: `c` is surjective and `Δ`, acting through `s`, is simply transitive on its fibres
 of points in fields of characteristic zero; `specMap f` is the morphism of spectra induced by the
 ring map `f`.) -/

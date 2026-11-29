@@ -131,8 +131,9 @@ integrable. It is a linear form in the test function `φ : TestFunction (Gf E n)
 underlying function `φ.1 : Gf E n → ℂ`. -/
 def geometricSide (hB : 13 * Fintype.card n ^ 3 ≤ B) (he : IsCuspKernel B k) (S : Set E[X]) :
     TestFunction (Gf E n) →ₗ[ℂ] ℂ :=
-  let kernel (x : G E s) := V.partialKernelLinear hB he.decay
-    {γ : U V.J | ((γ : GL n E) : Matrix n n E).charpoly ∈ S} x x
+  let kernel (x : G E s) :=
+    V.partialKernelLinear (eight_mul_sq_lt_of_thirteen_mul_cube_le Fintype.card_pos hB) he.decay
+      {γ : U V.J | ((γ : GL n E) : Matrix n n E).charpoly ∈ S} x x
   { toFun φ := ∫ x : G E s, kernel x φ ∂V.quotMeasure
     map_add' φ ψ := by
       have h_int (f : TestFunction (Gf E n)) :
@@ -160,7 +161,8 @@ lemma geometricSide_coe_finset (hB : 13 * Fintype.card n ^ 3 ≤ B) (he : IsCusp
   rw [← integral_finsetSum F fun R _ ↦ V.integrable_tsum_polyTerm hB he φ {R}]
   congr with x
   change ∑' γ : U V.J, V.polyTerm k φ F γ x = ∑ R ∈ F, ∑' γ : U V.J, V.polyTerm k φ {R} γ x
-  rw [← Summable.tsum_finsetSum fun R _ ↦ V.summable_polyTerm hB φ he.decay {R} x]
+  have hB_sum := eight_mul_sq_lt_of_thirteen_mul_cube_le Fintype.card_pos hB
+  rw [← Summable.tsum_finsetSum fun R _ ↦ V.summable_polyTerm hB_sum φ he.decay {R} x]
   exact tsum_congr fun γ ↦ by simp [kernelTerm, Set.indicator_apply]
 
 /-- Let `V` be a hermitian space with a point over the CM field `E`, and let `φ` be a test function
@@ -178,7 +180,9 @@ theorem hasSum_geometricSide (hB : 13 * Fintype.card n ^ 3 ≤ B) (he : IsCuspKe
   have h_pointwise (x : G E s) :
       Tendsto (fun F : Finset E[X] ↦ ∑' γ : U V.J, V.polyTerm k φ F γ x) atTop
         (𝓝 (∑' γ : U V.J, V.polyTerm k φ .univ γ x)) := by
-    refine tendsto_tsum_of_dominated_convergence (V.summable_polyTerm hB φ he.decay .univ x).norm
+    have hB_sum := eight_mul_sq_lt_of_thirteen_mul_cube_le Fintype.card_pos hB
+    refine tendsto_tsum_of_dominated_convergence
+      (V.summable_polyTerm hB_sum φ he.decay .univ x).norm
       (fun γ ↦ tendsto_const_nhds.congr' ?_) (.of_forall fun F γ ↦ ?_)
     · filter_upwards [eventually_finset_mem_atTop (γ : Matrix n n E).charpoly] with F hF
       simp [kernelTerm, hF]
@@ -230,6 +234,22 @@ lemma geometricSide_singleton_eq_zero_of_forall (hB : 13 * Fintype.card n ^ 3 �
     · simp [kernelTerm, hγ]
   simp [geometricSide_apply, h_term]
 
+/-- If the test function is cuspidal at the split place `w`, the geometric term for a product of
+two coprime nonunits vanishes. The factors remain coprime over the completion at `w`. -/
+lemma geometricSide_singleton_eq_zero_of_coprime_factors (hB : 13 * Fintype.card n ^ 3 ≤ B)
+    (hk : IsCuspKernel B k) {w : FinPlace E} {hw : w.IsSplit} {φ : TestFunction (Gf E n)}
+    (h_cusp : IsCuspidalAt hw φ) {A C : E[X]} (h_coprime : IsCoprime A C)
+    (hA : ¬IsUnit A) (hC : ¬IsUnit C) : V.geometricSide hB hk {A * C} φ = 0 := by
+  -- The geometric term is an invariant linear form on the characteristic-polynomial fibre at `w`.
+  set f : E →+* LocField w := algebraMap E (LocField w)
+  have h_fibre (ψ : TestFunction (Gf E n))
+      (h_zero : ∀ y : Gf E n, (y.atPlace w).val.charpoly = A.map f * C.map f → ψ.val y = 0) :
+      V.geometricSide hB hk {A * C} ψ = 0 :=
+    V.geometricSide_singleton_eq_zero_of_forall hB hk w (by rwa [Polynomial.map_mul])
+  exact eq_zero_of_coprime_factors hw (h_coprime.map (mapRingHom f))
+    (mt (isUnit_map f).1 hA) (mt (isUnit_map f).1 hC) _ (V.geometricSide_translate hB hk _)
+    h_fibre h_cusp
+
 /-- Let `k` be a cusp kernel of order `B ≥ 13 * card n ^ 3`. Let the test function `φ` be cuspidal
 at the split place `w` (the sums of its translates over the unipotent radicals of the proper
 parabolic subgroups over the residue field vanish), and let each point of the support of `φ` be
@@ -255,15 +275,7 @@ theorem geometricSide_singleton_eq_zero (hB : 13 * Fintype.card n ^ 3 ≤ B)
     (h_supp y hy_ne).charpoly_ne_pow (Q.map (algebraMap E _)) hj (by simp [hy_charpoly, hQ])
   obtain ⟨A, C, h_coprime, hA, hC, rfl⟩ :=
     exists_isCoprime_mul_of_not_irreducible h_monic hR h_pow
-  -- The part of `R = A * C` is an invariant linear form that only sees the fibre of `R` at `w`.
-  set f : E →+* LocField w := algebraMap E (LocField w)
-  have h_fibre (ψ : TestFunction (Gf E n))
-      (h_zero : ∀ y : Gf E n, (y.atPlace w).val.charpoly = A.map f * C.map f → ψ.val y = 0) :
-      V.geometricSide hB hk {A * C} ψ = 0 :=
-    V.geometricSide_singleton_eq_zero_of_forall hB hk w (by rwa [Polynomial.map_mul])
-  exact h_ne (eq_zero_of_coprime_factors hw (h_coprime.map (mapRingHom f))
-    (mt (isUnit_map f).1 hA) (mt (isUnit_map f).1 hC) _ (V.geometricSide_translate hB hk _)
-    h_fibre h_cusp)
+  exact h_ne (V.geometricSide_singleton_eq_zero_of_coprime_factors hB hk h_cusp h_coprime hA hC)
 
 end Space
 

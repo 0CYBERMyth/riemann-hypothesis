@@ -254,18 +254,9 @@ lemma sum_smul_frameVector_eq (γ : S.G E) (y : InfinitePlace E → 𝔰.G₁) (
         frameVector (((S.ratToInf γ)⁻¹ * y) v) k =
       .toLp 2 ((((y v)⁻¹ : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
         fun i : 𝔰.BesselIndex ↦ Φ v ((frameImage γ *ᵥ x) i) / S.basisScale v i) := by
+  rw [← frameImage_ratToInf_mulVec_div γ v x, mulVec_mulVec]
   ext i
-  calc _ = ∑ k, ∑ m, Φ v (x k) / S.basisScale v (𝔰.besselFrame k) * ((y v)⁻¹.val i m *
-          (Φ v (γ.val m (𝔰.besselFrame k)) *
-            (S.basisScale v (𝔰.besselFrame k) / S.basisScale v m))) := by
-        simp [frameVector, Matrix.mul_apply, mul_sum, -Fintype.sum_sum_type]
-    _ = ∑ m, ∑ k, (y v)⁻¹.val i m *
-          (Φ v (γ.val m (𝔰.besselFrame k)) * Φ v (x k) / S.basisScale v m) := by
-      rw [sum_comm]
-      refine sum_congr rfl fun m _ ↦ sum_congr rfl fun k _ ↦ ?_
-      have h_ne : S.basisScale v (𝔰.besselFrame k) ≠ 0 := S.basisScale_ne_zero v _
-      field_simp
-    _ = _ := by simp [mulVec, dotProduct, mul_sum, Finset.sum_div, -Fintype.sum_sum_type]
+  simp [frameVector, mulVec, dotProduct, Matrix.mul_apply, mul_comm, -Fintype.sum_sum_type]
 
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible`, which give `1 ≤ |κ_v| ≤ b ^ 23` for
 `κ_v = S.realM v` and `b = S.b`. At the infinite place `v` of the CM field `E`, the scale factors
@@ -283,6 +274,23 @@ lemma norm_basisScale_besselFrame_le [S.IsAdmissible] (v : InfinitePlace E) (a k
     ← mul_div_assoc]
   gcongr
 
+/-- Bound the norm of a single summand `(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k`
+for `z ∈ frameBox S.frameBoxRadius` and `‖x k‖ ≤ B`. -/
+private lemma norm_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰.G₁}
+    (h_box : z ∈ frameBox S.frameBoxRadius) (v : InfinitePlace E) (x : Fin (𝔰.ϱ + 1) → ℂ)
+    (B : ℝ) (hx : ∀ k : Fin (𝔰.ϱ + 1), ‖x k‖ ≤ B) (a k : Fin (𝔰.ϱ + 1)) :
+    ‖(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k‖ ≤
+      B * (S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖) * S.b ^ (37 * 𝔰.n) := by
+  have hb : 0 ≤ S.b := by linarith [S.one_le_b]
+  have hB : 0 ≤ B := (norm_nonneg _).trans (hx a)
+  have h_scale : ‖S.basisScale v (𝔰.besselFrame k)‖⁻¹ ≤
+      S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖ := by
+    rw [inv_eq_one_div, div_le_div_iff₀ (norm_pos_iff.2 (S.basisScale_ne_zero v _))
+      (norm_pos_iff.2 (S.basisScale_ne_zero v _)), one_mul]
+    exact norm_basisScale_besselFrame_le v a k
+  have h_frame : ‖frameVector z k‖ ≤ S.b ^ (37 * 𝔰.n) := h_box k
+  grw [norm_smul, norm_div, div_eq_mul_inv, hx k, h_scale, h_frame]
+
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible` on the level and the sizes, and let `v`
 be an infinite place of the CM field `E`. Let the frame vectors `z⁻¹ f_k` at `z` have length at most
 `S.frameBoxRadius = b ^ (37 n)`. Take their combination whose coefficients are numbers `x k` of norm
@@ -298,14 +306,8 @@ lemma norm_sum_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰.G�
   have hB : 0 ≤ B := (norm_nonneg _).trans (hx a)
   have h_term (k : Fin (𝔰.ϱ + 1)) :
       ‖(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k‖ ≤
-        B * (S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖) * S.b ^ (37 * 𝔰.n) := by
-    have h_scale : ‖S.basisScale v (𝔰.besselFrame k)‖⁻¹ ≤
-        S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖ := by
-      rw [inv_eq_one_div, div_le_div_iff₀ (norm_pos_iff.2 (S.basisScale_ne_zero v _))
-        (norm_pos_iff.2 (S.basisScale_ne_zero v _)), one_mul]
-      exact norm_basisScale_besselFrame_le v a k
-    have h_frame : ‖frameVector z k‖ ≤ S.b ^ (37 * 𝔰.n) := h_box k
-    grw [norm_smul, norm_div, div_eq_mul_inv, hx k, h_scale, h_frame]
+        B * (S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖) * S.b ^ (37 * 𝔰.n) :=
+    norm_div_basisScale_smul_frameVector_le h_box v x B hx a k
   grw [norm_sum_le_of_le _ fun k _ ↦ h_term k, Fin.sum_const, nsmul_eq_mul, S.succ_le_b]
   exact le_of_eq (by ring)
 

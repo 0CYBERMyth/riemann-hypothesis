@@ -116,11 +116,6 @@ open Matrix Finset
 variable {R n k : Type _} [Field R] [Fintype n] [DecidableEq n] [Fintype k] [DecidableEq k]
 variable {X Y : Matrix n k R}
 
-omit [DecidableEq n] in
-lemma HasLeftInv.injective_mulVec (hX : HasLeftInv X) : X.mulVec.Injective :=
-  let ⟨L, (hL : L * X = 1)⟩ := hX
-  Function.LeftInverse.injective (g := L.mulVec) fun x ↦ by simp [hL]
-
 /-- A matrix `X` over a field whose map `x ↦ X *ᵥ x` has trivial kernel has a left inverse. -/
 lemma HasLeftInv.of_ker_le_bot (h_ker : X.mulVecLin.ker ≤ ⊥) : HasLeftInv X := by
   obtain ⟨g, hg⟩ := X.toLin'.exists_leftInverse_of_injective (le_bot_iff.1 h_ker)
@@ -146,6 +141,7 @@ lemma Filling.exists_hasLeftInv_colSpan_eq (L : Submodule R (n → R)) :
 variable [StarRing R] {J : Matrix n n R}
 
 omit [DecidableEq n] in
+/-- A matrix `X` whose Gram matrix with respect to `J` is invertible has a left inverse. -/
 lemma HasLeftInv.of_isUnit_gram (h_gram : IsUnit (Xᴴ * J * X)) : HasLeftInv X :=
   ⟨h_gram.unit⁻¹.val * (Xᴴ * J), by rw [Matrix.mul_assoc, h_gram.val_inv_mul]⟩
 
@@ -204,6 +200,16 @@ lemma witt (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R} (hJ : Jᴴ =
     ∃ g : U J, (g : Matrix n n R) * X = Y :=
   let ⟨g, _, hg⟩ := witt_of_quasiReflection_mem hz hJ hJ' hX hY h_gram ⊤ (by simp)
   ⟨g, hg⟩
+
+/-- Witt's theorem for vectors: nonzero vectors with the same self-pairing are in the same
+unitary orbit. -/
+lemma witt_vec (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R}
+    (hJ : Jᴴ = J) (hJ' : IsUnit J) {x y : n → R} (hx : x ≠ 0) (hy : y ≠ 0)
+    (h_pair : star x ⬝ᵥ J *ᵥ x = star y ⬝ᵥ J *ᵥ y) :
+    ∃ g : U J, (g : Matrix n n R) *ᵥ x = y := by
+  obtain ⟨g, hg⟩ := witt hz hJ hJ' (.of_ne_zero hx) (.of_ne_zero hy)
+    (by rw [gram_replicateCol, gram_replicateCol, h_pair])
+  exact ⟨g, by rwa [← replicateCol_mulVec, replicateCol_inj] at hg⟩
 
 end Witt
 
@@ -484,10 +490,12 @@ variable {A : Type*} [CommRing A] {𝔰 : Shape}
 variable {T : 𝔰.Form A} [StarRing A]
 variable {x x' γ : T.G}
 
+/-- `𝔰.besselFrame` sends `castSucc a` to `inl a`. -/
 @[simp]
 lemma besselFrame_castSucc (a : Fin 𝔰.ϱ) : 𝔰.besselFrame (castSucc a) = inl a := by
   simp [besselFrame]
 
+/-- `𝔰.besselFrame` sends `𝔰.top` to `𝔰.z`. -/
 @[simp]
 lemma besselFrame_top : 𝔰.besselFrame 𝔰.top = 𝔰.z := by simp [besselFrame]
 
@@ -496,6 +504,7 @@ grading of the basis indices for which `New.Shape.Form.besselU` is block unitria
 lemma level_besselFrame (a : Fin (𝔰.ϱ + 1)) : level (𝔰.besselFrame a) = a := by
   induction a using lastCases <;> simp [level]
 
+/-- `𝔰.besselFrame` is injective. -/
 lemma besselFrame_injective : 𝔰.besselFrame.Injective := by simp [Injective, forall_fin_succ']
 
 /-- For the grading `level` of the basis indices, for which `besselU` is block unitriangular, the

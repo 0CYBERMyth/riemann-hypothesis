@@ -194,6 +194,38 @@ noncomputable def Letter.windowSteps (i : k.Letter) (σ : k.Letter → ℤˣ) (s
   (range (2 * J + 2)).sigma fun a ↦ twoWindows ((if a = 0 then s i else 0) + W)
     ((if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a))
 
+/-- Assume the size conditions `CutSizes`, `W ≥ 4`, `s i + W ≤ p n`, and that `s i` or
+`d = k.differentBound` is `0`. Then the steps of `i.windowSteps σ s β W J` at one level
+`a < 2 J + 2`, which are the `m` in two windows around `0` and `-σ j • β j` for `j = i.stepBack a`,
+cost at most `30 X` together. -/
+private lemma CutSizes.sum_cost_twoWindows_le {σ : k.Letter → ℤˣ} {s β : k.Letter → ℕ}
+    {W X δ κ b n J s₀ G : ℕ} (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) (hW : 4 ≤ W)
+    {i : k.Letter} (h_shift : s i + W ≤ p * n) (h_zero : s i = 0 ∨ k.differentBound = 0)
+    {a : ℕ} (ha : a ∈ range (2 * J + 2)) :
+    ∑ m ∈ twoWindows ((if a = 0 then s i else 0) + W)
+      ((if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a)), k.cost a m ≤ 30 * X := by
+  set centre : ℤ := (if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a) with h_centre
+  -- The shift `r` occurs only at the level `0`, where it is `0` or the steps cost only `v_p(m)`.
+  obtain ⟨r, hr, hr_le, hr_zero⟩ : ∃ r : ℕ, (if a = 0 then s i else 0) = r ∧
+      r ≤ min (s i) (s (i.stepBack a)) ∧ (r = 0 ∨ k.differentBound + 3 * a = 0) := by
+    obtain rfl | ha_pos := a.eq_zero_or_pos
+    · exact ⟨s i, rfl, (min_self (s i)).ge, h_zero⟩
+    · exact ⟨0, ite_eq_right ha_pos.ne', Nat.zero_le _, .inl rfl⟩
+  have h_far : β (i.stepBack a) + s (i.stepBack a) + W ≤ 2 * b := h_sizes.far_le _
+  have h_abs : |centre| = β (i.stepBack a) := by simp [h_centre, apply_ite]
+  have h_rest : (4 * (r + W) + 2) * (k.differentBound + 3 * a) ≤
+      5 * W * (6 * (J + 1 + k.differentBound)) := by
+    rw [mem_range] at ha
+    obtain rfl | h_free := hr_zero
+    · exact Nat.mul_le_mul (by omega) (by omega)
+    · simp [h_free]
+  have h_width : r + W ≤ p * n := by omega
+  have h_range : |centre| + (r + W : ℕ) ≤ (2 * b : ℕ) := by omega
+  rw [hr]
+  calc _ ≤ 8 * n + 2 * p.log (2 * b) + (4 * (r + W) + 2) * (k.differentBound + 3 * a) :=
+        sum_twoWindows_le (Fact.out : p.Prime) n (2 * b) h_width h_range
+    _ ≤ 30 * X := by linarith [h_sizes.le_cost, Nat.zero_le (k.differentBound * G)]
+
 /-- The steps `i.windowSteps σ s β W J` are the pairs `(a, m)` of a level `a < 2 J + 2` and an
 integer `m` near `0` or near `-σ j • β j`, where `j = i.stepBack a` and `σ j` is any sign; near
 means within `s i + W` at the level `0` and within `W` at the others. The step `(a, m)` costs
@@ -209,28 +241,8 @@ lemma CutSizes.sum_cost_windowSteps_le {σ : k.Letter → ℤˣ} {s β : k.Lette
   -- By `sum_twoWindows_le` each of the `2 J + 2` levels costs at most `30 X`.
   have h_level (a : ℕ) (ha : a ∈ range (2 * J + 2)) :
       ∑ m ∈ twoWindows ((if a = 0 then s i else 0) + W)
-        ((if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a)), k.cost a m ≤ 30 * X := by
-    set centre : ℤ := (if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a) with h_centre
-    -- The shift `r` occurs only at the level `0`, where it is `0` or the steps cost only `v_p(m)`.
-    obtain ⟨r, hr, hr_le, hr_zero⟩ : ∃ r : ℕ, (if a = 0 then s i else 0) = r ∧
-        r ≤ min (s i) (s (i.stepBack a)) ∧ (r = 0 ∨ k.differentBound + 3 * a = 0) := by
-      obtain rfl | ha_pos := a.eq_zero_or_pos
-      · exact ⟨s i, rfl, (min_self (s i)).ge, h_zero⟩
-      · exact ⟨0, ite_eq_right ha_pos.ne', Nat.zero_le _, .inl rfl⟩
-    have h_far : β (i.stepBack a) + s (i.stepBack a) + W ≤ 2 * b := h_sizes.far_le _
-    have h_abs : |centre| = β (i.stepBack a) := by simp [h_centre, apply_ite]
-    have h_rest : (4 * (r + W) + 2) * (k.differentBound + 3 * a) ≤
-        5 * W * (6 * (J + 1 + k.differentBound)) := by
-      rw [mem_range] at ha
-      obtain rfl | h_free := hr_zero
-      · exact Nat.mul_le_mul (by omega) (by omega)
-      · simp [h_free]
-    have h_width : r + W ≤ p * n := by omega
-    have h_range : |centre| + (r + W : ℕ) ≤ (2 * b : ℕ) := by omega
-    rw [hr]
-    calc _ ≤ 8 * n + 2 * p.log (2 * b) + (4 * (r + W) + 2) * (k.differentBound + 3 * a) :=
-          sum_twoWindows_le (Fact.out : p.Prime) n (2 * b) h_width h_range
-      _ ≤ 30 * X := by linarith [h_sizes.le_cost, Nat.zero_le (k.differentBound * G)]
+        ((if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a)), k.cost a m ≤ 30 * X :=
+    h_sizes.sum_cost_twoWindows_le hW h_shift h_zero ha
   have h_sum : ∑ q ∈ i.windowSteps σ s β W J, k.cost q.1 q.2 ≤ (2 * J + 2) * (30 * X) := by
     simpa [Letter.windowSteps, sum_sigma] using sum_le_card_nsmul _ _ _ h_level
   linarith [h_sizes.cost_lt]

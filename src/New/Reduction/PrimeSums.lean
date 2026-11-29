@@ -190,11 +190,11 @@ lemma totalRemainder_eq :
 
 /-- For `0 ≤ y ≤ a = D.a`, `n ≥ 1` and a place `σ` (an element of `D.Φ`) of weight
 `κ(σ) = D.weight σ`, the term `Λ_K(n) (y / n - κ(σ))₊` is at most `2 y Λ(n) / n` for `n` up to the
-cut-off `x₁ = D.x₁`, and at most `0` for `n > x₁` because `κ(σ) ≥ a / x₁`. -/
+integer cut-off `x₁ = D.natX₁`, and at most `0` for `n > x₁` because `κ(σ) ≥ a / x₁`. -/
 lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (σ : D.Φ) {n : ℕ}
     (hn : 0 < n) :
     lambdaKResidueClass P.d 1 n * (y / n - D.weight σ : ℝ)⁺ ≤
-      if n ∈ Ioc 0 ⌊D.x₁⌋₊ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 := by
+      if n ∈ Ioc 0 D.natX₁ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 := by
   split_ifs with h_mem
   · have h_part : (y / n - D.weight σ : ℝ)⁺ ≤ y / n :=
       sup_le (sub_le_self _ (Nat.cast_nonneg _)) (by positivity)
@@ -202,7 +202,8 @@ lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y �
           mul_le_mul (lambdaKResidueClass_le_two_mul_vonMangoldt n) h_part (posPart_nonneg _)
             (by positivity)
       _ = 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by ring
-  · have hxn : D.x₁ ≤ n := (Nat.lt_of_floor_lt (by simpa [hn] using h_mem)).le
+  · have h_cutoff : D.natX₁ < n := lt_of_not_ge fun h ↦ h_mem (mem_Ioc.2 ⟨hn, h⟩)
+    have hxn : D.x₁ ≤ n := D.exp_logX₁.trans_le (by exact_mod_cast h_cutoff.le)
     have h_le : y / n ≤ D.weight σ :=
       calc y / n ≤ D.a / D.x₁ := by gcongr
         _ ≤ D.weight σ := (D.weight_mem_Icc σ).1
@@ -212,14 +213,12 @@ lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y �
 τ) = ∑_{1 ≤ n ≤ a} Λ_K(n) (y / n - κ(-n τ))₊` is at most `4 y log x₁`, as only `n ≤ x₁` count. -/
 lemma primeSum_le {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
     D.primeSum y τ ≤ 4 * y * D.logX₁ := by
-  have h_log : log ⌊D.x₁⌋₊ ≤ D.logX₁ :=
-    (log_le_iff_le_exp (mod_cast Nat.floor_pos.2 (D.le_of_hasLogBound : 1 ≤ D.x₁))).2
-      (Nat.floor_le (exp_nonneg _))
+  have h_log : log D.natX₁ = D.logX₁ := by rw [← D.exp_logX₁, log_exp]
   calc D.primeSum y τ
       ≤ ∑ n ∈ Icc 1 D.a,
-          if n ∈ Ioc 0 ⌊D.x₁⌋₊ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 :=
+          if n ∈ Ioc 0 D.natX₁ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 :=
         sum_le_sum fun n hn ↦ D.lambdaKResidueClass_mul_posPart_le_ite hy hya _ (mem_Icc.1 hn).1
-    _ ≤ ∑ n ∈ Ioc 0 ⌊D.x₁⌋₊, 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by
+    _ ≤ ∑ n ∈ Ioc 0 D.natX₁, 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by
         rw [sum_ite_mem]
         exact sum_le_sum_of_subset_of_nonneg inter_subset_right fun n _ _ ↦ by positivity
     _ ≤ 2 * y * (2 * D.logX₁) := by grw [← mul_sum, sum_vonMangoldt_div_le, h_log]

@@ -164,6 +164,36 @@ private lemma IsAppellHumbert.isUnit_natCard_dualLattice_quotient_of_nsmul_mem
     mk_surjective.forall.mpr fun a ↦ (eq_zero_iff _).mpr (hN_kills a a.property)
   exact isUnit_of_dvd_unit (card_dvd_exponent_nsmul_rank' _ kills).natCast (mod_cast hN.pow _)
 
+/-- In an `O`-submodule `M` of `V → ℂ`, if `(Nat.card G : O) • (a / q) • y` expands as
+`d • ∑ s, e s • (u s / q) • T s` with `Nat.card G` a unit of `O`, each `T s ∈ M`, and each
+`u s / q` in the image of `algebraMap O ℂ`, then `(a / q) • y ∈ M`. -/
+private lemma smul_mem_of_div_mem_range {O : Type*} [CommRing O] [Algebra O ℂ] {V G : Type}
+    [Fintype G] {M : Submodule O (V → ℂ)} {d : ℕ} {e : G → O} {T : G → V → ℂ} {u : G → ℂ}
+    {y : V → ℂ} {a q : ℂ} (h_card : IsUnit (Nat.card G : O))
+    (h_expand : (Nat.card G : O) • (a / q) • y = d • ∑ s : G, e s • (u s / q) • T s)
+    (hT : ∀ r : G, T r ∈ M) (hq : ∀ r : G, ∃ b : O, algebraMap O ℂ b = u r / q) :
+    (a / q) • y ∈ M := by
+  choose b hb using hq
+  rw [← M.smul_mem_iff_of_isUnit h_card, h_expand]
+  refine nsmul_mem (sum_mem fun r _ ↦ ?_) _
+  simp [← hb, M.smul_mem, hT r]
+
+/-- If finitely many elements `v j` of the fraction field `K` of a valuation ring `O` are not all
+zero, one of them is not zero and every quotient `v j' / v j` by it is the image of an element of
+`O`: take one of largest valuation. -/
+private lemma exists_ne_zero_forall_div_mem_range (O : Type*) {K : Type*} [CommRing O] [IsDomain O]
+    [ValuationRing O] [Field K] [Algebra O K] [IsFractionRing O K] {ι : Type*} [Finite ι]
+    {v : ι → K} (hv : ∃ j, v j ≠ 0) :
+    ∃ j, v j ≠ 0 ∧ ∀ j', ∃ b : O, algebraMap O K b = v j' / v j := by
+  obtain ⟨j₀, hj₀⟩ := hv
+  have h_nonempty : Nonempty ι := ⟨j₀⟩
+  obtain ⟨j, h_max⟩ := Finite.exists_max fun j ↦ valuation O K (v j)
+  refine ⟨j, fun h_zero ↦ hj₀ ?_, fun j' ↦ ?_⟩
+  · simpa [h_zero] using h_max j₀
+  · refine (mem_integer_iff O K _).mp ?_
+    rw [Valuation.mem_integer_iff, map_div₀]
+    exact div_le_one_of_le₀ (h_max j') zero_le
+
 /-- Let `O` be a valuation ring with fraction field `ℂ`, and `f`, `g` finite families of theta
 functions. Suppose that (a) a natural number that is a unit of `O` kills the dual lattice modulo
 `L`, (b) neither family is zero, and (c) the weights `c` are such that, for `a` in the dual lattice,
@@ -214,20 +244,18 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
       simp only [Pi.smul_apply, Finset.sum_apply, Algebra.smul_def, Finset.mul_sum, A]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
       exact (mul_mul_div_mul_eq_inv_mul_of_mul_mul_eq_one (he_mul s) _ _ _ _).symm
-  -- Among the values `A s (u j) z` of a non-zero family, one of largest valuation divides all the
-  -- others; it is not zero, or else all values vanish and `expand` gives `f i z • u k = 0`.
+  -- Some value `A s (u j) z` of a non-zero family is not zero, or else all values vanish and
+  -- `expand` gives `f i z • u k = 0`. Then one of largest valuation divides all the others.
   have exists_max {ι : Type} [Finite ι] {u : ι → B.thetaSpace χ} {k : ι} (hu : u k ≠ 0) :
       ∃ (j : ι) (s : G), (A s (u j)).val z ≠ 0 ∧
         ∀ (j' : ι) (s' : G), ∃ b : O,
           algebraMap O ℂ b = (A s' (u j')).val z / (A s (u j)).val z := by
-    have h_nonempty : Nonempty ι := ⟨k⟩
-    obtain ⟨⟨j, s⟩, h_max⟩ :=
-      Finite.exists_max fun p : ι × G ↦ valuation O ℂ ((A p.snd (u p.fst)).val z)
-    refine ⟨j, s, fun h_zero ↦ ?_, fun j' s' ↦ ?_⟩
-    · -- all values vanish by `h_max`, so the right side of `h_expand` is `0`; the left is not,
-      -- as `f i z ≠ 0`, `u k ≠ 0` and the order of `G` is a unit
-      have h_all_zero : ∀ (j' : ι) (s' : G), (A s' (u j')).val z = 0 := fun j' s' ↦ by
-        simpa [h_zero] using h_max (j', s')
+    have h_some : ∃ p : ι × G, (A p.snd (u p.fst)).val z ≠ 0 := by
+      by_contra! h_none
+      -- all values vanish, so the right side of `expand` is `0`; the left is not, as
+      -- `f i z ≠ 0`, `u k ≠ 0` and the order of `G` is not zero
+      have h_all_zero : ∀ (j' : ι) (s' : G), (A s' (u j')).val z = 0 := fun j' s' ↦
+        h_none (j', s')
       have h_rhs : (Nat.card G : O) • ((f i).val z / 1) • (u k).val = 0 := by
         rw [expand (f i) (u k) 1]
         simp only [h_all_zero, zero_div, zero_smul, smul_zero, Finset.sum_const_zero]
@@ -242,28 +270,22 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
           exact (smul_eq_zero.mp h_smul).resolve_left h_ne
         exact (smul_eq_zero.mp h1).resolve_left hz
       exact hu (Subtype.ext h_uk)
-    · exact (mem_integer_iff O ℂ _).mp (div_le_one_of_le₀ (h_max (j', s')) zero_le)
+    obtain ⟨⟨j, s⟩, h_ne, h_div⟩ := exists_ne_zero_forall_div_mem_range O h_some
+    exact ⟨j, s, h_ne, fun j' s' ↦ h_div (j', s')⟩
   obtain ⟨i₀, s, f_ne, f_max⟩ := exists_max hf
   obtain ⟨k₀, t, g_ne, g_max⟩ := exists_max hg
   let γ : ℂ := (A t (g k₀)).val z / (A s (f i₀)).val z
   refine ⟨γ, div_ne_zero g_ne f_ne, fun M hM ↦ ?_⟩
-  -- `(x z / q) • y ∈ M` follows from `expand`, since the order of `G` is a unit of `O`
-  have smul_mem (x : B.thetaSpace χ) (hx : x.val ∈ M) (y : B.thetaSpace χ) {q : ℂ}
-      (hq : ∀ r : G, ∃ b : O, algebraMap O ℂ b = (A r y).val z / q) :
-      (x.val z / q) • y.val ∈ M := by
-    choose b hb using hq
-    rw [← M.smul_mem_iff_of_isUnit card_unit, expand]
-    refine nsmul_mem (sum_mem fun r _ ↦ ?_) _
-    simp [← hb, M.smul_mem, hM _ r.out.property _ hx]
   have A_mem (r : G) (x : B.thetaSpace χ) (hx : x.val ∈ M) : (A r x).val ∈ M :=
     hM _ (-r.out).property _ hx
   refine ⟨fun hg_mem j ↦ ?_, fun hf_mem j ↦ ?_⟩
   · -- take `x = A t (g k₀)`, `y = f j` and `q = A s (f i₀) z`, so that `x z / q = γ`
-    exact smul_mem (A t (g k₀)) (A_mem t (g k₀) (hg_mem k₀)) (f j) (f_max j)
+    exact smul_mem_of_div_mem_range card_unit (expand (A t (g k₀)) (f j) _)
+      (fun r ↦ hM _ r.out.property _ (A_mem t (g k₀) (hg_mem k₀))) (f_max j)
   · -- take `x = A s (γ • f i₀)`, `y = g j` and `q = A t (g k₀) z`, so that `x z / q = 1`
     have h_ratio : γ * (A s (f i₀)).val z / (A t (g k₀)).val z = 1 := by simp [γ, f_ne, g_ne]
-    simpa [h_ratio] using
-      smul_mem (A s (γ • f i₀)) (A_mem s (γ • f i₀) (hf_mem i₀)) (g j) (g_max j)
+    simpa [h_ratio] using smul_mem_of_div_mem_range card_unit (expand (A s (γ • f i₀)) (g j) _)
+      (fun r ↦ hM _ r.out.property _ (A_mem s (γ • f i₀) (hf_mem i₀))) (g_max j)
 
 end New
 
@@ -358,6 +380,30 @@ noncomputable def normBall (f : V → ℂ) :
     ⨅ x : torsionPoints L,
       Submodule.comap ((LinearMap.proj 0 ∘ₗ B.thetaShift x).restrictScalars v.valuationSubring)
         (v.leSubmodule (B.thetaNorm v f))
+
+omit [IsFullRankLattice L] in
+/-- The `n`-th power of the theta norm ball of `f` lies in the theta norm ball of `f ^ n` for
+the form `n • B`. This follows by multiplying the pointwise bounds at torsion points. -/
+lemma pow_normBall_le (n : ℕ) :
+    normBall B χ v f ^ n ≤ normBall (n • B) (χ ^ n) v (f ^ n) := by
+  simp only [normBall]
+  induction n with
+  | zero =>
+    simp only [thetaNorm_pow]
+    have h_unit : (1 : ℂ) ∈ v.leSubmodule 1 := v.map_one.le
+    simpa [thetaShift_apply_apply, h_unit] using thetaSpace.pow (zero_mem (B.thetaSpace χ)) 0
+  | succ n ih =>
+    refine (mul_le_mul_left ih _).trans ?_
+    rw [Submodule.mul_le, thetaNorm_pow, thetaNorm_pow]
+    -- A product of theta functions is again a theta function, and the sizes multiply pointwise.
+    intro x hx y hy
+    rw [Submodule.mem_inf, Submodule.restrictScalars_mem, Submodule.mem_iInf] at hx hy ⊢
+    refine ⟨?_, fun i ↦ ?_⟩
+    · rw [add_smul, one_smul, pow_add, pow_one]
+      exact thetaSpace.mul hx.1 hy.1
+    · change ((n + 1) • B).sizeAt v (x * y) i ≤ B.thetaNorm v f ^ (n + 1)
+      rw [add_smul, one_smul, pow_add, pow_one, sizeAt_mul, Pi.mul_apply]
+      exact mul_le_mul' (hx.2 i) (hy.2 i)
 
 variable (G : HasGoodReduction B χ v r)
 
@@ -497,31 +543,11 @@ lemma normBall_pow [IsFullRankLattice L₀] (hAH : IsAppellHumbert (L := L₀) B
     (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ)
     (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) (G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r) :
     normBall B χ v f ^ r = normBall (r • B) (χ ^ r) v (f ^ r) := by
-  -- ≤ is submultiplicativity of the norm. For ≥, by `mem_of_mem_normBall` it is enough to put each
-  -- shift of f ^ r by a vector b of the dual of L for r • B into the r-th power of the ball;
-  -- `mem_of_mem_normBall` again, now for L₀, reduces this to the shifts of t = f ^ (r - 1) * (shift
-  -- of f by r • b).
+  refine le_antisymm (pow_normBall_le r) ?_
+  -- For the reverse inclusion, `mem_of_mem_normBall` reduces the claim to shifts of f ^ r by
+  -- vectors b in the dual lattice for r • B. Applying it again over L₀ reduces to the shifts of
+  -- t = f ^ (r - 1) * (shift of f by r • b).
   obtain ⟨a, rfl⟩ : ∃ a : ℕ, r = a + 1 := le_iff_exists_add'.mp G.one_lt.le
-  apply le_antisymm
-  · -- Only the definition of the balls is used; the hypotheses that mention `a` go before the
-    -- induction.
-    simp only [normBall]
-    clear G_nsmul h_div G
-    induction a with
-    | zero => simp
-    | succ n ih =>
-      refine (mul_le_mul_left ih _).trans ?_
-      rw [Submodule.mul_le, thetaNorm_pow, thetaNorm_pow]
-      -- A product of theta functions is one, and the sizes multiply point by point. The bounds
-      -- range over the type `torsionPoints L`, on which `sizeAt_mul` is stated.
-      intro x hx y hy
-      rw [Submodule.mem_inf, Submodule.restrictScalars_mem, Submodule.mem_iInf] at hx hy ⊢
-      refine ⟨?_, fun i ↦ ?_⟩
-      · rw [add_smul, one_smul, pow_add, pow_one]
-        exact thetaSpace.mul hx.1 hy.1
-      · change ((n + 1 + 1) • B).sizeAt v (x * y) i ≤ B.thetaNorm v f ^ (n + 1 + 1)
-        rw [add_smul, one_smul, pow_add, pow_one, sizeAt_mul, Pi.mul_apply]
-        exact mul_le_mul' (hx.2 i) (hy.2 i)
   intro x hx
   have hAH_pow : IsAppellHumbert (L := L₀) ((a + 1) • B) (ζ ^ (a + 1)) := hAH.nsmul (a + 1)
   have hf_mem : f ∈ normBall B χ v f := G.mem_normBall.mpr ⟨hf, le_rfl⟩

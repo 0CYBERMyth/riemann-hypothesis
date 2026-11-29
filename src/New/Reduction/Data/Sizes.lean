@@ -1,8 +1,8 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
 public import New.Reduction.Data.AdmissibleData
-import Lib.General.NumberTheory.SUnitsAndClassNumber
 import New.Reduction.Data.LevelAndTwists
 
 /-!
@@ -111,28 +111,27 @@ lemma q₂_le : (P.q₂ D.towerExp : ℝ) ≤ D.x ^ (33 * (P.q₀ * P.d)) := by
   have h_exponent : (D.towerExp + 6 : ℝ) ≤ 33 * D.logX := by
     linarith [D.towerExp_le, D.constantBound_le, D.mul_log_logB_le_logX,
       (le_constantBound (P := P)).1]
-  calc (P.q₂ D.towerExp : ℝ) = ((P.q₀ * P.d : ℕ) : ℝ) ^ (D.towerExp + 6) := by rw [q₂, Nat.cast_pow]
-    _ ≤ exp (P.q₀ * P.d : ℕ) ^ (D.towerExp + 6) := by
-      gcongr
-      linarith only [add_one_le_exp ((P.q₀ * P.d : ℕ) : ℝ)]
-    _ = exp ((D.towerExp + 6) * (P.q₀ * P.d : ℕ)) := by
-      rw [← exp_natCast_mul, Nat.cast_add, Nat.cast_ofNat]
-    _ ≤ exp (33 * D.logX * (P.q₀ * P.d : ℕ)) := by gcongr
-    _ = D.x ^ (33 * (P.q₀ * P.d)) := by simp [← exp_natCast_mul, mul_right_comm]
+  refine pow_le_of_le_log (exp_pos D.logX) ?_
+  calc log (P.q₂ D.towerExp : ℝ) = (D.towerExp + 6 : ℝ) * log (P.q₀ * P.d) := by
+        simp [q₂, log_pow]
+    _ ≤ (D.towerExp + 6 : ℝ) * (P.q₀ * P.d) :=
+      mul_le_mul_of_nonneg_left (log_le_self (by positivity)) (by positivity)
+    _ ≤ 33 * D.logX * (P.q₀ * P.d) :=
+      mul_le_mul_of_nonneg_right h_exponent (by positivity)
+    _ = ((33 * (P.q₀ * P.d) : ℕ) : ℝ) * log D.x := by
+      rw [log_exp]
+      push_cast
+      ring
 
 /-- The class number `h_E` of the CM field `E` of admissible data satisfies `log h_E ≤ x ^ 30`,
 where `x = exp logX` is the length of the prime sum. -/
 lemma log_classNumber_le : log (NumberField.classNumber D.E) ≤ D.x ^ 30 := by
-  -- `h_E ≤ (2 ^ n |d_E|) ^ (n + 1)` with degree `n = 2 f` and `|d_E| = rd_E ^ (2 f)`.
-  have h_discr : ((NumberField.discr D.E).natAbs : ℝ) = (D.rootDisc ^ D.f) ^ 2 := by
-    rw [Nat.cast_natAbs, Int.cast_abs, abs_discr_eq_rootDiscr_pow]
-  have h_bound : (NumberField.classNumber D.E : ℝ) ≤
-      (2 ^ (2 * D.f) * (D.rootDisc ^ D.f) ^ 2) ^ (2 * D.f + 1) := by
-    rw [f, ← finrank_eq_two_mul_card_infinitePlace, ← h_discr]
-    exact_mod_cast classNumber_le D.E
+  -- Tau Ceti bounds `h_E` by `|d_E| · 4^[E : ℚ]`, with `[E : ℚ] = 2 f`.
+  have h_classNumber := NumberField.classNumber_le_bound D.E
+  rw [abs_discr_eq_rootDiscr_pow, finrank_eq_two_mul_card_infinitePlace] at h_classNumber
   -- The last step compares sizes: `f ≤ x¹²` and `log rd_E ≤ 12 log x`.
-  calc _ ≤ log ((2 ^ (2 * D.f) * (D.rootDisc ^ D.f) ^ 2) ^ (2 * D.f + 1)) :=
-        log_le_log (mod_cast NumberField.classNumber_pos D.E) h_bound
+  calc _ ≤ log ((D.rootDisc ^ D.f) ^ 2 * 4 ^ (2 * D.f)) :=
+        log_le_log (mod_cast NumberField.classNumber_pos D.E) h_classNumber
     _ ≤ D.x ^ 30 := D.le_of_hasLogBound (by scale_grind D)
 
 /-! ### Weights
@@ -173,14 +172,12 @@ lemma log_M_div_bigOmega_mem_Icc :
   · simpa using log_le_log (by positivity) h_lower
   · simpa using log_le_log (HasLogBound.pos D) h_upper
 
-/-- For admissible data `D`, `|log (M rd_E / 2π)| ≤ 23 log b`. Here `b = exp D.logB` is the largest
-scale, `M = p₀ p₁` is the product of the two distinct primes `pᵢ = D.levelPrime i`, which lie in
-`[b¹⁰, b¹¹]`, and `rd_E = D.rootDisc` is the root discriminant of the CM field `E` of the data. -/
-lemma abs_log_M_mul_rootDisc_le : |log (D.M * D.rootDisc / (2 * π))| ≤ 23 * D.logB := by
-  -- By sizes: `b²⁰ ≤ M ≤ b²²` and `x¹⁰ ≤ rd_E ≤ x¹²`.
-  have h_lower : 1 ≤ D.M * D.rootDisc / (2 * π) := D.le_of_hasLogBound
-  have h_upper : D.M * D.rootDisc / (2 * π) ≤ D.b ^ 23 := D.le_of_hasLogBound
-  rw [abs_of_nonneg (log_nonneg h_lower)]
-  simpa using log_le_log (one_pos.trans_le h_lower) h_upper
+/-- For admissible data `D`, `log (M rd_E / 2π)` lies between `19 log b` and `23 log b`.
+Here `M = D.M` is the product of the two principal-level primes, `rd_E = D.rootDisc` is the root
+discriminant, and `log b = D.logB`. -/
+lemma log_M_mul_rootDisc_mem_Icc :
+    log (D.M * D.rootDisc / (2 * π)) ∈ Icc (19 * D.logB) (23 * D.logB) :=
+  log_mul_div_two_pi_mem_Icc D.le_of_hasLogBound D.M_mem_Icc
+    ⟨one_le_rootDiscr D.E, D.le_of_hasLogBound⟩
 
 end New.Data

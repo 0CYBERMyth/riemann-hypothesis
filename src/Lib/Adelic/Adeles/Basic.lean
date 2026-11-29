@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 public import Lib.Speed
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 
 /-!
 # Finite adeles of number fields: topology, idempotents, functoriality and base change
@@ -149,10 +150,13 @@ abbrev FinPlace.q : ℕ := w.asIdeal.absNorm
 
 @[simp] lemma FinPlace.one_lt_q : 1 < w.q := one_lt_absNorm w
 
+/-- For any finite place `w`, `w.q - 1` is strictly positive. -/
 lemma FinPlace.q_sub_one_pos : 0 < w.q - 1 := Nat.sub_pos_of_lt w.one_lt_q
 
+/-- For any finite place `w`, `w.q` is at least 1. -/
 lemma FinPlace.one_le_q : 1 ≤ w.q := w.one_lt_q.le
 
+/-- For any finite place `w`, the cardinality `w.q` of the residue field is strictly positive. -/
 lemma FinPlace.q_pos : 0 < w.q := zero_lt_one.trans w.one_lt_q
 
 lemma FinPlace.q_ne_zero : w.q ≠ 0 := w.q_pos.ne'
@@ -187,6 +191,7 @@ def singleAdele : LocField w →ₙ+* 𝔸f E where
 
 @[simp] lemma singleAdele_same (x : LocField w) : singleAdele w x w = x := dite_eq_left rfl
 
+/-- Evaluating a single-place finite adele at a distinct place gives zero. -/
 @[simp]
 lemma singleAdele_of_ne {v w : FinPlace E} (hv : v ≠ w) (x : LocField w) : singleAdele w x v = 0 :=
   dite_eq_right hv
@@ -199,6 +204,14 @@ def Ô : Subring (𝔸f E) := (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubr
 /-- A finite adele x is integral if and only if each of its components has valuation at most 1. -/
 lemma mem_Ô {x : 𝔸f E} : x ∈ Ô E ↔ ∀ w : HeightOneSpectrum (𝓞 E), v (x w) ≤ 1 :=
   FiniteAdeleRing.mem_integralAdeles.trans (forall_congr' fun _ ↦ mem_adicCompletionIntegers ..)
+
+/-- A finite adele multiplied by an adele supported at `w` is integral exactly when its
+component at `w` is integral. -/
+lemma mul_singleAdele_mem_Ô (z : 𝔸f E) (x : LocField w) :
+    z * singleAdele w x ∈ Ô E ↔ v (x * z w) ≤ 1 := by
+  rw [mem_Ô, ← and_forall_ne w]
+  -- `map_mul` would split `v (x * z w)`, so it is left out.
+  simp +contextual [mul_comm x, -map_mul]
 
 /-- Reduction modulo w: the ring homomorphism from the integral finite adeles to the residue
 field at w. -/
@@ -242,16 +255,19 @@ lemma v_algebraMap_eq_valuation {w : FinPlace K} (x : K) :
     v (algebraMap K (LocField w) x) = w.valuation K x :=
   valued_coe ..
 
+/-- An element of the completion lies in `LocInt w` if and only if its valuation is at most `1`. -/
 lemma mem_LocInt {w : FinPlace K} {x : adicCompletion K w} : x ∈ LocInt w ↔ v x ≤ 1 := .rfl
 
 /-- On the ring of integers of K, the valuation of the completion at w is the w-adic valuation. -/
 lemma v_algebraMap_eq_intValuation : v (algebraMap K (LocField w) x) = w.intValuation x := by
   simp [valuation_of_algebraMap]
 
+/-- If an integer `x` of `K` does not lie in `w.asIdeal`, its completion valuation at `w` is `1`. -/
 lemma v_algebraMap_eq_one {w : FinPlace K} {x : 𝓞 K} (hx : x ∉ w.asIdeal) :
     v (algebraMap K (LocField w) x) = 1 :=
   (v_algebraMap_eq_intValuation x).trans (intValuation_eq_one_iff.2 hx)
 
+/-- The valuation on the completion `LocField w` is continuous. -/
 @[local fun_prop] lemma continuous_v {w : FinPlace K} : Continuous (v : LocField w → ℤᵐ⁰) :=
   continuous_valuation_of_surjective (w.valuedAdicCompletion_surjective K)
 
@@ -568,10 +584,8 @@ lemma algebraMap_ResField_surjective : Function.Surjective (algebraMap (𝓞 E) 
 
 /-- The residue field at w has `w.q` elements, the absolute norm of w. -/
 lemma card_ResField : Nat.card (ResField w) = w.q := by
-  have h_ker : w.asIdeal = RingHom.ker (algebraMap (𝓞 E) (ResField w)) := Ideal.ext (by simp)
-  rw [FinPlace.q, Ideal.absNorm_eq_natCard, h_ker]
-  exact (card_congr
-    (RingHom.quotientKerEquivOfSurjective (algebraMap_ResField_surjective w)).toEquiv).symm
+  rw [FinPlace.q, Ideal.absNorm_eq_natCard]
+  exact (Nat.card_congr (w.residueFieldEquivAdicCompletionIntegers (K := E)).toEquiv).symm
 
 /-- The residue field at a finite place is finite. -/
 instance instFiniteResField : Finite (ResField w) :=
@@ -593,9 +607,6 @@ instance : CharZero (LocField w) := algebraRat.charZero _
 deriving instance PolishSpace for LocField
 
 /-! ### The topology of the finite adeles -/
-
-instance : Fact (∀ w : FinPlace E, IsOpen (LocInt w).carrier) :=
-  ⟨fun w ↦ isOpen_integer (LocField w)⟩
 
 lemma isCompact_Ô : IsCompact (Ô E : Set (𝔸f E)) :=
   FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)
@@ -718,15 +729,13 @@ lemma denseRange_algebraMap_Ô : DenseRange (algebraMap (𝓞 E) (Ô E)) :=
 of finite adeles integral at every finite place) is congruent modulo a to an algebraic integer b. -/
 lemma exists_dvd_algebraMap_sub {a : 𝓞 E} (ha : a ≠ 0) (x : Ô E) :
     ∃ b : 𝓞 E, algebraMap (𝓞 E) (Ô E) a ∣ algebraMap (𝓞 E) (Ô E) b - x := by
-  -- `a` is a unit of the finite adeles, so `x + a Ô` is open; `𝓞 E` is dense in `Ô E`.
-  have h_unit : IsUnit (a : 𝔸f E) :=
-    (Ne.isUnit (by simpa using ha : (a : E) ≠ 0)).map (algebraMap E (𝔸f E))
-  have h_open : IsOpen {y : Ô E | y.val - x.val ∈ (fun t : 𝔸f E ↦ (a : 𝔸f E) • t) '' Ô E} :=
-    ((h_unit.isOpenMap_smul _ isOpen_Ô).preimage (continuous_sub_right _)).preimage
-      continuous_subtypeVal
-  obtain ⟨b, z, hz, hb⟩ :=
-    denseRange_algebraMap_Ô.exists_mem_open h_open ⟨x, 0, zero_mem _, by simp⟩
-  exact ⟨b, ⟨z, hz⟩, Subtype.ext (by simpa [smul_eq_mul] using hb.symm)⟩
+  -- Apply density modulo the completed principal ideal, then reverse the difference.
+  obtain ⟨b, hb⟩ := FiniteAdeleRing.exists_sub_mem_completedIdeal (K := E)
+    (N := Ideal.span {a}) (by simpa only [ne_eq, Ideal.span_singleton_eq_bot] using ha) x
+  rw [FiniteAdeleRing.completedIdeal_def, Ideal.map_span, Set.image_singleton,
+    Ideal.mem_span_singleton] at hb
+  refine ⟨b, ?_⟩
+  rwa [← neg_sub x, dvd_neg]
 
 /-- The number field `E` is dense in its ring `𝔸f E` of finite adeles (strong approximation). -/
 lemma denseRange_algebraMap_finAdele : DenseRange ((↑) : E → 𝔸f E) :=

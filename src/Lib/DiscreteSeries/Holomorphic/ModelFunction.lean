@@ -179,12 +179,12 @@ theorem isHolOfWeight_holMinorsPi (ho : IsPosFirstOrder ε o)
       G₂ z = (∏ τ : Φ, diagChar (c τ) (b τ)) * ∏ τ : Φ, weightMinors (c τ) (h τ) :=
     hG₂ h b hb h_block
   -- Both factors of the denominator `G₂ (h * b)` are nonzero.
-  have h_char_ne : ∏ τ : Φ, diagChar (c τ) (b τ) ≠ 0 := by
-    simp [diagChar, (hb _).diag_ne_zero ho.1, prod_ne_zero_iff, zpow_ne_zero]
+  have h_char_ne : ∏ τ : Φ, diagChar (c τ) (b τ) ≠ 0 :=
+    prod_ne_zero_iff.2 fun τ _ ↦ diagChar_ne_zero _ ((hb τ).diag_ne_zero ho.1)
   -- The characters of weights `u + c` and `c` divide to the character of weight `u`.
   have h_char : ∏ τ : Φ, diagChar ((u + c) τ) (b τ) =
       (∏ τ : Φ, diagChar (u τ) (b τ)) * ∏ τ : Φ, diagChar (c τ) (b τ) := by
-    simp [diagChar, (hb _).diag_ne_zero ho.1, prod_mul_distrib, zpow_add₀]
+    simp only [Pi.add_apply, diagChar_add _ _ ((hb _).diag_ne_zero ho.1), prod_mul_distrib]
   refine ⟨h_an₁.div h_an₂ (h_eq₂.trans_ne (mul_ne_zero h_char_ne (shiftMinors_ne_zero u h))), ?_⟩
   rw [Pi.div_apply, h_eq₁, h_eq₂, h_char, holMinorsPi_eq_div u h]
   field_simp
@@ -249,8 +249,8 @@ theorem IsHolOfWeight.integral_mul_conj_holMinorsPi (ho : IsPosFirstOrder ε o)
   -- moves by a character, whose conjugate is the factor in `circle_mean_holMinorsPi`.
   rw [← integral_complex_ofReal, ← integral_mul_const]
   let r (θ : UnitAddCircle) : Φ → USign ε := fun _ ↦ diagTorus ε fun i : n ↦ θ.toCircle ^ o i
-  refine integral_eq_of_circle_mean (T := fun θ h ↦ r θ * h) (Continuous.measurable (by fun_prop))
-    (fun θ ↦ measurePreserving_mul_left _ (r θ)) hi fun h ↦ ?_
+  refine integral_eq_of_probability_mean (ν := volume) (T := fun θ h ↦ r θ * h)
+    (Continuous.measurable (by fun_prop)) (fun θ ↦ measurePreserving_mul_left _ (r θ)) hi fun h ↦ ?_
   have h_rot (t : n → Circle) : conj (holMinorsPi ε u ((fun _ : Φ ↦ diagTorus ε t) * h)) =
       (∏ τ : Φ, ∏ i : n, (((t i ^ u τ i)⁻¹ : Circle) : ℂ)) * conj (holMinorsPi ε u h) := by
     simp [holMinorsPi_diagTorus_mul, ← coe_inv_eq_conj]
@@ -377,28 +377,12 @@ theorem eventually_exists_eq_lower_mul_borel (ε : n → ℤˣ) (o : n → ℤ)
       1 + z ∈ P ∧
       b ∈ P ∧
       y = (1 + z) * b := by
-  let L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := (lowerMask ε o).restrictScalars ℝ
-  have h_supp (Z : Matrix n n ℂ) (i j : n) (hij : ¬(o j < o i ∧ ε i = ε j)) : L Z i j = 0 := by
-    simp [L, hij]
-  have h_mem (Z : Matrix n n ℂ) : 1 + L Z ∈ blockDiagAlg ε :=
-    add_mem (one_mem _) (mem_blockDiagAlg.2 fun i j h_sign ↦ h_supp Z i j fun h ↦ h_sign h.2)
-  have h_idem (Z : Matrix n n ℂ) : lowerMask ε o (L Z) = lowerMask ε o Z := by
-    ext i j
-    simp +contextual [L]
-  -- The chart `ψ` at `1` of `exists_borel_chart` for the map `Z ↦ 1 + Z`: it is differentiable at
-  -- `1`, takes the value `0` there, and gives the factorisation recorded at the end of the proof.
-  obtain ⟨ψ, ⟨hψ_deriv, hψ_one⟩, h_chart⟩ :=
-    exists_borel_chart ε o L (.const_add 1 (hasStrictFDerivAt_id 0)) (add_zero 1) h_mem h_idem
-  have h_near (M : Matrix n n ℂ →L[ℝ] Matrix n n ℂ) :
-      ∀ᶠ y : Matrix n n ℂ in 𝓝 1, 1 + M (ψ y) ∈ P :=
-    (continuousAt_const.add
-      (M.continuous.continuousAt.comp hψ_deriv.continuousAt)).preimage_mem_nhds
-        (by simpa [hψ_one] using hP)
-  filter_upwards [h_chart, h_near L, h_near (1 - L)] with y hy h_lower h_upper hy_mem
-  obtain ⟨hb, ⟨-, hb_mem⟩, hy_eq⟩ : IsBorelMatrix o (1 + (1 - L) (ψ y)) ∧
-      (1 + L (ψ y) ∈ blockDiagAlg ε ∧ 1 + (1 - L) (ψ y) ∈ blockDiagAlg ε) ∧
-      y = (1 + L (ψ y)) * (1 + (1 - L) (ψ y)) := hy hy_mem
-  exact ⟨L (ψ y), 1 + (1 - L) (ψ y), h_supp (ψ y), hb_mem, hb, h_lower, h_upper, hy_eq⟩
+  have h_lower : (fun Z : Matrix n n ℂ ↦ 1 + lowerMask ε o Z) ⁻¹' P ∈ 𝓝 0 :=
+    (continuousAt_const.add (lowerMask ε o).continuous.continuousAt).preimage_mem_nhds
+      (by simpa only [Pi.add_apply, map_zero, add_zero] using hP)
+  filter_upwards [eventually_exists_lowerMask_mul_borel ε o h_lower hP] with y hy hy_mem
+  obtain ⟨Z, hZ, b, hb, -, hb_mem, hb_tri, hy_eq⟩ := hy hy_mem
+  exact ⟨lowerMask ε o Z, b, fun i j hij ↦ by simp [hij], hb_mem, hb_tri, hZ, hb, hy_eq⟩
 
 /-- Each matrix `g` near `1` is `x' * a * x` with `a` block diagonal and in a given neighbourhood
 `P` of `1`, with `x - 1` in the upper right block (rows of sign `1`, columns of sign `-1`) and
@@ -464,20 +448,16 @@ theorem holMinors_oppBorel_mul_mul_borel (ho : IsPosFirstOrder ε o) {w : n → 
     holMinors ε w (b' * y * b) = diagChar w b' * diagChar w b * holMinors ε w y := by
   -- Numerator and denominator obey this rule, with the weights `w + c` and `c`.
   let c (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |w j| else 0
-  obtain ⟨h_num, h_den⟩ : IsKDominant 1 o (fun i ↦ w i + c i) ∧ IsKDominant 1 o c :=
+  obtain ⟨h_num, h_den⟩ : IsKDominant 1 o (w + c) ∧ IsKDominant 1 o c :=
     ho.isKDominant_shift (u := fun _ : Unit ↦ w) (fun _ ↦ hw) ()
-  have h_add {z : Matrix n n ℂ} (hz : ∀ i : n, z i i ≠ 0) :
-      diagChar (fun i ↦ w i + c i) z = diagChar w z * diagChar c z := by
-    simp [diagChar, zpow_add₀, hz, prod_mul_distrib]
-  have h_ne {z : Matrix n n ℂ} (hz : ∀ i : n, z i i ≠ 0) : diagChar c z ≠ 0 :=
-    prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hz i)
   have hb'_diag : ∀ i : n, b' i i ≠ 0 := hb'.diag_ne_zero (neg_injective.comp ho.1)
   have hb_diag : ∀ i : n, b i i ≠ 0 := hb.diag_ne_zero ho.1
-  change weightMinors (fun i ↦ w i + c i) (b' * y * b) / weightMinors c (b' * y * b) =
-    diagChar w b' * diagChar w b * (weightMinors (fun i ↦ w i + c i) y / weightMinors c y)
+  change weightMinors (w + c) (b' * y * b) / weightMinors c (b' * y * b) =
+    diagChar w b' * diagChar w b * (weightMinors (w + c) y / weightMinors c y)
   rw [h_num.weightMinors_mul_mul_of_isBorelMatrix ho.1 hb' hy hb,
-    h_den.weightMinors_mul_mul_of_isBorelMatrix ho.1 hb' hy hb, h_add hb'_diag, h_add hb_diag]
-  field_simp [h_ne hb'_diag, h_ne hb_diag]
+    h_den.weightMinors_mul_mul_of_isBorelMatrix ho.1 hb' hy hb,
+    diagChar_add w c hb'_diag, diagChar_add w c hb_diag]
+  field_simp [diagChar_ne_zero c hb'_diag, diagChar_ne_zero c hb_diag]
 
 open Norms.L2Operator in
 /-- With `c = 2 * ∑ j, |w j|` on the indices of sign `1` and zero elsewhere, `holMinors ε w` is the
