@@ -80,11 +80,6 @@ lemma teichmuller_mem_wittOfMaxIdeal {x : OFlat} (hx : ¬IsUnit x) :
     | 0 => hx
     | n + 1 => by simp
 
-/-- An element `σ` of `Gp p` acts on `O^♭` as the map of tilts induced by its action on `O_C`. -/
-private lemma smul_oFlat_eq_preTiltMap (σ : Gp p) (x : OFlat) :
-    σ • x = PreTilt.map p (MulSemiringAction.toRingHom (Gp p) OC σ) x :=
-  pow_one _
-
 /-- The `n`-th coordinate of `O^♭ = PreTilt OC p` is multiplicative (stated for `O^♭`, which is the
 perfection of `O_C / p` only by definition). -/
 private lemma coeff_oFlat_mul (n : ℕ) (a b : OFlat) :
@@ -97,19 +92,12 @@ modulo `p`: it comes from the translate of `x.untiltRoot n`, whose orbit map is 
 lemma eventually_coeff_smul_eq (x : OFlat) (g : Gp p) (n : ℕ) :
     ∀ᶠ h : Gp p in nhds g, Perfection.coeff (ModP OC p) p n (h • x) =
       Perfection.coeff (ModP OC p) p n (g • x) := by
-  -- `σ` acts on the tilt coordinate by coordinate (`PreTilt.map`), so the `n`-th coordinate of
-  -- `σ • x` is the class modulo `p` of `σ • x.untiltRoot n`.
-  have h_coeff_smul (σ : Gp p) : Perfection.coeff (ModP OC p) p n (σ • x) =
-      Ideal.Quotient.mk (span {↑p}) (σ • x.untiltRoot n) :=
-    (congrArg _ (smul_oFlat_eq_preTiltMap σ x)).trans <| by
-      rw [← PreTilt.coeff_def, PreTilt.coeff_map, ← x.mk_untiltRoot n, ModP.map_mk]
-      rfl
   have h_near : ∀ᶠ h : Gp p in nhds g,
       dist (h • (x.untiltRoot n).val) (g • (x.untiltRoot n).val) < ‖(p : ℂ_[p])‖ :=
     tendsto_nhds.mp (continuousAt_id.smul_const _) _ (by simp [Nat.pos_of_neZero])
   filter_upwards [h_near] with h h_dist
   -- The two classes agree as the distance is at most `‖p‖`.
-  rw [h_coeff_smul, h_coeff_smul, Ideal.Quotient.eq]
+  rw [OFlat.coeff_smul_eq, OFlat.coeff_smul_eq, Ideal.Quotient.eq]
   simpa [mem_span_singleton, valRingCp.dvd_iff_norm_le, dist_eq_norm] using h_dist.le
 
 /-- For the valuation topology on `C^♭`, the orbit map `g ↦ g • y` of each `y` is continuous. -/
