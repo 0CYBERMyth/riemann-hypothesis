@@ -463,9 +463,9 @@ lemma GaloisRep.Attached.local_global_of_eigencharacter_of_pos
 `r` be attached to the eigenform `f`, which at the split place `w` is a pro-`p` Iwahori eigenvector
 for `New.torusChar ξ`, with `‖ξ i ϖ‖` antitone in `i` for the uniformiser `ϖ = New.uniformizer w`.
 Let `A` lie above `w`, let `s⁻¹` act as the `q ^ k`-th power map on the residue field of `A`, and
-let the local Artin symbol of `x` be the class of `s`. This determines the order of `x` as `k`. Then (a) `r` is of finite type
-at `A` (`New.GaloisRep.IsFiniteTypeAt`: trivial on inertia near `1` away from `ℓ`, potentially
-crystalline above `ℓ`), (b) it has the Hodge–Tate jumps of `κ`, and (c)
+let the local Artin symbol of `x` be the class of `s`. This determines the order of `x` as `k`.
+Then (a) `r` is of finite type at `A` (`New.GaloisRep.IsFiniteTypeAt`: trivial on inertia near `1`
+away from `ℓ`, potentially crystalline above `ℓ`), (b) it has the Hodge–Tate jumps of `κ`, and (c)
 `∏ i, (X - ιℓ (ξ i x))` kills `s` (`New.GaloisRep.PolyKillsAt`). Parts (a) and (b) do not involve
 `s`, `x`, `k`; they stand here because one induction proves all three. Here `q = w.q` is the size
 of the residue field at `w` and `ιℓ` is the fixed isomorphism of `ℂ` with `ℚ̄_ℓ`. -/
@@ -594,7 +594,8 @@ lemma isParahoricCompatible_galRep (hA : IsPlaceOver A w)
   -- if `g⁻¹` acts as the `w.q ^ k`-th power on the residue field and `g` is the local Artin symbol
   -- of `ε`, of order `k`, then `∏ i, (X - ιℓ (θ (σ i) ε))` kills `g`
   have h_poly (g : decompGroup Gal(Ω/E) A) (ε : (LocField w)ˣ) (k : ℕ)
-      (hg : IsFrob A (w.q ^ k) g.val⁻¹) (h_art : localArtin Gal(Ω/E) A w ε = g) : GaloisRep.IsFiniteTypeAt x.galRep A ∧
+      (hg : IsFrob A (w.q ^ k) g.val⁻¹) (h_art : localArtin Gal(Ω/E) A w ε = g) :
+      GaloisRep.IsFiniteTypeAt x.galRep A ∧
       GaloisRep.PolyKillsAt x.galRep A g.val (∏ i, (X - C (ιℓ (θ (σ i) ε)))) :=
     ((x.attached_galRep hy hy_ne).local_global_of_eigencharacter z_eig z_form h_anti hA g ε k
       hg h_art).imp_right And.right

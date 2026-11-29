@@ -745,6 +745,7 @@ lemma abelianLift_localArtin_of_unramified (χ : QZChar (decompGroup Γ A))
     (v_mul_uniformizer_zpow_log_eq_one x hπ)
   have killed : abelianLift χ (localArtin Γ A w (x * π ^ (v x.val).log)) = 1 := by
     rw [unit, abelianLift_mk, hχ t ht]
+    -- The additive zero in ℚ/ℤ is one in its multiplicative notation.
     rfl
   change _ = (Multiplicative.ofAdd (χ.val φ)) ^ (v x.val).log
   simpa [symb, _root_.mul_inv_eq_one] using killed
