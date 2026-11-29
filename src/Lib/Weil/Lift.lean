@@ -258,6 +258,8 @@ variable {E n n' ι : Type} [Field E] [CMType E] [WeilData E]
   (e : GInf E s → ℂ) (e' : GInf E t → ℂ) (Φ : fockSpace (realSigns E η))
 
 omit [WeilData E] in
+/-- The conjugate `star (typeKernel μ σ)` equals `typeKernel (-μ) σ` when each
+`μ w` satisfies `(μ w).HasGap (h w)`. -/
 private lemma star_typeKernel_of_hasGap {a : Type} [Fintype a] [DecidableEq a]
     {σ : a → ℤˣ} {μ : InfinitePlace E → HCParam σ} {h : InfinitePlace E → ℕ}
     (hg : ∀ w, (μ w).HasGap (h w)) :
