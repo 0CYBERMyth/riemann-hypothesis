@@ -682,6 +682,7 @@ lemma adeleMatrix_levi (a : GL p (𝔸 E)) (g₀ : G E s₀) :
 /-- The Levi element of `(a, g)` sends the adelic frame `l` to `l (a⁻¹)ᴴ`. -/
 lemma levi_mul_lAdelic (a : GL p (𝔸 E)) (g : G E s₀) :
     (D.levi (a, g)).adeleMatrix * D.lAdelic = D.lAdelic * a⁻¹.valᴴ := by
+  -- Rewrite to the block form first, so that `simp` does not rewrite inside `levi`.
   rw [D.adeleMatrix_levi]
   simp [Matrix.mul_assoc, Matrix.add_mul]
 
