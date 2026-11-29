@@ -1025,6 +1025,32 @@ structure IsDualPairing (A : Matrix (WeylIndex n κ') (WeylIndex n κ) ℤ) : Pr
       ∀ u : WeylIndex n κ' → ℂ, u ⬝ᵥ A.map (↑) *ᵥ v = gramForm v' u
 
 /-- Let `l` list twice the Harish-Chandra parameter of `(κ, e)`, and `-l` that of `(κ', e')`, in the
+sense of `New.IsHCParam`, and let `J` be a duality of frames (`New.GL.IsDualIsometry`). Then the
+pairing `v' ⬝ᵥ (G * J) *ᵥ v`, with `G = weylGram` the Gram matrix of weight `κ'`, is invariant
+under `GL n` at all places, over every field of characteristic zero. -/
+private lemma IsHCParam.dotProduct_weylGram_mul_mulVec_weylRep [Nonempty n]
+    (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' e' (-l))
+    {p : InfinitePlace E → n ≃ Fin (card n)} {J : Matrix (WeylIndex n κ') (WeylIndex n κ) ℤ}
+    (hJ : GL.IsDualIsometry p J) (R : Type) [Field R] [CharZero R]
+    (g : InfinitePlace E → GL n R) (v' : WeylIndex n κ' → R) (v : WeylIndex n κ → R) :
+    weylRep κ' e' g *ᵥ v' ⬝ᵥ (weylGram (fun _ ↦ n) κ' * J).map (↑) *ᵥ weylRep κ e g *ᵥ v =
+      v' ⬝ᵥ (weylGram (fun _ ↦ n) κ' * J).map (↑) *ᵥ v := by
+  -- The determinant power in the duality is `e' + e`.
+  let j : Matrix (WeylIndex n κ') (WeylIndex n κ) R := J.map (↑)
+  have h_dual : schur κ' (fun τ ↦ (g τ)⁻¹.valᵀ) * j = j * weylRep κ (fun τ ↦ e' τ + e τ) g := by
+    simpa only [hl.add_eq_neg_sum_of_neg hl_neg, ← Nat.cast_sum] using hJ.equivariant g
+  -- Move the determinant powers to the side of the inverse transpose.
+  have h_schur : (∏ τ, (g τ).det ^ e τ)⁻¹ • (∏ τ, (g τ).det ^ e' τ)⁻¹ •
+      (schur κ' (fun τ ↦ (g τ)⁻¹.valᵀ) * j) = j * schur κ fun τ ↦ (g τ).val := by
+    simpa [weylRep, ← inv_smul_eq_iff, mul_smul, _root_.zpow_add, prod_mul_distrib] using h_dual
+  -- Move `schur κ' g` across `G` by `weylGramOver_mul_schur`; it cancels the inverse transpose.
+  rw [map_intCast_mul_mulVec, map_intCast_mul_mulVec]
+  change weylRep κ' e' g *ᵥ v' ⬝ᵥ weylGramOver *ᵥ j *ᵥ weylRep κ e g *ᵥ v =
+    v' ⬝ᵥ weylGramOver *ᵥ j *ᵥ v
+  simp [weylRep, weylGramOver_mul_schur, dotProduct_mulVec, vecMul_mulVec,
+    ← transpose_mul, ← h_schur, ← Matrix.mul_assoc]
+
+/-- Let `l` list twice the Harish-Chandra parameter of `(κ, e)`, and `-l` that of `(κ', e')`, in the
 sense of `New.IsHCParam`: at each place the entries are distinct values of `hcParameter` at
 positions `< card n`. Then some integer matrix `A` makes `v' ⬝ᵥ A *ᵥ v` a duality between the
 weights `(κ', e')` and `(κ, e)`, normalised at the highest vector of `l` (`New.IsDualPairing`). It
@@ -1045,21 +1071,8 @@ lemma exists_isDualPairing_of_isHCParam [Nonempty n] (hl : IsHCParam κ e l)
   let A : Matrix (WeylIndex n κ') (WeylIndex n κ) ℤ := G * J
   have h_inv (R : Type) [Field R] [CharZero R] (g : InfinitePlace E → GL n R)
       (v' : WeylIndex n κ' → R) (v : WeylIndex n κ → R) :
-      weylRep κ' e' g *ᵥ v' ⬝ᵥ A.map (↑) *ᵥ weylRep κ e g *ᵥ v = v' ⬝ᵥ A.map (↑) *ᵥ v := by
-    -- The determinant power in the duality is `e' + e`.
-    let j : Matrix (WeylIndex n κ') (WeylIndex n κ) R := J.map (↑)
-    have h_dual : schur κ' (fun τ ↦ (g τ)⁻¹.valᵀ) * j = j * weylRep κ (fun τ ↦ e' τ + e τ) g := by
-      simpa only [hl.add_eq_neg_sum_of_neg hl_neg, ← Nat.cast_sum] using hJ.equivariant g
-    -- Move the determinant powers to the side of the inverse transpose.
-    have h_schur : (∏ τ, (g τ).det ^ e τ)⁻¹ • (∏ τ, (g τ).det ^ e' τ)⁻¹ •
-        (schur κ' (fun τ ↦ (g τ)⁻¹.valᵀ) * j) = j * schur κ fun τ ↦ (g τ).val := by
-      simpa [weylRep, ← inv_smul_eq_iff, mul_smul, _root_.zpow_add, prod_mul_distrib] using h_dual
-    -- Move `schur κ' g` across `G` by `weylGramOver_mul_schur`; it cancels the inverse transpose.
-    rw [map_intCast_mul_mulVec, map_intCast_mul_mulVec]
-    change weylRep κ' e' g *ᵥ v' ⬝ᵥ weylGramOver *ᵥ j *ᵥ weylRep κ e g *ᵥ v =
-      v' ⬝ᵥ weylGramOver *ᵥ j *ᵥ v
-    simp [weylRep, weylGramOver_mul_schur, dotProduct_mulVec, vecMul_mulVec,
-      ← transpose_mul, ← h_schur, ← Matrix.mul_assoc]
+      weylRep κ' e' g *ᵥ v' ⬝ᵥ A.map (↑) *ᵥ weylRep κ e g *ᵥ v = v' ⬝ᵥ A.map (↑) *ᵥ v :=
+    hl.dotProduct_weylGram_mul_mulVec_weylRep hl_neg hJ R g v' v
   -- Pairing with `A *ᵥ v` is the Hermitian product with `star (J *ᵥ v)`, as `G` is symmetric.
   have h_pair (v : WeylIndex n κ → ℂ) (u : WeylIndex n κ' → ℂ) :
       u ⬝ᵥ A.map (↑) *ᵥ v = gramForm (star (J.map (↑) *ᵥ v)) u := by
