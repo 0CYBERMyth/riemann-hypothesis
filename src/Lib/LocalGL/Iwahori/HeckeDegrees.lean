@@ -800,8 +800,8 @@ lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1)) {x : V}
 /-- For a uniformiser `ϖ` and `m + (i + j) = N`, the duality involution `g ↦ c⁻¹ * (gᵀ)⁻¹`,
 where `c = diag (1, …, 1, ϖ⁻¹, …, ϖ⁻¹)` has `m` entries `1`, sends `partialCosets m j` into
 `partialCosets m i`. -/
-private lemma inv_mul_invTransposeGL_mem_partialCosets (hϖ : v ϖ.val = exp (-1)) (i j : ℕ)
-    (h_sum : m + (i + j) = N) (g : GL (Fin N) (LocField w)) :
+private lemma inv_mul_invTransposeGL_mem_partialCosets (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
+    (h_sum : m + (i + j) = N) :
     g ∈ partialCosets m j →
       (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g ∈
         partialCosets m i := by
@@ -873,9 +873,9 @@ lemma mem_partialCosets_invTransposeGL_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
   -- `partialCosets m i`: both conditions unfold to the same bounds on the entries of `g`, `g⁻¹` and
   -- the same valuation of `det g`.
   -- Dualizing twice recovers the original lattice. For the converse, exchange the two indices.
-  refine ⟨inv_mul_invTransposeGL_mem_partialCosets hϖ i j h_sum g, fun h ↦ ?_⟩
+  refine ⟨inv_mul_invTransposeGL_mem_partialCosets hϖ h_sum, fun h ↦ ?_⟩
   have hc_inv : invTransposeGL c = c⁻¹ := Units.ext (Matrix.diagonal_transpose _)
-  have h_back := inv_mul_invTransposeGL_mem_partialCosets hϖ j i (by rwa [Nat.add_comm j i]) _ h
+  have h_back := inv_mul_invTransposeGL_mem_partialCosets hϖ (i := j) (by rwa [Nat.add_comm j i]) h
   rwa [map_mul, map_inv, hc_inv, inv_inv, ← mul_assoc, inv_mul_cancel, one_mul,
     show invTransposeGL (invTransposeGL g) = g from invTransposeGL.symm_apply_apply g] at h_back
 
