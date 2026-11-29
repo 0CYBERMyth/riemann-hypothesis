@@ -129,6 +129,8 @@ the chains with `m` witnesses. -/
 def boundaryFromCoker (m : ℕ) : abCoker (boundary R (m + 1)) ⟶ freeAb.obj (witnessed R m) :=
   desc (α := boundary R (m + 1)) (boundary R m) (boundary_comp_boundary R m)
 
+/-- Composing `π (boundary R (m + 1))` with `boundaryFromCoker R m`
+equals `boundary R m`. -/
 lemma proj_comp_boundaryFromCoker (m : ℕ) :
     π (boundary R (m + 1)) ≫ boundaryFromCoker R m = boundary R m :=
   rfl
@@ -225,9 +227,12 @@ lemma shortExact_boundaryFromCoker :
   · -- Exactness in the middle: `boundaryFromCoker` has the same image as `boundary`.
     exact (eq_zero_iff x).trans (.symm exists_mk)
 
+/-- Composing `boundaryFromCoker R m` with `π (boundary R m)` is zero. -/
 lemma boundaryFromCoker_comp_π : boundaryFromCoker R m ≫ π (boundary R m) = 0 :=
   shortExact_boundaryFromCoker.fst
 
+/-- The short complex formed by `boundaryFromCoker R m` and
+`π (boundary R m)` is short exact. -/
 lemma shortExact_boundaryFromCoker_π :
     ShortExact (ShortComplex.mk (boundaryFromCoker R m) (π (boundary R m))
       boundaryFromCoker_comp_π) :=
@@ -254,9 +259,13 @@ def universalClass : ∀ n : ℕ, H (relFreeAb U) (abCoker (boundary R n)) n
   | 0 => mk₀ (fromRel hU)
   | n + 1 => (universalClass n).comp shortExact_boundaryFromCoker_π.extClass rfl
 
+/-- At degree `0`, `universalClass hU 0` equals `mk₀ (fromRel hU)`. -/
 lemma universalClass_zero : universalClass hU 0 = mk₀ (fromRel hU) :=
   rfl
 
+/-- The universal class in degree `n + 1` is the universal class in
+degree `n` composed with the extension class of
+`shortExact_boundaryFromCoker_π`. -/
 lemma universalClass_succ (n : ℕ) :
     universalClass hU (n + 1) =
       (universalClass hU n).comp shortExact_boundaryFromCoker_π.extClass rfl :=
@@ -269,6 +278,8 @@ def cocycleClass : (abCoker (boundary R n) ⟶ F) →+ H (relFreeAb U) F n :=
   AddMonoidHom.mk' (fun y ↦ H.push (relFreeAb U) y n (universalClass hU n))
     (by simp [H.push, mk₀_add])
 
+/-- Evaluating `cocycleClass hU y` equals pushing `universalClass hU n`
+along `y`. -/
 lemma cocycleClass_apply (y : abCoker (boundary R n) ⟶ F) :
     cocycleClass hU y = push (relFreeAb U) y n (universalClass hU n) :=
   rfl
@@ -563,6 +574,8 @@ lemma Devissage.allBijective_freeAb_range_of_cech (h_dev : Devissage f)
 Ext^n(Z[−],F) for all n. -/
 def IsCover : Prop := IsCohomEquiv F (freeAb.map (Subfunctor.range p).ι)
 
+/-- If `p` is pointwise surjective, then `IsCover F p` holds for any
+`F : AbFunctor D`. -/
 lemma IsPointwiseSurjective.isCover {F : AbFunctor D} (hp : IsPointwiseSurjective p) :
     IsCover F p := by
   -- `range p` is all of `Y`, so its inclusion is an isomorphism
