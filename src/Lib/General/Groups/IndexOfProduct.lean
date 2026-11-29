@@ -25,5 +25,4 @@ lemma New.Seesaw.index_pi_univ {I : Type*} {G : I → Type*} [Fintype I] [∀ i 
   let cosets : (∀ i : I, G i ⧸ H i) ≃ (∀ i : I, G i) ⧸ Subgroup.pi Set.univ H :=
     (Setoid.piQuotientEquiv fun i : I ↦ QuotientGroup.leftRel (H i)).trans
       (Quotient.congrRight fun x y ↦ by rw [QuotientGroup.leftRel_pi H])
-  simp only [Subgroup.index_eq_card]
-  rw [← Nat.card_congr cosets, Nat.card_pi]
+  simp only [Subgroup.index_eq_card, ← Nat.card_congr cosets, Nat.card_pi]
