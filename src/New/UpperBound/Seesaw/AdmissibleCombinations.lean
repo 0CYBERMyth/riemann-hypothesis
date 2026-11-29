@@ -492,7 +492,7 @@ private lemma stringSign_mid {s : ℕ} (a : Fin s) (ha : a = a.rev) :
   have h : (a : ℕ) < (s + 1) / 2 := by omega
   simp [stringSign, h]
 
-/-- Characterize when `a.rev` lies in the first half of `Fin s` for `a ≠ a.rev`. -/
+/-- For `a ≠ a.rev`, `a.rev` lies in the first half of `Fin s` exactly when `a` does not. -/
 private lemma rev_lt_half_iff {s : ℕ} (a : Fin s) (ha : a ≠ a.rev) :
     (a.rev : ℕ) < (s + 1) / 2 ↔ ¬ (a : ℕ) < (s + 1) / 2 := by
   have h_ne : (a : ℕ) ≠ s - 1 - a := fun h ↦ ha (Fin.ext (by rw [Fin.val_rev]; omega))
