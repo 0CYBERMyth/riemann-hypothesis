@@ -184,8 +184,8 @@ lemma eventually_norm_logDerivMean_div_le : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ
   obtain ⟨h_char_ne, h_char_le⟩ := forall_and.1 fun ψ ↦ hl_char ψ s h_re' h_norm
   obtain ⟨h_twist_ne, h_twist_le⟩ := forall_and.1 fun ψ ↦ hl_twist ψ s h_re' h_norm
   constructor
-  · exact (analyticAt_logDerivMean h_char_ne h_twist_ne).differentiableAt.fun_div
-      differentiableAt_id (ne_zero_of_re_pos (by linarith))
+  · exact (analyticAt_logDerivMean_div (ne_zero_of_re_pos (by linarith))
+      h_char_ne h_twist_ne).differentiableAt
   · calc ‖logDerivMean d q s / s‖ ≤ (2 * (2 * l ^ 25) + 1) / (1 / 2) := by
           grw [norm_div, norm_logDerivMean_le h_char_le h_twist_le, ← re_le_norm s, ← h_half]
       _ ≤ 10 * l ^ 25 := by linarith [one_le_pow₀ hl_one (n := 25)]

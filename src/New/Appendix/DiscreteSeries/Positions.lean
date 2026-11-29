@@ -116,11 +116,14 @@ lemma trace_formAdjoint (Y : Matrix n n ℂ) : (formAdjoint ε ε Y).trace = con
   rw [formAdjoint, trace_mul_cycle, signMatrix_mul_self, Matrix.one_mul, trace_conjTranspose,
     starRingEnd_apply]
 
+/-- An integer diagonal matrix `intDiagonal w` is fixed by
+`formAdjoint ε ε`. -/
 lemma formAdjoint_intDiagonal (w : n → ℤ) : formAdjoint ε ε (intDiagonal w) = intDiagonal w := by
   have h_comm : signMatrix ε * (intDiagonal w)ᴴ = intDiagonal w * signMatrix ε := by
     simp [signMatrix, diagonal_conjTranspose, mul_comm]
   rw [formAdjoint, h_comm, Matrix.mul_assoc, signMatrix_mul_self, Matrix.mul_one]
 
+/-- Applying `formAdjoint ε ε` to the identity matrix gives `1`. -/
 lemma formAdjoint_one : formAdjoint ε ε (1 : Matrix n n ℂ) = 1 := by
   rw [formAdjoint, conjTranspose_one, Matrix.mul_one, signMatrix_mul_self]
 

@@ -37,6 +37,7 @@ open RealPlace Filling
 
 variable (𝔰 : Shape)
 
+/-- For `h` in `U(κ)`, the image `embedH h` lies in `besselS`. -/
 lemma Shape.embedH_mem_besselS (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) : embedH h ∈ besselS :=
   mem_partialUnitriangularGroup_of_mem_floorGroup (toBesselH_mem h)
 

@@ -77,6 +77,7 @@ variable {𝔰 : Shape} {y s : 𝔰.G₁} (a : Fin (𝔰.ϱ + 1))
 /-- For y in G₁, the infimum of ‖sy‖ + 1 (operator norm) over s in the Bessel subgroup S. -/
 def besselLength (y : 𝔰.G₁) : ℝ := ⨅ s : besselS, (‖(s.val * y).val.val‖ + 1)
 
+/-- The length `besselLength y`, an infimum of numbers `‖s * y‖ + 1`, is nonnegative. -/
 lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y :=
   Real.iInf_nonneg fun _ ↦ by positivity
 
@@ -84,6 +85,8 @@ lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y :=
 norm at most ρ. -/
 def frameBox (ρ : ℝ) : Set 𝔰.G₁ := {y : 𝔰.G₁ | ∀ a : Fin (𝔰.ϱ + 1), ‖frameVector y a‖ ≤ ρ}
 
+/-- The vector `frameVector y a` = y⁻¹ f_a of the moved frame depends continuously on `y` in the
+unitary group `𝔰.G₁`. -/
 @[fun_prop]
 lemma continuous_frameVector : Continuous fun y : 𝔰.G₁ ↦ frameVector y a := by
   fun_prop [frameVector]
@@ -132,6 +135,8 @@ lemma norm_sum_le_mul_norm_sum_frameVector {ι : Type*} [Fintype ι] (e : ι →
   grw [← l2_opNorm_mulVec, ← PiLp.norm_apply_le _ i]
   simp [frameVector, mulVec_sum, mulVec_smul, ← Matrix.mul_apply, mulVec_apply_eq_sum]
 
+/-- For `s` in the Bessel subgroup `besselS`, the length `besselLength y` is at most `‖s * y‖ + 1`
+(operator norm). -/
 lemma besselLength_le_norm_mul_add_one (hs : s ∈ besselS) :
     besselLength y ≤ ‖(s * y).val.val‖ + 1 :=
   csInf_le ⟨1, Set.forall_mem_range.mpr (by simp)⟩ ⟨⟨s, hs⟩, rfl⟩
@@ -149,6 +154,8 @@ lemma RealPlace.exists_norm_le_of_besselLength_le {T : ℝ} (hT : besselLength y
   rw [← h_inv, mul_assoc, norm_embedH_mul]
   linarith
 
+/-- The length `besselLength` is left invariant under the Bessel subgroup: `besselLength (s * y)` is
+`besselLength y` for `s` in `besselS`. -/
 lemma besselLength_besselS_mul (hs : s ∈ besselS) : besselLength (s * y) = besselLength y :=
   (Equiv.mulRight ⟨s, hs⟩).iInf_congr (by simp [mul_assoc])
 
@@ -345,6 +352,8 @@ vectors `orthoFrame y`. -/
 noncomputable def gramSchmidtMatrix : 𝔰.FrameMatrix :=
   unitriangularMatrix fun p ↦ ⟪orthoFrame y p.1.1, frameVector y p.1.2⟫_ℂ / ‖orthoFrame y p.1.1‖ ^ 2
 
+/-- Gram–Schmidt vectors `orthoFrame y a` and `orthoFrame y b` with `a ≠ b` are orthogonal for the
+Euclidean product. -/
 lemma inner_orthoFrame_eq_zero_of_ne {a b : Fin (𝔰.ϱ + 1)} (hab : a ≠ b) :
     ⟪orthoFrame y a, orthoFrame y b⟫_ℂ = 0 := gramSchmidt_orthogonal ℂ _ hab
 
@@ -419,6 +428,7 @@ lemma one_le_norm_mul_norm_orthoFrame : 1 ≤ ‖y.val.val‖ * ‖orthoFrame y 
         (𝔰.besselFrame a)
   simpa [frameMatrix_unitriangular (inv_mem hu) a a le_rfl] using h_entry
 
+/-- The Gram–Schmidt vectors `orthoFrame y a` of the moved frame are nonzero. -/
 lemma orthoFrame_ne_zero : orthoFrame y a ≠ 0 :=
   gramSchmidt_ne_zero a (linearIndependent_frameVector y)
 
@@ -435,6 +445,7 @@ theorem norm_orthoFrame_mem_Icc (h_size : besselLength y ≤ M) :
   · grw [inv_le_iff_one_le_mul₀' hM, ← h_norm, ← one_le_norm_mul_norm_orthoFrame]
   · grw [norm_orthoFrame_le, norm_frameVector_le, h_norm]
 
+/-- The Gram–Schmidt vectors `orthoFrame y` of the moved frame are linearly independent. -/
 lemma linearIndependent_orthoFrame : LinearIndependent ℂ (orthoFrame y) :=
   gramSchmidt_linearIndependent (linearIndependent_frameVector y)
 
@@ -472,11 +483,14 @@ lemma continuous_orthoFrame : Continuous fun y : 𝔰.G₁ ↦ orthoFrame y a :=
   exact ContinuousWithinAt.gramSchmidt a (fun i _ ↦ (continuous_frameVector i).continuousWithinAt)
     ((linearIndependent_frameVector y).linearIndepOn _)
 
+/-- The unitriangular matrix `gramSchmidtMatrix y` of the moved frame in its Gram–Schmidt vectors
+depends continuously on `y` in the unitary group `𝔰.G₁`. -/
 lemma continuous_gramSchmidtMatrix : Continuous (gramSchmidtMatrix : 𝔰.G₁ → 𝔰.FrameMatrix) := by
   refine continuous_unitriangularMatrix.comp (continuous_pi fun p ↦ ?_)
   have := continuous_orthoFrame (𝔰 := 𝔰) p.val.1
   fun_prop (disch := simp [orthoFrame_ne_zero])
 
+/-- Each entry `gramSchmidtMatrix y a b` is a measurable function of `y` in `𝔰.G₁`. -/
 lemma measurable_gramSchmidtMatrix : Measurable fun y : 𝔰.G₁ ↦ gramSchmidtMatrix y a b :=
   (continuous_gramSchmidtMatrix.matrix_elem a b).measurable
 
@@ -786,6 +800,7 @@ k ≥ 1 the middle factor is vol U(k)/vol U(k−1), so that c_G = vol U(k)² / (
 U(k−1)). -/
 def Shape.openCellConst : ℝ := volU 𝔰.k / volU 𝔰.r * sphereDensity 𝔰.k 1
 
+/-- The constant c_G = `𝔰.openCellConst` is positive. -/
 lemma Shape.openCellConst_pos (𝔰 : Shape) : 0 < 𝔰.openCellConst := by
   refine mul_pos (div_pos (volU_pos _) (volU_pos _)) ?_
   rw [sphereDensity]
@@ -801,6 +816,7 @@ variable {𝔰} (y : 𝔰.G₁) {I : Type} [Fintype I] [DecidableEq I] (W : 𝔰
 /-- The length `besselLength y` in units of `b ^ (6 n)`, and at least one; here n = ϱ + 1. -/
 def scaledBesselLength (y : 𝔰.G₁) (b : ℝ) : ℝ := max 1 (besselLength y / b ^ (6 * 𝔰.n))
 
+/-- The scaled length `scaledBesselLength y b` is at least one. -/
 lemma one_le_scaledBesselLength (y : 𝔰.G₁) (b : ℝ) : 1 ≤ scaledBesselLength y b := le_max_left _ _
 
 /-- If `2 ≤ b` and the length `besselLength y` exceeds half of `b ^ (6 n + 2)`, with n = ϱ + 1, then

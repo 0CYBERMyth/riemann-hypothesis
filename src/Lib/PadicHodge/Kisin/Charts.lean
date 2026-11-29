@@ -434,13 +434,11 @@ lemma exists_maxIdeal_pow_le (n : ℕ) :
   exact fun x hx ↦ pow_right_mono hk n hx
 
 /-- `Ainf` is separated for the ideal `(p, z)` of the ring `S` of a chart. -/
-instance : IsHausdorff c.maxIdeal Ainf where
-  haus' x hx := by
-    -- The ideal `(p, z)` of `Ainf` is a pair of non-units, for which `Ainf` is complete.
-    have h_haus_Ainf : IsHausdorff (span {(p : Ainf), c.seriesMap X}) Ainf :=
-      (isAdicComplete_span_pair prime_p.not_isUnit c.not_isUnit_z).toIsHausdorff
-    refine h_haus_Ainf.haus' x fun n ↦ ?_
-    simpa [SModEq.zero, c.maxIdeal_pow_smul_top_eq_restrictScalars] using hx n
+instance : IsHausdorff c.maxIdeal Ainf := by
+  apply (IsHausdorff.map_algebraMap_iff (S := Ainf)).mp
+  rw [map_span, image_pair]
+  -- The ideal `(p, z)` of `Ainf` is a pair of non-units, for which `Ainf` is complete.
+  simpa [z] using (isAdicComplete_span_pair prime_p.not_isUnit c.not_isUnit_z).toIsHausdorff
 
 /-! ### Coordinates of `Ainf` over the ring of a chart -/
 

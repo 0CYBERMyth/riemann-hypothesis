@@ -60,6 +60,39 @@ section GaussSumSign
 
 open Finset IsPrimitiveRoot
 
+/-- If `X` is a finite abelian group without `2`-torsion, `f (f x) = -x` and `F : X → ℂ` is
+invariant under `f` with values of finite order, then `(∑ x ∈ univ.erase 0, F x) / 4` is an
+algebraic integer, since off `0` the orbits of `f` have four points and `F` is constant on them. -/
+lemma New.isIntegral_sum_erase_div_four {X : Type*} [AddCommGroup X] [Fintype X] [DecidableEq X]
+    (h_tors : ∀ x : X, -x = x → x = 0) {f : X → X} (h_sq : ∀ x : X, f (f x) = -x)
+    {F : X → ℂ} (h_inv : ∀ x : X, F (f x) = F x) (h_order : ∀ x : X, IsOfFinOrder (F x)) :
+    IsIntegral ℤ ((∑ x ∈ univ.erase (0 : X), F x) / 4) := by
+  let orbit (x : X) : Finset X := {x, f x, -x, -f x}
+  rw [sum_div, ← sum_fiberwise_of_maps_to fun _ ↦ mem_image_of_mem orbit]
+  refine .sum _ (forall_mem_image.2 fun y hy ↦ ?_)
+  have hy_ne : y ≠ 0 := ne_of_mem_erase hy
+  -- The map `f` is odd and `orbit x` is the orbit `x`, `f x`, `f² x`, `f³ x` of `x` under `f`.
+  have h_odd (x : X) : f (-x) = -f x := by rw [← h_sq x, h_sq (f x)]
+  have orbit_map (x : X) : orbit (f x) = orbit x := by grind
+  have orbit_neg (x : X) : orbit (-x) = orbit x := by rw [← h_sq, orbit_map, orbit_map]
+  have f_zero : f 0 = 0 := h_tors _ (by rw [← h_odd, neg_zero])
+  have hfy_ne : f y ≠ 0 := fun h ↦ hy_ne (by simpa [h, f_zero] using h_sq y)
+  have fibre : {x ∈ univ.erase (0 : X) | orbit x = orbit y} = orbit y := by
+    refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
+    · simp [← (mem_filter.1 hx).2, orbit]
+    · simp only [orbit, mem_insert, mem_singleton] at hx
+      obtain rfl | rfl | rfl | rfl := hx <;> simp [hy_ne, hfy_ne, orbit_map, orbit_neg]
+  -- A coincidence among the four points would give `-y = y` or `-f y = f y`.
+  have h_card : (orbit y).card = 4 := by
+    have neg_ne : -y ≠ y := mt (h_tors y) hy_ne
+    have neg_map_ne : -f y ≠ f y := mt (h_tors (f y)) hfy_ne
+    exact card_eq_four.2 ⟨y, f y, -y, -f y, by grind⟩
+  have h_neg (x : X) : F (-x) = F x := by rw [← h_sq, h_inv, h_inv]
+  have h_const : ∀ x ∈ orbit y, F x = F y := by simp [orbit, h_inv, h_neg]
+  have fibre_sum : ∑ x ∈ orbit y, F x / 4 = F y := by
+    simp [← sum_div, sum_congr rfl h_const, h_card]
+  simpa only [fibre, fibre_sum] using isIntegral (.orderOf (F y)) (h_order y).orderOf_pos
+
 /-- Let `X` be a finite abelian group without `2`-torsion and `f : X → X` a map with
 `f (f x) = -x`, so that off `0` the orbits of `f` have four points. Let `F : X → ℂ` be invariant
 under `f`, with roots of unity as values, `F 0 = 1` and real sum. Let `r ≡ 1` modulo `4`. If
@@ -93,32 +126,7 @@ lemma New.eq_one_of_apply_apply_eq_neg {X : Type*} [AddCommGroup X] [Fintype X]
     push_cast [zsmul_eq_mul]
     linear_combination (-1 / 4 : ℂ) * h_eq
   -- Off zero the orbits have four elements and F is constant on them: z is a sum of values of F.
-  have integral : IsIntegral ℤ z := by
-    let orbit (x : X) : Finset X := {x, f x, -x, -f x}
-    rw [hz, sum_div, ← sum_fiberwise_of_maps_to fun _ ↦ mem_image_of_mem orbit]
-    refine .sum _ (forall_mem_image.2 fun y hy ↦ ?_)
-    have hy_ne : y ≠ 0 := ne_of_mem_erase hy
-    -- The map `f` is odd and `orbit x` is the orbit `x`, `f x`, `f² x`, `f³ x` of `x` under `f`.
-    have h_odd (x : X) : f (-x) = -f x := by rw [← h_sq x, h_sq (f x)]
-    have orbit_map (x : X) : orbit (f x) = orbit x := by grind
-    have orbit_neg (x : X) : orbit (-x) = orbit x := by rw [← h_sq, orbit_map, orbit_map]
-    have f_zero : f 0 = 0 := h_tors _ (by rw [← h_odd, neg_zero])
-    have hfy_ne : f y ≠ 0 := fun h ↦ hy_ne (by simpa [h, f_zero] using h_sq y)
-    have fibre : {x ∈ univ.erase (0 : X) | orbit x = orbit y} = orbit y := by
-      refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-      · simp [← (mem_filter.1 hx).2, orbit]
-      · simp only [orbit, mem_insert, mem_singleton] at hx
-        obtain rfl | rfl | rfl | rfl := hx <;> simp [hy_ne, hfy_ne, orbit_map, orbit_neg]
-    -- A coincidence among the four points would give `-y = y` or `-f y = f y`.
-    have h_card : (orbit y).card = 4 := by
-      have neg_ne : -y ≠ y := mt (h_tors y) hy_ne
-      have neg_map_ne : -f y ≠ f y := mt (h_tors (f y)) hfy_ne
-      exact card_eq_four.2 ⟨y, f y, -y, -f y, by grind⟩
-    have h_neg (x : X) : F (-x) = F x := by rw [← h_sq, h_inv, h_inv]
-    have h_const : ∀ x ∈ orbit y, F x = F y := by simp [orbit, h_inv, h_neg]
-    have fibre_sum : ∑ x ∈ orbit y, F x / 4 = F y := by
-      simp [← sum_div, sum_congr rfl h_const, h_card]
-    simpa only [fibre, fibre_sum] using isIntegral (.orderOf (F y)) (h_order y).orderOf_pos
+  have integral : IsIntegral ℤ z := New.isIntegral_sum_erase_div_four h_tors h_sq h_inv h_order
   -- A rational algebraic integer is an integer.
   obtain ⟨k, hk⟩ : ∃ k : ℤ, k = r ^ b • z :=
     (integral.zsmul _).mem_range_ratCast_iff.1 ⟨_, rational.symm⟩
