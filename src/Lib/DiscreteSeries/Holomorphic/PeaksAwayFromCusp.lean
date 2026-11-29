@@ -474,18 +474,14 @@ private lemma New.Rows.periodic_and_mdifferentiable_transvection {E n : Type} [F
   have x_add (ζ : ℂ) (w : InfinitePlace E) : t w * x ζ w = x (ζ + 1) w := by
     simp only [t_eq, x, transvection_mul _ _ (iso w)]
     ring_nf
-  refine ⟨fun z ↦ ?_, fun z ↦ ?_⟩
+  refine ⟨UpperHalfPlane.periodic_comp_ofComplex (h := 1) ?_, fun z ↦ ?_⟩
   · -- periodicity: `x (z + 1) = t * x z`, and `t` leaves `F` unchanged
-    by_cases hz : 0 < z.im
-    · let z' : ℍ := ⟨z, hz⟩
-      have x_shift : x (z + 1) = fun w ↦ ((t * h z') w : USign s) * b z' w := funext fun w ↦ by
-        rw [← x_add, show x z w = (h z' w : Matrix n n ℂ) * b z' w from x_eq z' w]
-        simp [mul_assoc]
-      calc ((fun z : ℍ ↦ φ (x z)) ∘ ofComplex) (z + 1) = φ (x (z + 1)) := by
-            simp [ofComplex_apply_eq_ite, hz]
-        _ = φ (x z') := by rw [x_shift, φ_shift_eq z', t_fix, f_eq]
-        _ = ((fun z : ℍ ↦ φ (x z)) ∘ ofComplex) z := by simp [ofComplex_apply_eq_ite, hz, z']
-    · simp [hz, ofComplex_apply_eq_ite]
+    intro z
+    have x_shift : x ((z : ℂ) + 1) = fun w ↦ ((t * h z) w : USign s) * b z w := funext fun w ↦ by
+      rw [← x_add, show x z w = (h z w : Matrix n n ℂ) * b z w from x_eq z w]
+      simp [mul_assoc]
+    simpa only [UpperHalfPlane.coe_vadd, Complex.ofReal_one, add_comm (1 : ℂ), x_shift,
+      φ_shift_eq, t_fix] using (f_eq z).symm
   · have φ_analytic : AnalyticAt ℂ φ (x z) := by
       rw [show x z = fun w ↦ (h z w : Matrix n n ℂ) * b z w from funext (x_eq z)]
       exact φ_an z
