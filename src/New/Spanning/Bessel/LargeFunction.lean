@@ -834,6 +834,41 @@ lemma isBesselFunction_besselAverage (h_cont : Continuous rep) (hv_norm : ‖v�
       Complex.exp_zero, one_smul] at h
     exact h
 
+/-- The reproducing identity of the coefficient `c_λ = l.dsCoeffInFrame` of a parameter `l` with
+large gap and formal degree `deg`: `∫ deg c_λ(a⁻¹) c_λ(g a) da = c_λ(g)` for all `g` in `G₁`. -/
+lemma integral_formalDegree_mul_dsCoeffInFrame_mul (h_gap : l.HasLargeGap excess) (g : 𝔰.G₁) :
+    ∫ a : 𝔰.G₁, l.formalDegree * l.dsCoeffInFrame a⁻¹ * l.dsCoeffInFrame (g * a) =
+      l.dsCoeffInFrame g := by
+  have h_kernel : IsIdempotentKernel fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g :=
+    isIdempotentKernel_dsCoeffInFrame h_gap
+  have h_deg : (l.formalDegree : ℂ) ≠ 0 := ofReal_ne_zero.2 (formalDegree_pos h_gap).ne'
+  have h_one : l.dsCoeffInFrame (1 : 𝔰.G₁) = 1 := by
+    rw [dsCoeffInFrame, show frameEquiv (ε := ε) 1 = 1 from frameEquiv.map_one]
+    exact dsCoeff_one
+  have h_product := h_kernel.integral_inv_mul_translate g 1
+  simp only [mul_one, h_one, div_mul_cancel₀ _ h_deg] at h_product
+  rw [← mul_right_inj' h_deg, ← h_product, ← integral_const_mul]
+  exact integral_congr_ae (.of_forall fun a ↦ mul_left_comm ..)
+
+/-- For a parameter `l` with large gap, convolution with the kernel `deg c_λ` (formal degree times
+coefficient `c_λ = l.dsCoeffInFrame`) reproduces the integrand of `besselAverage` at each `s` in
+`R`: `∫ deg c_λ(a⁻¹) besselIntegrand(y a, s) da = besselIntegrand(y, s)`. -/
+lemma integral_formalDegree_smul_besselIntegrand_mul (h_gap : l.HasLargeGap excess) (y : 𝔰.G₁)
+    (s : 𝔰.besselGraph) :
+    ∫ a : 𝔰.G₁, (l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s =
+      besselIntegrand l rep x v y s := by
+  have h_eq (a : 𝔰.G₁) :
+      (l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s =
+        (l.formalDegree * l.dsCoeffInFrame a⁻¹ *
+          l.dsCoeffInFrame (x⁻¹ * (s.val.fst * y) * a)) •
+          (wave (-simpleRootSum s.val.fst) • (besselValueRep rep s.val.snd⁻¹).val v) := by
+    dsimp only [besselIntegrand]
+    rw [smul_smul, ← mul_assoc s.val.fst y a, ← mul_assoc x⁻¹]
+  simp_rw [h_eq]
+  rw [integral_smul_const,
+    integral_formalDegree_mul_dsCoeffInFrame_mul h_gap (x⁻¹ * (s.val.fst * y))]
+  rfl
+
 /-- Let `rep` be a continuous unitary representation of `H` on `ℂ^I`, `v` a unit vector of `ℂ^I`,
 `x` a point of `G₁`, and `l = 2λ` a parameter with coefficient `c_λ = l.dsCoeffInFrame`, formal
 degree `deg` and large gap. Let `W = besselAverage l rep x v`. Then convolution with the idempotent
@@ -844,35 +879,10 @@ lemma convolve_besselAverage (h_cont : Continuous rep) (hv_norm : ‖v‖ = 1)
       besselAverage l rep x v := by
   have : ContinuousMul 𝔰.G₁ := continuousMul_G₁
   have : ContinuousInv 𝔰.G₁ := continuousInv_G₁
-  -- Exchange the two integrals and use the product formula of the kernel `deg * c_λ`.
+  funext y
+  -- The double integral converges, by the covering bound and the integrability of the kernel.
   have h_kernel : IsIdempotentKernel fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g :=
     isIdempotentKernel_dsCoeffInFrame h_gap
-  have h_reprod (g : 𝔰.G₁) :
-      ∫ a : 𝔰.G₁, l.formalDegree * l.dsCoeffInFrame a⁻¹ * l.dsCoeffInFrame (g * a) =
-        l.dsCoeffInFrame g := by
-    have h_deg : (l.formalDegree : ℂ) ≠ 0 := ofReal_ne_zero.2 (formalDegree_pos h_gap).ne'
-    have h_one : l.dsCoeffInFrame (1 : 𝔰.G₁) = 1 := by
-      rw [dsCoeffInFrame, show frameEquiv (ε := ε) 1 = 1 from frameEquiv.map_one]
-      exact dsCoeff_one
-    have h_product := h_kernel.integral_inv_mul_translate g 1
-    simp only [mul_one, h_one, div_mul_cancel₀ _ h_deg] at h_product
-    rw [← mul_right_inj' h_deg, ← h_product, ← integral_const_mul]
-    exact integral_congr_ae (.of_forall fun a ↦ mul_left_comm ..)
-  funext y
-  have h_reprod_integrand (s : 𝔰.besselGraph) :
-      ∫ a : 𝔰.G₁, (l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s =
-        besselIntegrand l rep x v y s := by
-    have h_eq (a : 𝔰.G₁) :
-        (l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s =
-          (l.formalDegree * l.dsCoeffInFrame a⁻¹ *
-            l.dsCoeffInFrame (x⁻¹ * (s.val.fst * y) * a)) •
-            (wave (-simpleRootSum s.val.fst) • (besselValueRep rep s.val.snd⁻¹).val v) := by
-      dsimp only [besselIntegrand]
-      rw [smul_smul, ← mul_assoc s.val.fst y a, ← mul_assoc x⁻¹]
-    simp_rw [h_eq]
-    rw [integral_smul_const, h_reprod (x⁻¹ * (s.val.fst * y))]
-    rfl
-  -- The double integral converges, by the covering bound and the integrability of the kernel.
   have h_ker_cont : Continuous fun a : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame a⁻¹ :=
     continuous_const.fun_mul (continuous_dsCoeffInFrame.comp continuous_inv)
   have h_int : Integrable (Function.uncurry fun (a : 𝔰.G₁) (s : 𝔰.besselGraph) ↦
@@ -896,8 +906,9 @@ lemma convolve_besselAverage (h_cont : Continuous rep) (hv_norm : ‖v‖ = 1)
             (continuous_eNorm.comp h_ker_cont).measurable)]
         exact mul_lt_top h_kernel.integrable.comp_inv.hasFiniteIntegral
           (mul_lt_top ofReal_lt_top (besselBallVolume_ne_top x).lt_top)
+  -- Exchange the two integrals and use the product formula of the kernel `deg * c_λ`.
   simp only [besselAverage, convolve, ← integral_smul, integral_integral_swap h_int,
-    h_reprod_integrand]
+    integral_formalDegree_smul_besselIntegrand_mul x h_gap y]
 
 /-- For a unit vector `v`, the norm of `besselAverage l rep x v y` is at most the integral of
 `|c_λ(x⁻¹ s y)|` over `s` in `R`, where `c_λ = l.dsCoeffInFrame`. -/

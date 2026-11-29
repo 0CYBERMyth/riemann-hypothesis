@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.IsAlgClosed.Classification
 import Mathlib.RingTheory.Algebraic.Cardinality
 import Mathlib.RingTheory.Localization.Cardinality
 import Mathlib.Tactic.Algebraize
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 public import Lib.Speed
 
 /-!
@@ -71,20 +72,9 @@ lemma New.exists_ringEquiv_extend {L : Type} {K : Type*} [Field L] [IsAlgClosed 
     simpa using cardinal_eq_cardinal_transcendence_basis_of_aleph0_lt _ ht mk_le_aleph0
       (h_uncountable.trans_eq h_mk)
   obtain ⟨e⟩ : Nonempty (s ≃ t) := Cardinal.eq.1 (by rw [← hs_card, ← ht_card, h_mk])
-  -- Algebraic independence identifies the two generated subalgebras with polynomial rings.
-  -- Renaming variables along the bijection gives the isomorphism over `K` that extends to
-  -- the algebraic closures. Compatibility with the embeddings follows from `K`-linearity.
-  let Ks : Subalgebra K ℂ := Algebra.adjoin K (Set.range (Subtype.val : s → ℂ))
-  let Kt : Subalgebra K L := Algebra.adjoin K (Set.range (Subtype.val : t → L))
-  let φ : Ks ≃ₐ[K] Kt :=
-    hs.1.aevalEquiv.symm.trans ((MvPolynomial.renameEquiv K e).trans ht.1.aevalEquiv)
-  have : IsAlgClosure Ks ℂ := isAlgClosure_of_transcendence_basis Subtype.val hs
-  have : IsAlgClosure Kt L := isAlgClosure_of_transcendence_basis Subtype.val ht
-  refine ⟨IsAlgClosure.equivOfEquiv ℂ L φ.toRingEquiv, fun a ↦ ?_⟩
-  -- `f` and `g` are the structure maps of the `K`-algebras `ℂ` and `L`
-  calc _ = algebraMap Kt L (φ (algebraMap K Ks a)) :=
-      IsAlgClosure.equivOfEquiv_algebraMap ℂ L φ.toRingEquiv (algebraMap K Ks a)
-    _ = g a := by rw [φ.commutes]; rfl
+  -- The bijection of transcendence bases extends to a field isomorphism over `K`.
+  obtain ⟨σ, hσ, -⟩ := hs.exists_ringEquiv_comp_algebraMap ht (RingEquiv.refl K) e
+  exact ⟨σ, fun a ↦ RingHom.congr_fun hσ a⟩
 
 end ExtendEmbedding
 

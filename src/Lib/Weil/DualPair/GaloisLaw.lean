@@ -113,13 +113,8 @@ lemma forall_valuation_eq_one_iff_mul_mem_Ô {F : Type*} [Field F] [NumberField 
   · intro ht z
     simp [mem_Ô, map_mul, ht]
   · intro h_dual w
-    have h_single (z : 𝔸f F) (x : LocField w) :
-        z * singleAdele w x ∈ Ô F ↔ Valued.v (x * z w) ≤ 1 := by
-      rw [mem_Ô, ← and_forall_ne w]
-      -- `map_mul` would split `Valued.v (x * z w)`, so it is left out.
-      simp +contextual [mul_comm x, -map_mul]
     have h_local (x : LocField w) : Valued.v (x * t w) ≤ 1 ↔ Valued.v x ≤ 1 := by
-      rw [← h_single, h_dual, ← one_mul (singleAdele w x), h_single]
+      rw [← mul_singleAdele_mem_Ô, h_dual, ← one_mul (singleAdele w x), mul_singleAdele_mem_Ô]
       simp
     -- Test this with `x = 1` and with the inverse of a uniformiser.
     refine LE.le.eq_of_not_lt (by simpa using (h_local 1).2 (by simp)) ?_
