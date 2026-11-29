@@ -2,6 +2,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Places.HaarCharacter
 import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
@@ -542,6 +543,24 @@ lemma adeleNorm_locIdele (w : FinPlace L) (y : (LocField w)ˣ) :
       simp_all [e, DFunLike.ext_iff, ← and_forall_ne w, adeleMap_apply, eq_comm]
     -- Take norms and look at `v`, where the norm of `e`, a power of the idempotent, is `1`.
     simpa [e, adeleNorm_finAdeleIncl, hv] using congrArg (adeleNorm K L · v) e_mul
+
+variable (K L) in
+/-- The norm group in the finite ideles of a number field is open. -/
+lemma isOpen_range_finite_idele_norm :
+    IsOpen ((Units.map (adeleNorm K L)).range : Set (𝔸f K)ˣ) := by
+  -- The pullback of the full norm group along the inclusion of finite ideles is open.
+  let U := (TauCeti.GlobalNumberFields.ideleNormMap K L).toMonoidHom.range.comap
+    (NumberField.IdeleGroup.ofFiniteIdele (𝓞 K) K)
+  have hU : IsOpen (U : Set (𝔸f K)ˣ) :=
+    (TauCeti.GlobalNumberFields.isOpen_range_ideleNormMap K L).preimage
+      (NumberField.IdeleGroup.continuous_ofFiniteIdele (𝓞 K) K)
+  -- The finite part of a full norm is the norm of the finite part.
+  refine Subgroup.isOpen_mono ?_ hU
+  rintro x ⟨z, hz⟩
+  refine ⟨NumberField.IdeleGroup.toFiniteIdele (𝓞 L) L z, Units.ext ?_⟩
+  change adeleNorm K L _ = x.val
+  rw [adeleNorm_eq_finiteAdeleNorm]
+  simpa using congrArg (fun a : NumberField.IdeleGroup (𝓞 K) K ↦ a.val.2) hz
 
 /-- If every component of the finite idele `y` of `L` is a unit of the local integers, that is, `y`
 is in `idelesUnitOff ∅`, then every component of its norm to `K` has valuation `1`. -/
