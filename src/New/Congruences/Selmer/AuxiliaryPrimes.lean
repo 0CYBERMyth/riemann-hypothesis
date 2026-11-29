@@ -150,10 +150,9 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
   let log : (IsLocalRing.ResidueField (LocInt P))ˣ →* Multiplicative (ZMod q) :=
     monoidHomOfForallMemZpowers h_gen h_order_dvd
   have h_log : log g = ofAdd 1 := monoidHomOfForallMemZpowers_apply_gen h_gen h_order_dvd
-  have hu_res : v.unitPartResidue (uniformizer P) hπ u = g := v.unitPartResidue_coe _ _ ⟨u, hu⟩
-  refine ⟨log.comp (v.unitPartResidue (uniformizer P) hπ), (congrArg log hu_res).trans h_log,
-    fun t ht ↦ (congrArg log (h_residue_one t ht)).trans (map_one log), ?_⟩
-  intro t ht
+  let lg := log.comp (v.unitPartResidue (uniformizer P) hπ)
+  have hlg_u : lg u = ofAdd 1 := (congrArg log (v.unitPartResidue_coe _ _ ⟨u, hu⟩)).trans h_log
+  refine ⟨lg, hlg_u, fun t ht ↦ (congrArg log (h_residue_one t ht)).trans (map_one log), fun t ht ↦ ?_⟩
   -- The reduced unit part is a power of g whose k-th power is one.
   obtain ⟨e, he⟩ : ∃ e : ℤ, g ^ e = v.unitPartResidue (uniformizer P) hπ t := h_gen _
   have vanishes : g ^ (e * (k : ℤ)) = 1 := by
@@ -163,10 +162,8 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
     simpa only [h_order, Nat.cast_mul] using orderOf_dvd_iff_zpow_eq_one.mpr vanishes
   have hk_ne : k ≠ 0 := fun h ↦ P.one_lt_q.ne' (by simpa [h] using hk)
   have hq_dvd : (q : ℤ) ∣ e := Int.dvd_of_mul_dvd_mul_right (Int.natCast_ne_zero.2 hk_ne) h_dvd
-  change log (v.unitPartResidue (uniformizer P) hπ t) = 1
-  rw [← he, map_zpow, h_log]
-  apply orderOf_dvd_iff_zpow_eq_one.mp
-  simpa only [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one] using hq_dvd
+  rw [show lg t = log (g ^ e) from congrArg log he.symm, map_zpow, h_log]
+  simpa only [← orderOf_dvd_iff_zpow_eq_one, orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one] using hq_dvd
 
 /-- Let `σ` be a Frobenius at a place above `P`, with `P.q = 1 + n * k`. If `σ` fixes an `n`-th root
 of a `T`-unit `u`, where `P ∉ T`, then `u ^ k ≡ 1` modulo `P`. -/
