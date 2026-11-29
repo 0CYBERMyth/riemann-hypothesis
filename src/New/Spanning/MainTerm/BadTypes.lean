@@ -10,8 +10,9 @@ import TauCeti.NumberTheory.SecondMoment.AllowedLabel
 
 This file bounds the share of the bad types for tuples of polynomials over fields with q elements.
 A label is a monic squarefree polynomial of degree `r` that does not vanish at `0`. The file
-counts the monic polynomials that are not allowed and the primitive polynomials. It then bounds
-the coefficient at the identity of one minus the sum of the idempotents of the good tuples.
+bounds from below the weighted number of allowed polynomials and counts the primitive polynomials.
+It then bounds the coefficient at the identity of one minus the sum of the idempotents of the good
+tuples.
 
 ## Main definitions and results
 
@@ -51,23 +52,6 @@ private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c :
   simp only [IsAllowedPolynomial, IsLabel, TauCeti.SecondMoment.isAllowedLabel_iff,
     TauCeti.SecondMoment.isLabel_iff]
   tauto
-
-open scoped Classical in
-/-- Over a field `k` with `q` elements, at most `(1 + M + r) q ^ (r - 1)` monic polynomials of
-degree `r` are not allowed polynomials (`IsAllowedPolynomial M r`). Such a polynomial either fails
-to be a label, or has a root `x` in `k` with `x ^ M = 1`. -/
-lemma New.card_not_isAllowedPolynomial_le (k : Type*) [Field k] [Finite k] (M : ℕ) [NeZero M]
-    (r : ℕ) :
-    #{c ∈ monicsOfDegree k r | ¬IsAllowedPolynomial M r c} ≤
-      (1 + M + r) * Nat.card k ^ (r - 1) := by
-  have hset : (({c ∈ monicsOfDegree k r | ¬IsAllowedPolynomial M r c} : Finset k[X]) : Set k[X]) =
-      {c : k[X] | c.Monic ∧ c.natDegree = r ∧ ¬TauCeti.SecondMoment.IsAllowedLabel M c} := by
-    ext c
-    simp only [coe_filter, Set.mem_ofPred_eq, monicsOfDegree, Set.mem_toFinset,
-      isAllowedPolynomial_iff]
-    tauto
-  rw [← Set.ncard_coe_finset, hset]
-  exact TauCeti.SecondMoment.ncard_monic_not_isAllowedLabel_le (NeZero.ne M) r
 
 open scoped Classical in
 /-- Over a field `k` with `q` elements and for `r ≠ 0`, there are at least `φ (q ^ r - 1) / r`

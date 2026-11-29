@@ -3,6 +3,7 @@ module
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Mollifier
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.Hadamard
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.PNatToNat
 import Mathlib.Topology.Separation.CompletelyRegular
@@ -414,14 +415,13 @@ for `x > 0`. -/
 lemma exists_abs_gaussianMonomial_le_rpow {A : ℝ} (hA : 0 < A) :
     ∃ C > (0 : ℝ), ∀ x > (0 : ℝ), |gaussianMonomial j x| ≤ C * x ^ (-A) := by
   refine ⟨3 * A ^ A, by positivity, fun x hx ↦ (norm_gaussianMonomial_le hx.le).trans ?_⟩
-  -- From `x / A ≤ e^(x / A)` we get `(x / A) ^ A ≤ e^x`.
-  have h_pow : (x / A) ^ A ≤ rexp x := by
-    grw [le_exp_of_log_le (log_le_self (div_pos hx hA).le), ← Real.exp_mul,
-      div_mul_cancel₀ x hA.ne']
-  calc 3 * rexp (-x) ^ 2 ≤ 3 * ((x / A) ^ A)⁻¹ := by
-        grw [pow_le_of_le_one (exp_nonneg _) (by simp [hx.le]) two_ne_zero, Real.exp_neg, ← h_pow]
-    _ = 3 * A ^ A * x ^ (-A) := by
-      rw [div_rpow hx.le hA.le, inv_div, rpow_neg hx.le, div_eq_mul_inv, mul_assoc]
+  -- At scale `x / A`, the linear bound `x / A ≤ exp (x / A)` gives the inverse-power bound.
+  have h_decay : rexp (-x) ≤ (A / x) ^ A := by
+    rw [TauCeti.exp_neg_le_rpow_iff (by positivity) hA, Real.exp_neg, ← inv_div x A]
+    exact inv_anti₀ (div_pos hx hA) (by linarith [Real.add_one_le_exp (x / A)])
+  calc 3 * rexp (-x) ^ 2 ≤ 3 * (A / x) ^ A := by
+        grw [pow_le_of_le_one (exp_nonneg _) (by simp [hx.le]) two_ne_zero, h_decay]
+    _ = _ := by rw [div_rpow hA.le hx.le, rpow_neg hx.le, div_eq_mul_inv, mul_assoc]
 
 /-- For `A > 0`, `u > 0` and positive integers `n`, `m` we have
 `u |w(n u)| |w(m u)| ≪_A u ^ (1 - 2 A) (n m) ^ (-A)`, with `w = gaussianMonomial j` the weight
