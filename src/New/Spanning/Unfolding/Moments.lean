@@ -470,6 +470,23 @@ lemma le_sourceDim_div_of_card_nsmul_le {y : ℝ}
     ← div_eq_inv_mul] at h_le
   exact le_of_mul_le_mul_left h_le (Nat.cast_pos.2 Nat.card_pos)
 
+/-- Suppose `HasAmplitudeBlocks`. For `s` in `S.reducedImage besselS` we have
+`P* ρ(s) P - r_ψ(s) = (P* P - 1) r_ψ(s)` with `r_ψ(s) = S.besselTranslate s`, so this operator has
+the Hilbert–Schmidt norm of `P* P - 1`. -/
+private lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sub_one_eq [HasPrimitiveRoot5040 E]
+    (hP : S.HasAmplitudeBlocks ρ P) {s : S.ResidueGL} (hs : s ∈ S.reducedImage besselS) :
+    hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1) =
+      hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
+  have h_right : P.adjoint ∘ₗ ρ s ∘ₗ P = (P.adjoint ∘ₗ P) ∘ₗ S.besselTranslate s := by
+    simpa [End.one_eq_id] using hP.adjoint_comp_rep_mul_right 1 hs
+  calc hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1)
+    _ = hilbertSchmidtNorm (S.besselTranslate s⁻¹ ∘ₗ (P.adjoint ∘ₗ P - 1).adjoint) := by
+      rw [hilbertSchmidtNorm_besselTranslate_comp (inv_mem hs), hilbertSchmidtNorm_adjoint]
+    _ = hilbertSchmidtNorm ((P.adjoint ∘ₗ P - 1) ∘ₗ S.besselTranslate s) := by
+      rw [← adjoint_besselTranslate, ← LinearMap.adjoint_comp, hilbertSchmidtNorm_adjoint]
+    _ = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
+      rw [h_right, LinearMap.sub_comp, End.one_eq_id, LinearMap.id_comp]
+
 /-- **Near isometry.** Let `S` be admissible filling data for a unitary group `G` over the CM field
 `E`, which contains a primitive `5040`-th root of unity, and let `Ḡ = S.ResidueGL` be the product of
 the general linear groups over the residue fields at the chosen places above the two level primes
@@ -487,18 +504,10 @@ theorem HasAmplitudeBlocks.hilbertSchmidtNorm_sub_one_sq_le [HasPrimitiveRoot504
     hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1) ^ 2 ≤ S.sourceDim / S.b ^ 12 := by
   classical
   -- For `s ∈ R̄₀` we have `P_s - r_ψ(s) = (P* P - 1) r_ψ(s)`, which has the norm of `P* P - 1`.
-  set D : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := P.adjoint ∘ₗ P - 1 with hD
+  set D : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := P.adjoint ∘ₗ P - 1
   have h_eq (s : S.ResidueGL) (hs : s ∈ S.reducedImage besselS) :
-      hilbertSchmidtNorm D = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
-    have h_right : P.adjoint ∘ₗ ρ s ∘ₗ P = (P.adjoint ∘ₗ P) ∘ₗ S.besselTranslate s := by
-      simpa [End.one_eq_id] using hP.adjoint_comp_rep_mul_right 1 hs
-    calc hilbertSchmidtNorm D
-      _ = hilbertSchmidtNorm (S.besselTranslate s⁻¹ ∘ₗ D.adjoint) := by
-        rw [hilbertSchmidtNorm_besselTranslate_comp (inv_mem hs), hilbertSchmidtNorm_adjoint]
-      _ = hilbertSchmidtNorm (D ∘ₗ S.besselTranslate s) := by
-        rw [← adjoint_besselTranslate, ← LinearMap.adjoint_comp, hilbertSchmidtNorm_adjoint]
-      _ = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
-        rw [h_right, hD, LinearMap.sub_comp, End.one_eq_id, LinearMap.id_comp]
+      hilbertSchmidtNorm D = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) :=
+    hP.hilbertSchmidtNorm_sub_one_eq hs
   refine le_sourceDim_div_of_card_nsmul_le ?_
   calc #{s : S.ResidueGL | s ∈ S.reducedImage besselS} • hilbertSchmidtNorm D ^ 2
     _ ≤ ∑ s with s ∈ S.reducedImage besselS,
