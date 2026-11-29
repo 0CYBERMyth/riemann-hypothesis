@@ -482,9 +482,9 @@ theorem exists_big_cell_decomp {A : Type} [Field A] [StarRing A] [TraceOne A] {T
   exact ⟨u, hu, u', hu', p, σ, hσ, h_eq⟩
 
 /-- Let `y'` be in the unipotent group `𝖴`, let `σ`, `τ` fix all hyperbolic pairs, and let
-`w_p σ y' = y w_q τ`, where `w_p` sends `e_a` to `p a • e*_a`. Apply both sides to `e_b`: the column
-of `y` at `e*_b`, times `q b`, has the entry `p a * y' (e_a, e_b)` at `e*_a` and `0` at the other
-indices. -/
+`w_p σ y' = y w_q τ`, where `w_p` sends `e_a` to `p a • e*_a`. Then the column of `y` at `e*_b`,
+times `q b`, has the entry `p a * y' (e_a, e_b)` at `e*_a` and `0` at the other indices (compare
+both sides at `e_b`). -/
 private lemma big_cell_column_entry {τ y y' : T.G} (hσ : σ ∈ floorGroup 𝔰.ϱ)
     (hτ : τ ∈ floorGroup 𝔰.ϱ) (hy' : y' ∈ T.besselU)
     (h_eq : weylElem 𝔰.ϱ p * (σ * y') = y * (weylElem 𝔰.ϱ q * τ)) (b : Fin 𝔰.ϱ)
