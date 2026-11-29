@@ -202,12 +202,15 @@ lemma coe_lineElement_inv :
 
 variable {w : FinPlace E} {i : n} {g h : GL n (LocField w)} {k l : localIntGL n w}
 
+/-- Every entry of a matrix in `localIntGL n w` has valuation at most `1`. -/
 lemma v_le_one_of_mem_localIntGL (hg : g ∈ localIntGL n w) (a b : n) : v (g a b) ≤ 1 :=
   (mem_intGL.1 hg).1 a b
 
+/-- The reduction `reduceGL` takes a product in `GL_n(𝒪)` to the product of the reductions. -/
 lemma reduceGL_mul (k l : localIntGL n w) :
     reduceGL (k * l : localIntGL n w) = reduceGL k * reduceGL l := reduceGL.map_mul k l
 
+/-- The reduction `reduceGL` takes an inverse in `GL_n(𝒪)` to the inverse of the reduction. -/
 lemma reduceGL_inv (k : localIntGL n w) : reduceGL (k⁻¹ : localIntGL n w) = (reduceGL k)⁻¹ :=
   reduceGL.map_inv k
 
@@ -272,6 +275,7 @@ lemma mul_inv_mem_hyperplaneStabilizer : l.val * k.val⁻¹ ∈ hyperplaneStabil
 lemma v_mul_uniformizer_lt_one_iff {x : LocField w} : v (x * (uniformizer w).1) < 1 ↔ v x ≤ 1 := by
   rw [← v_uniformizer_inv_mul_le_one_iff, mul_comm x, inv_mul_cancel_left₀ (uniformizer w).ne_zero]
 
+/-- The uniformiser of `w` has valuation less than `1`. -/
 lemma v_uniformizer_lt_one : v (uniformizer w).val < 1 := by
   rw [← one_mul (uniformizer w).val, v_mul_uniformizer_lt_one_iff, map_one]
 
@@ -329,6 +333,7 @@ lemma reduceGL_liftMatrix {M : Matrix n n (ResField w)} (hM_det : M.det ≠ 0) :
   obtain ⟨k, hk⟩ := reduceGL_surjective (GeneralLinearGroup.mkOfDetNeZero M hM_det)
   exact Function.invFun_eq (f := fun k : localIntGL n w ↦ (reduceGL k).1) ⟨k, congrArg Units.val hk⟩
 
+/-- The reduction of `liftMatrix g.val` is `g`, for `g` in `GL_n` of the residue field. -/
 lemma reduceGL_liftMatrix_val (g : GL n (ResField w)) : reduceGL (liftMatrix g.val) = g :=
   Units.ext (reduceGL_liftMatrix g.det_ne_zero)
 
@@ -356,6 +361,7 @@ lemma reduceGL_liftMatrix_updateCol (hz : z i = 1) :
     (reduceGL (liftMatrix (updateCol 1 i z))).val = updateCol 1 i z :=
   reduceGL_liftMatrix (by simp [det_updateCol_one, hz])
 
+/-- If `z i = 1`, the column `i` of the reduction of the lift of `updateCol 1 i z` is `z`. -/
 lemma col_reduceGL_liftMatrix_updateCol (hz : z i = 1) :
     (reduceGL (liftMatrix (updateCol 1 i z))).val.col i = z :=
   funext fun _ ↦ by simp [reduceGL_liftMatrix_updateCol hz]
@@ -452,12 +458,16 @@ def sphericalMean : Module.End ℂ W := ρ.asAlgebraHom (sphericalMeanElement n 
 def lineTranslate (y : W) (z : n → ResField w) : W :=
   ρ (Function.invFun (fun k : localIntGL n w ↦ (reduceGL k).val.col i) z).val y
 
+/-- The element `lineHecke w i` of the group algebra acts on `ρ` as `lineRaise i ρ`. -/
 lemma asAlgebraHom_lineHecke : ρ.asAlgebraHom (lineHecke w i) = lineRaise i ρ :=
   asAlgebraHom_doubleCosetSum (isHeckeFunction_indicator_doubleCoset w i (lineElement w i)).1
 
+/-- The element `lineHeckeLower w i` of the group algebra acts on `ρ` as `lineLower i ρ`. -/
 lemma asAlgebraHom_lineHeckeLower : ρ.asAlgebraHom (lineHeckeLower w i) = lineLower i ρ :=
   asAlgebraHom_doubleCosetSum (isHeckeFunction_indicator_doubleCoset w i (lineElement w i)⁻¹).1
 
+/-- The element `sphericalMeanElement n w` of the group algebra acts on `ρ` as
+`sphericalMean ρ`. -/
 lemma asAlgebraHom_sphericalMeanElement :
   ρ.asAlgebraHom (sphericalMeanElement n w) = sphericalMean ρ := rfl
 
@@ -471,10 +481,14 @@ variable {E n : Type} [Field E] [NumberField E] [Fintype n] [DecidableEq n] {w :
 variable {W : Type} [AddCommGroup W] [Module ℂ W] {ρ : Representation ℂ (GL n (LocField w)) W}
   {y : W}
 
+/-- The operator `lineRaise i ρ` takes a vector fixed by `lineStabilizer w i` to one fixed by
+`lineStabilizer w i`. -/
 lemma lineRaise_mem (hy : y ∈ levelSpace ρ (lineStabilizer w i)) :
     lineRaise i ρ y ∈ levelSpace ρ (lineStabilizer w i) :=
   (isHeckeFunction_indicator_doubleCoset w i (lineElement w i)).heckeFun_mem hy
 
+/-- The operator `lineLower i ρ` takes a vector fixed by `lineStabilizer w i` to one fixed by
+`lineStabilizer w i`. -/
 lemma lineLower_mem (hy : y ∈ levelSpace ρ (lineStabilizer w i)) :
     lineLower i ρ y ∈ levelSpace ρ (lineStabilizer w i) :=
   (isHeckeFunction_indicator_doubleCoset w i (lineElement w i)⁻¹).heckeFun_mem hy
@@ -768,6 +782,7 @@ structure KeepsLineMod (i : n) (g : GL n (LocField w)) : Prop where
   /-- The reduction has the block shape `(∗ ∗; 0 g')` with `g'` invertible. -/
   keepsLine : KeepsLine i (g.val.map residueOrZero)
 
+/-- If `g` and `h` are integral and keep the line of `e_i` modulo `w`, then so does `g * h`. -/
 lemma KeepsLineMod.mul (hg : KeepsLineMod i g) (hh : KeepsLineMod i h) :
     KeepsLineMod i (g * h) where
   v_le_one a b := (v_matrix_mul_le hg.v_le_one hh.v_le_one a b).trans_eq (one_mul 1)
@@ -812,6 +827,8 @@ lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
       simp [toSquareBlockProp_def, diagonal_apply, Matrix.one_apply, ha, h_one]
     simp [h_block]
 
+/-- If `g` and `h` keep the line of `e_i` modulo `w` and one of them has a vanishing residue in the
+`(i, i)` entry, then their product keeps the line and has a vanishing residue there too. -/
 private lemma KeepsLineMod.mul_residue_eq_zero {g h : GL n (LocField w)}
     (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
     (h_zero : residueOrZero (g i i) = 0 ∨ residueOrZero (h i i) = 0) :
