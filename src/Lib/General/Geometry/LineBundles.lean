@@ -217,9 +217,9 @@ def H0 : Submodule R (ι → PointFn X) where
     simp [IsSection, PointFn.IsRegularOn, HSMul.hSMul, SMul.smul]
     grind
 
-variable {R} in
+variable {L R} in
 /-- A global section in `H0` has regular components satisfying the transition equations. -/
-lemma H0.isSection_val {L : LineBundle X ι} (s : L.H0 R) : L.IsSection s.val :=
+lemma H0.isSection_val (s : L.H0 R) : L.IsSection s.val :=
   s.property.1
 
 end LineBundle
