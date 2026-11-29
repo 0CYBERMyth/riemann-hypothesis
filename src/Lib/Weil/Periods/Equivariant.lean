@@ -129,51 +129,6 @@ lemma leviPart_snd_eq_one {r : Y.besselGroup} (hr : (r : G E ε).2 = 1) :
 
 /-! ### The character `ψ_U` -/
 
-/-- The part of degree `d` of a matrix on the basis of `V`: it keeps the entries `(b, a)` with
-`gradeOf b = gradeOf a + d` and replaces the others by `0`. -/
-def degreePart (d : ℤ) : Matrix ι ι (𝔸 E) →+ Matrix ι ι (𝔸 E) where
-  toFun A := of fun b a ↦ if Y.gradeOf b = Y.gradeOf a + d then A b a else 0
-  map_zero' := Matrix.ext fun b a ↦ by simp
-  map_add' A B := Matrix.ext fun b a ↦ by
-    by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
-
-omit [Fintype X] in
-lemma degreePart_apply (d : ℤ) (A : Matrix ι ι (𝔸 E)) (b a : ι) :
-    Y.degreePart d A b a = if Y.gradeOf b = Y.gradeOf a + d then A b a else 0 := rfl
-
-omit [Fintype X] in
-/-- A matrix that raises grades by at least `d'` has no part of degree `d < d'`. -/
-lemma degreePart_eq_zero {d d' : ℤ} {A : Matrix ι ι (𝔸 E)}
-    (hA : HasDegreeGe Y.gradeOf Y.gradeOf d' A) (hd : d < d') : Y.degreePart d A = 0 := by
-  refine Matrix.ext fun b a ↦ ?_
-  rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ hA b a (by omega)
-
-omit [Fintype X] in
-lemma degreePart_one {d : ℤ} (hd : d ≠ 0) : Y.degreePart d 1 = 0 := by
-  refine Matrix.ext fun b a ↦ ?_
-  rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ one_apply_ne (by rintro rfl; omega)
-
-omit [Fintype X] in
-/-- If the matrices of `u` and `u'` in rational coordinates differ from `1` by terms raising
-grades by at least `d > 0`, their degree-`d` parts add under multiplication.
-The cross term raises grades by at least `d + d`. -/
-lemma degreePart_ratCoordMatrix_mul {d : ℤ} (hd : 0 < d) {u u' : G E ε}
-    (hu : HasDegreeGe Y.gradeOf Y.gradeOf d (V.ratCoordMatrix u - 1))
-    (hu' : HasDegreeGe Y.gradeOf Y.gradeOf d (V.ratCoordMatrix u' - 1)) :
-    Y.degreePart d (V.ratCoordMatrix (u * u')) =
-      Y.degreePart d (V.ratCoordMatrix u) + Y.degreePart d (V.ratCoordMatrix u') := by
-  have h_high : HasDegreeGe Y.gradeOf Y.gradeOf (d + d)
-      ((V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1)) := hu.mul hu' le_rfl
-  have h_expand : V.ratCoordMatrix (u * u') =
-      (V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1) +
-        (V.ratCoordMatrix u + V.ratCoordMatrix u') - 1 := by
-    rw [map_mul]
-    noncomm_ring
-  rw [h_expand, map_sub, map_add, map_add, Y.degreePart_eq_zero h_high (by omega),
-    Y.degreePart_one hd.ne', zero_add, sub_zero]
-
 omit [Fintype X] in
 /-- The shift `𝔢` lowers grades by `2`: its entry `(a, b)` vanishes unless
 `gradeOf b = gradeOf a + 2`. -/
