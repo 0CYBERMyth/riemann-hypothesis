@@ -419,6 +419,9 @@ lemma lineBasis_naturality (T : TotalH ((restrictAlong φ).obj M.functor) M'.fun
   change comp (map (restrictAlong π') (comp (map (restrictAlong φ) x) T))
         (M'.lineBasis i).toTotalH =
       comp (map (restrictAlong ψ) (comp (map (restrictAlong π) x) (M.lineBasis i).toTotalH))
+        -- `(… :)` elaborates `map … T` on its own first: compared with the expected type while a
+        -- functor of `T` is still unknown, it fails and is retried at each unfolding step of
+        -- `Abelian.Ext`.
         (map (restrictAlong π') T :)
   rw [map_comp_assoc, map_comp_assoc, map_restrictAlong_restrictAlong,
     map_restrictAlong_restrictAlong]

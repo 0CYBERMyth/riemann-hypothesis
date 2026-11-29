@@ -283,6 +283,9 @@ def mulClassOp {N N' K P : AbFunctor (TestOver A)} [HasFlatValues N]
   -- pull back along `π`, multiply by `ξ`, pull back along `p`
   app t :=
     (pullbackAlong (t.toTestOver.whiskerLeft p)).comp
+      -- `(… :)` elaborates the restriction of `ξ` on its own first: compared with the expected
+      -- type while a functor is still unknown, it fails and is retried at each unfolding step of
+      -- `Abelian.Ext`.
       ((t.theory.mulClass (S := t.toTestOver ⋙ N)
           (TotalH.map (restrictAlong t.toTestOver) ξ :)).comp
         (pullbackAlong (t.toTestOver.whiskerLeft π)))
