@@ -370,12 +370,21 @@ lemma formFin_star_smul_mem {A : Submodule (Ô E) (ι → 𝔸f E)} (h_le : c �
   exact (mem_latticePlus_iff_formFin (stringProj_eq_of_mem_latticePlus hz)).1 hz _
     (smul_le_iff_forall.1 h_le y hy)
 
-/-- Let `Λ₁⁻`, `Λ₂⁻` be the intersections with `X^⊥` of the lattices of `x`, `x'`, and `Λ₁⁺`,
-`Λ₂⁺` their projections to `X^⊥`. An inclusion `c Λ₁⁻ ⊆ Λ₂⁻` gives `c̄ Λ₂⁺ ⊆ Λ₁⁺` by duality. -/
-lemma star_smul_latticePlus_le (h_le : c • Y.latticeMinus x ≤ Y.latticeMinus x') :
-    star c • Y.latticePlus x' ≤ Y.latticePlus x :=
-  smul_le_iff_forall.2 fun _ hz ↦ (mem_latticePlus_iff_formFin
-    (stringProj_smul_of_mem_latticePlus hz)).2 (formFin_star_smul_mem h_le hz)
+/-- Multiplication by `c` sends the intersection lattice at `x` into that at `x'` exactly when
+multiplication by `star c` sends the projection lattice at `x'` into that at `x`. -/
+lemma smul_latticeMinus_le_iff :
+    c • Y.latticeMinus x ≤ Y.latticeMinus x' ↔ star c • Y.latticePlus x' ≤ Y.latticePlus x := by
+  constructor
+  · intro h_le
+    exact smul_le_iff_forall.2 fun _ hz ↦ (mem_latticePlus_iff_formFin
+      (stringProj_smul_of_mem_latticePlus hz)).2 (formFin_star_smul_mem h_le hz)
+  · intro h_le
+    refine smul_le_iff_forall.2 fun z hz ↦ (mem_latticeMinus_iff_formFin
+      (stringProj_smul_of_mem_latticePlus (latticeMinus_le_latticePlus hz))).2 ?_
+    intro y hy
+    have hy_star := smul_le_iff_forall.1 h_le y hy
+    have h_int := (mem_latticeMinus_iff_formFin (mem_latticeMinus.1 hz).2).1 hz _ hy_star
+    rwa [← Space.formFin_star_smul, star_star] at h_int
 
 /-- Let `Λ'⁻` and `Λ'⁺` be the intersection with `X^⊥` and the projection to `X^⊥` of the lattice
 of `x`. An inclusion `c Λ'⁺ ⊆ Λ'⁻` gives `c̄ Λ'⁺ ⊆ Λ'⁻` by duality. -/
