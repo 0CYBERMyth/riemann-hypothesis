@@ -743,16 +743,6 @@ lemma OFlat.exists_dvd_pow {u : OFlat} (hu : ¬IsUnit u) (ht : t ≠ 0) : ∃ n 
 
 /-! ### Adic separation of `O^♭` and divisibility by `μ` and `τ` -/
 
-/-- If `r` is nilpotent, then `shiftDiff R r` is bijective on sequences in `R`: it is `1` minus the
-nilpotent operator `r • shift`. -/
-lemma existsUnique_shiftDiff_eq_of_pow_eq_zero {R : Type} [CommRing R] {r : R} {N : ℕ}
-    (hr : r ^ N = 0) (b : ℕ → R) :
-    ∃! a : ℕ → R, shiftDiff R r a = b := by
-  have h_nil : IsNilpotent (r • LinearMap.funLeft R R Nat.succ : Module.End R (ℕ → R)) :=
-    ⟨N, by simp [smul_pow, hr]⟩
-  -- `shiftDiff R r` is the unit `1 - r • shift` of `Module.End R (ℕ → R)`
-  exact ((Module.End.isUnit_iff _).mp h_nil.isUnit_one_sub).existsUnique b
-
 /-- If `t ∈ O^♭` is not a unit, then each coordinate `PreTilt.coeff k t` of `t` in `O_C / p` is
 nilpotent. -/
 lemma OFlat.exists_pow_coeff_eq_zero (h : ¬IsUnit t) (k : ℕ) :
