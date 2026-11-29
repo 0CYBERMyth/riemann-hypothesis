@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform -- shake: keep (needed public by an exposed definition)
@@ -88,7 +89,7 @@ instance complexPlace : Place ℂ := by
     (star_skewUnit := by norm_num [neg_div]) (measurePreserving_split := ⟨by fun_prop, ?split⟩)
     (modulus_star_and_neg := by norm_num)
     (map_mulVec_volume := by norm_num +contextual
-                               [Fock.map_mulVec_addHaar_eq_smul, ENNReal.inv_pow])
+                               [TauCeti.map_mulVec_addHaar_eq_smul, ENNReal.inv_pow])
     (ae_isUnit := by simpa using ae_ne volume 0)
     (exists_locallyIntegrable_bound := ⟨(‖·‖⁻¹), ?int, by norm_num [ENNReal.inv_pow]⟩)
     (norm_psi := by norm_num)
