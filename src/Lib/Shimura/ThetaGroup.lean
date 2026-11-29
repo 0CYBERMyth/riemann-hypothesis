@@ -359,6 +359,13 @@ lemma IsTranslationLift.pow (hΦ : IsTranslationLift L z Φ) (k : ℕ) :
       isSectionLift_pullSections (f := 𝟙 A.left) (RingHom.id R) (by simp) (.refl L)
   | succ k ih => simpa [succ_nsmul, pow_succ] using ih.mul hΦ
 
+/-- Relate existence of a translation lift on `L` along `z` to equality of `L.picClass`
+with its pullback along `(translation z).left`. -/
+private lemma exists_translationLift_iff_picClass_eq_pull :
+    (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
+      L.picClass = L.picClass.pull (translation z).left :=
+  ⟨fun ⟨_, hΦ⟩ ↦ hΦ.picClass_eq, exists_isSectionLift (translation z)⟩
+
 /-- The translation by `z` lifts to `L` if and only if `z ∈ K([L])`, that is, the class
 `⟨z, 𝟙 A⟩ = t_z^*[L] - [L]` vanishes in `Pic A`; the terms pulled back from the base are trivial
 over the local ring `R`. -/
@@ -366,9 +373,7 @@ lemma exists_isTranslationLift_iff [IsLocalRing R] :
     (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
       L.picClass.pairing (toUnit A ≫ z) (𝟙 A) = 0 := by
   -- both sides say that the translation by `z` keeps the class of `L`
-  have h_cls : (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
-      L.picClass = L.picClass.pull (translation z).left :=
-    ⟨fun ⟨_, hΦ⟩ ↦ hΦ.picClass_eq, exists_isSectionLift (translation z)⟩
+  have h_cls := exists_translationLift_iff_picClass_eq_pull (L := L) (z := z)
   -- the pairing is `t_z^*[L] - [L]`: the terms at the section `z` and at `0` vanish
   have h_pair : L.picClass.pairing (toUnit A ≫ z) (𝟙 A) =
       L.picClass.atPoint (translation z) - L.picClass.atPoint (𝟙 A) := by
