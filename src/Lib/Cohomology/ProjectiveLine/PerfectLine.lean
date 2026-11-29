@@ -122,19 +122,24 @@ abbrev gluing : freeAb (tiltPointsSum pointOrTorus ψ) ⟶ freeAb (twoDiscs ψ) 
         FreeAddCommGroup.of ⟨⟨false⟩, ⟨ψ.map (evalZero (pointOrTorus { down := false })) ≫ t.down⟩⟩)
     (by bound)
 
+/-- The generator of `ℤ[torus ⊔ point]` at `A` given by a point `t` of the torus. -/
 private def ofTorus {ψ : CommAlg OFlat ⥤ CommAlg OFlat} {A : PadicTest}
     (t : ψ (monoidAlg ℚ) ⟶ tilt A) : (freeAb (tiltPointsSum pointOrTorus ψ)).obj A :=
   FreeAddCommGroup.of ⟨⟨true⟩, ⟨t⟩⟩
 
+/-- The generator of `ℤ[torus ⊔ point]` at `A` given by a point `t` of the point summand. -/
 private def ofPoint {ψ : CommAlg OFlat ⥤ CommAlg OFlat} {A : PadicTest}
     (t : ψ (CommAlgCat.of OFlat OFlat) ⟶ tilt A) :
     (freeAb (tiltPointsSum pointOrTorus ψ)).obj A :=
   FreeAddCommGroup.of ⟨⟨false⟩, ⟨t⟩⟩
 
+/-- The generator of `ℤ[two discs]` at `A` given by a point `t` of the disc with index `b`. -/
 private def ofDisc {ψ : CommAlg OFlat ⥤ CommAlg OFlat} {A : PadicTest}
     (b : ULift.{1} Bool) (t : ψ (monoidAlg ℚ≥0) ⟶ tilt A) : (freeAb (twoDiscs ψ)).obj A :=
   FreeAddCommGroup.of ⟨b, ⟨t⟩⟩
 
+/-- The gluing map sends the generator of a point `t` of the torus to the generator of `t⁻¹` in the
+disc `false` minus the generator of `t` in the disc `true`. -/
 private lemma gluing_ofTorus (ψ : CommAlg OFlat ⥤ CommAlg OFlat) (A : PadicTest)
     (t : ψ (monoidAlg ℚ) ⟶ tilt A) :
     (gluing ψ).app A (ofTorus t) =
@@ -142,12 +147,16 @@ private lemma gluing_ofTorus (ψ : CommAlg OFlat ⥤ CommAlg OFlat) (A : PadicTe
         ofDisc ⟨true⟩ (ψ.map (discToTorus coeHom) ≫ t) :=
   freeAb.desc_of (Y := tiltPointsSum pointOrTorus ψ) _ _ A ⟨⟨true⟩, ⟨t⟩⟩
 
+/-- The gluing map sends the generator of a point `t` of the point summand to the generator of the
+point `ψ.map (evalZero _) ≫ t` of the disc `false`. -/
 private lemma gluing_ofPoint (ψ : CommAlg OFlat ⥤ CommAlg OFlat) (A : PadicTest)
     (t : ψ (CommAlgCat.of OFlat OFlat) ⟶ tilt A) :
     (gluing ψ).app A (ofPoint t) =
       ofDisc ⟨false⟩ (ψ.map (evalZero (CommAlgCat.of OFlat OFlat)) ≫ t) :=
   freeAb.desc_of (Y := tiltPointsSum pointOrTorus ψ) _ _ A ⟨⟨false⟩, ⟨t⟩⟩
 
+/-- Evaluation at `T = 0` into `b`, followed by an `O^♭`-algebra map `g : b → b'`, is evaluation at
+`T = 0` into `b'`. -/
 @[simp]
 lemma evalZero_comp (g : b ⟶ b') : evalZero b ≫ g = evalZero b' := by aesop
 
@@ -185,6 +194,8 @@ lemma projFirst_true (c : PadicTest)
 abbrev oneSub : freeAb (tiltPointsSum B) ⟶ freeAb (tiltPointsSum B) :=
   freeAb.desc (fun _ x ↦ .of x - .of ⟨x.1, ⟨Δ x.1 ≫ x.2.down⟩⟩) (by bound)
 
+/-- Twisting `O^♭[ℚ≥0]` by `charTwist χ g` and then evaluating at `T = 0` is the evaluation at
+`T = 0`. -/
 @[simp]
 lemma charTwist_comp_evalZero : charTwist χ g ≫ evalZero b = evalZero b := by
   ext
@@ -214,6 +225,9 @@ def discTwist : ULift.{1} Bool → (monoidAlg ℚ≥0 ⟶ monoidAlg ℚ≥0)
 lemma discTwist_comp_evalZero : discTwist χ a ≫ evalZero b = evalZero b := by
   rcases a with ⟨_ | _⟩ <;> simp only [discTwist, charTwist_comp_evalZero]
 
+/-- The operator `1 - Δ` for the twist `pointOrTorusTwist χ` sends the generator of a point `t`
+of the point summand to `ofPoint t - ofPoint t`, that is, to `0`, since that twist is the identity
+there. -/
 private lemma oneSub_ofPoint (A : PadicTest) (t : CommAlgCat.of OFlat OFlat ⟶ tilt A) :
     (oneSub (pointOrTorusTwist χ)).app A (ofPoint (ψ := 𝟭 _) t) =
       ofPoint (ψ := 𝟭 _) t - ofPoint (ψ := 𝟭 _) t :=
@@ -221,6 +235,8 @@ private lemma oneSub_ofPoint (A : PadicTest) (t : CommAlgCat.of OFlat OFlat ⟶ 
     change ofPoint (ψ := 𝟭 _) t - ofPoint (ψ := 𝟭 _) (𝟙 _ ≫ t) = _
     rw [Category.id_comp])
 
+/-- The operator `1 - Δ` for the twist `discTwist χ` sends the generator of a point `t` of the disc
+`b` to the generator of `t` minus that of `discTwist χ b ≫ t`. -/
 private lemma oneSub_ofDisc (A : PadicTest) (b : ULift.{1} Bool) (t : monoidAlg ℚ≥0 ⟶ tilt A) :
     (oneSub (discTwist χ)).app A (ofDisc (ψ := 𝟭 _) b t) =
       ofDisc (ψ := 𝟭 _) b t - ofDisc (ψ := 𝟭 _) b (discTwist χ b ≫ t) :=
@@ -379,9 +395,11 @@ private lemma bijective_glueLinear :
       · simp_all
     · simp
 
+/-- The ring `O^♭[ℚ≥0]` is perfect of characteristic `p`. -/
 lemma perfectRing_monoidAlg_nnrat : PerfectRing (monoidAlg ℚ≥0) p := by
   simp [perfectRing_monoidAlgebra]
 
+/-- Each ring of the family `pointOrTorus` is perfect of characteristic `p`. -/
 lemma perfectRing_pointOrTorus (b : ULift.{1} Bool) : PerfectRing (pointOrTorus b) p := by
   rcases b with ⟨_ | _⟩
   · exact instPerfectRingOFlat
