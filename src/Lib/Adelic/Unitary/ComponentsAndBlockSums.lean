@@ -75,9 +75,11 @@ lemma mem_intGL_Ô {g : GL n (𝔸f E)} :
     g ∈ intGL n (Ô E) ↔ ∀ w : FinPlace E, g.map (evalAt w) ∈ localIntGL n w := by
   simp [Ô, ← map_inv, mem_intGL, forall_and, forall_comm (α := FinPlace E)]
 
+/-- The group `localIntGL n w = GL_n(O_w)` is open in `GL_n(K_w)`. -/
 lemma isOpen_localIntGL (w : FinPlace E) : (localIntGL n w).IsOpen :=
   isOpen_intGL (Valued.isOpen_integer _)
 
+/-- The group `localIntGL n w = GL_n(O_w)` is compact. -/
 lemma isCompact_localIntGL (w : FinPlace E) :
     IsCompact (localIntGL n w : Set (GL n (LocField w))) :=
   isCompact_intGL (isCompact_LocInt w)
