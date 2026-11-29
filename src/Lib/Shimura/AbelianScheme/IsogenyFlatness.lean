@@ -207,17 +207,15 @@ lemma flat_of_isPullback_of_map_maximalIdeal_eq {R D : Type} [CommRing R] [IsLoc
   rw [← max_eq]
   exact Module.Flat.map_subtype_rTensor_injective (maximalIdeal R)
 
-/-- A locally quasi-finite surjective homomorphism of abelian schemes over a local ring is finite
-and flat, that is, an isogeny. -/
-lemma isIsogeny_of_locallyQuasiFinite {R : Type} [CommRing R] [IsLocalRing R]
-    {A B : Over (Spec ⟨R⟩)} [IsAbelianScheme A] [IsAbelianScheme B] (f : A ⟶ B) [IsAdditive f]
-    (hf_quasi : LocallyQuasiFinite f.left) (hf_surj : Surjective f.left) :
-    IsIsogeny f := by
-  -- Localise `B` at a generic point of its special fibre: `u : Spec D ⟶ B` is flat, and the maximal
-  -- ideal of `R` generates that of `D`. The pull-back of `f` along `u` is flat by the local
-  -- criterion. The translates of `u` by the image of `f` form an fpqc cover of `B`, over which `f`
-  -- becomes a base change of that pull-back; so `f` is flat by descent.
-  have f_fin : IsFinite f.left := .of_isProper_of_locallyQuasiFinite f.left
+/-- For an abelian scheme `B` over a local ring `R`, there exists a local `R`-algebra `D` with a
+flat morphism `u : specOver R D ⟶ B` such that the maximal ideal of `R` generates the maximal ideal
+of `D` and the structure map `Spec D ⟶ Spec R` is surjective. -/
+private lemma exists_flat_specOver_map_maximalIdeal_eq {R : Type} [CommRing R] [IsLocalRing R]
+    (B : Over (Spec ⟨R⟩)) [IsAbelianScheme B] :
+    ∃ (D : Type) (_ : CommRing D) (_ : IsLocalRing D) (_ : Algebra R D) (u : specOver R D ⟶ B),
+      Flat u.left ∧
+      (maximalIdeal R).map (algebraMap R D) = maximalIdeal D ∧
+      Surjective (specOver R D).hom := by
   -- Take an affine open `i : Spec L ⟶ B` around the origin `y` of the special fibre, and let
   -- `τ : R ⟶ L` be the ring map that induces `i ≫ B.hom`.
   obtain ⟨L, i, i_open, y, hy⟩ := exists_Spec_apply_eq (ζ[B].left (closedPoint R))
@@ -252,10 +250,6 @@ lemma isIsogeny_of_locallyQuasiFinite {R : Type} [CommRing R] [IsLocalRing R]
   have h_D_flat : Flat (Spec.map (ofHom (algebraMap L D))) :=
     SpecMap_iff.2 (flat_algebraMap_iff.2 inferInstance)
   have u_flat : Flat u.left := inferInstanceAs (Flat (Spec.map (ofHom (algebraMap L D)) ≫ i))
-  -- `Spec.map φ : Spec P ⟶ Spec D` is the pull-back of `f` along `u`.
-  obtain ⟨P, φ, j, h_pb⟩ := exists_isPullback_SpecMap f.left u.left
-  have φ_flat : φ.hom.Flat :=
-    flat_of_isPullback_of_map_maximalIdeal_eq f f_fin u u_flat max_eq h_pb
   -- The image of `Spec D` in `Spec R` is stable under generalisation and has the closed point.
   have D_surj : Surjective (specOver R D).hom := by
     have lifts : GeneralizingMap (specOver R D).hom := by
@@ -263,6 +257,24 @@ lemma isIsogeny_of_locallyQuasiFinite {R : Type} [CommRing R] [IsLocalRing R]
       exact generalizingMap (u.left ≫ B.hom)
     exact ⟨fun x ↦ lifts.stableUnderGeneralization_range (specializes_closedPoint x)
       ⟨closedPoint D, top_unique (α := PrimeSpectrum R) (le_comap_of_map_le max_eq.le)⟩⟩
+  exact ⟨D, inferInstance, inferInstance, inferInstance, u, u_flat, max_eq, D_surj⟩
+
+/-- A locally quasi-finite surjective homomorphism of abelian schemes over a local ring is finite
+and flat, that is, an isogeny. -/
+lemma isIsogeny_of_locallyQuasiFinite {R : Type} [CommRing R] [IsLocalRing R]
+    {A B : Over (Spec ⟨R⟩)} [IsAbelianScheme A] [IsAbelianScheme B] (f : A ⟶ B) [IsAdditive f]
+    (hf_quasi : LocallyQuasiFinite f.left) (hf_surj : Surjective f.left) :
+    IsIsogeny f := by
+  -- Localise `B` at a generic point of its special fibre: `u : Spec D ⟶ B` is flat, and the maximal
+  -- ideal of `R` generates that of `D`. The pull-back of `f` along `u` is flat by the local
+  -- criterion. The translates of `u` by the image of `f` form an fpqc cover of `B`, over which `f`
+  -- becomes a base change of that pull-back; so `f` is flat by descent.
+  have f_fin : IsFinite f.left := .of_isProper_of_locallyQuasiFinite f.left
+  obtain ⟨D, _, _, _, u, u_flat, max_eq, D_surj⟩ := exists_flat_specOver_map_maximalIdeal_eq B
+  -- `Spec.map φ : Spec P ⟶ Spec D` is the pull-back of `f` along `u`.
+  obtain ⟨P, φ, j, h_pb⟩ := exists_isPullback_SpecMap f.left u.left
+  have φ_flat : φ.hom.Flat :=
+    flat_of_isPullback_of_map_maximalIdeal_eq f f_fin u u_flat max_eq h_pb
   -- Descend along the cover of `B` by the translates of `u`.
   have f_flat : Flat f.left :=
     flat_left_of_isPullback_flat f hf_surj inferInstance u u_flat D_surj h_pb (Spec_iff.2 φ_flat)
