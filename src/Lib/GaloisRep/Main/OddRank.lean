@@ -462,6 +462,75 @@ lemma New.GaloisRep.exists_attached_of_open_subgroups {ℓ : ℕ} [ThePrime ℓ]
     h_conj T g (σ g) (σ_mem g) (mul_σ_mem g)
   exact ⟨R, attached_of_locally_conj N_open hρ R_cont R_nondeg Q R_conj h_frob⟩
 
+/-- Along a quadratic step `h_quad` for a modulus `N` divisible by `ℓ`, the split case applies at
+every place `u` of `stepField χ` lying above a place `x` dividing `N`. -/
+private lemma New.GaloisRep.IsQuadraticStep.sphericalCompat_above {ℓ : ℕ} [ThePrime ℓ]
+    [PadicIso ℓ] {E : Type} [Field E] [EmbeddedNumberField E] [CMType E]
+    [HasPrimitiveRoot5040 E] {a N : ℕ} {χ : QZChar Gal(Ω/E)} {D : ℕ}
+    [HasQuadSubfield D (stepField χ)] (h_quad : IsQuadraticStep E N χ D) (ha : Odd a)
+    (hℓN : ℓ ∣ N) {x : FinPlace E} (hx : ↑N ∈ x.asIdeal) {u : FinPlace (stepField χ)}
+    (h_below : u.below E = x) :
+    SphericalCompat (ℓ := ℓ) (stepField χ) (Fin a) a u := by
+  refine sphericalCompat_of_split ha fun v hv ↦ h_quad.isSplitPrimeToDisc_below v ?_
+  obtain hℓ | rfl := hv
+  · exact mem_of_dvd _ hℓN.natCast hℓ
+  · rw [← h_below] at hx
+    simpa using hx
+
+/-- For a nonzero modulus `N` divisible by `ℓ` and lying in `w.asIdeal`, an odd-rank eigenform `f`
+lifts along a quadratic step `χ` for `N` to an attached representation `ρ` on `stepKer χ` that is
+trivial on inertia at every place `x ∣ N` prime to `ℓ` where `f` is spherical, and whose base change
+transfers compatibility at `w` to every representation attached to `P`. -/
+private lemma New.GaloisRep.exists_quadraticStep_rep {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+    {E : Type} [Field E] [EmbeddedNumberField E] [CMType E] [HasPrimitiveRoot5040 E]
+    {a N : ℕ} (ha : Odd a) (hN : N ≠ 0) (hℓN : ℓ ∣ N) {w : FinPlace E} (hwN : ↑N ∈ w.asIdeal)
+    {P : FinPlace E → Polynomial ℂ} {κ : Weight E} {f : Gf E (Fin a) → WeylIndex (Fin a) κ.1 → ℂ}
+    (hf : f ∈ (stdSpace E (Fin a)).forms κ) (he : IsEigenform f P) :
+    ∃ (χ : QZChar Gal(Ω/E)) (D : ℕ) (_ : HasQuadSubfield D (stepField χ))
+      (h_quad : IsQuadraticStep E N χ D) (ρ : stepKer χ →* GL (Fin a) (PadicAlgCl ℓ)),
+      Attached P ρ (stepKer χ).subtype ∧
+      (∀ {x : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A x) (hx : ↑N ∈ x.asIdeal),
+        ↑ℓ ∉ x.asIdeal →
+        f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x →
+        ∀ s (hs : s ∈ inertiaGroup Gal(Ω/E) A),
+          ρ ⟨s, h_quad.inertiaGroup_le_ker_inf hA hx hs⟩ = 1) ∧
+      (∀ R' : GalRep ℓ E (Fin a), Attached P R' →
+        f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) w →
+        ∀ A : ClosurePlace, IsPlaceOver A w → IsCompatibleAt f a w R' A) := by
+  -- Step `stepField χ ⊇ ℚ(√-D)` is given by `exists_isQuadraticStep`; `F` is a weak base change of
+  -- `f` over it, with polynomials `P'`.
+  obtain ⟨χ, D, h_sub, h_quad⟩ := exists_isQuadraticStep E N hN
+  obtain ⟨F, P', hF, h_bc⟩ := exists_weak_baseChange h_quad.isStep hf he.1
+  -- The split case at a place above `w` gives `r` attached to `P'`.
+  obtain ⟨u_w, -, h_below_w⟩ := w.isPlaceOver_placeOver.exists_above (L := stepField χ)
+  obtain ⟨r, hr⟩ : ∃ r : GalRep ℓ (stepField χ) (Fin a), Attached P' r :=
+    (h_quad.sphericalCompat_above ha hℓN hwN h_below_w).exists_attached F.prop hF
+  -- The spherical clause for `r` above a place `x ∣ N` where `f` is spherical.
+  have h_sph {x : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A x) (hx : ↑N ∈ x.asIdeal)
+      {u : FinPlace (stepField χ)} (hu : IsPlaceOver A u) (h_below : u.below E = x)
+      (hfx : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x) :
+      IsCompatibleAt F.val a u r A := by
+    -- The step is unramified at `x`, so `F` is spherical above `x`.
+    have h_unram : IsStepUnramifiedAt (stepField χ) (ideleChar χ) x :=
+      isStepUnramifiedAt_of_decompGroup_le h_quad.isStep hA
+        (h_quad.decompGroup_le_ker_symmetrise hA hx)
+        ((h_quad.inertiaGroup_le_ker_inf hA hx).trans inf_le_right)
+    exact (h_quad.sphericalCompat_above ha hℓN hx h_below).isCompatibleAt F.prop hF hr
+      ((h_bc.2 x nofun _ h_below).1 h_unram hfx) hu
+  -- The representation `ρ` is the restriction of `r` to `stepKer χ`, attached to `P`.
+  refine ⟨χ, D, h_sub, h_quad, r.comp (stepKerInclusion χ),
+    h_bc.attached_comp_stepKerInclusion hr hF he, ?_, ?_⟩
+  · intro x A hA hx hℓ hfx s hs
+    obtain ⟨u, hu, h_below⟩ := hA.exists_above (L := stepField χ)
+    exact (h_sph hA hx hu h_below hfx).isGoodAt.1 (hA.valuation_natCast_eq_one_iff.2 hℓ) _ hs
+  · -- The clause at `w` descends from the step, where the decomposition group fixes the field.
+    intro R' hR' f_sph_w A hA
+    obtain ⟨u, hu, h_below⟩ := hA.exists_above (L := stepField χ)
+    exact h_bc.isCompatibleAt_of_attached hr hF he hR' (by simp [Set.conjClosure]) hA
+      (h_quad.inertiaGroup_le_ker_inf hA hwN)
+      (h_quad.decompGroup_le_ker_inf_of_isSplit hA hwN)
+      h_below (h_sph hA hwN hu h_below f_sph_w)
+
 open scoped Pointwise in
 /-- Let `a` be odd, `E` a CM field containing a primitive 5040th root of unity, and `w` any finite
 place. Then eigenforms of any weight on the standard definite unitary group of rank `a` satisfy
@@ -493,70 +562,27 @@ lemma New.GaloisRep.sphericalCompat_of_odd {ℓ : ℕ} [ThePrime ℓ] [PadicIso 
   have n_mem_w (T : ℕ) : ↑(n T) ∈ w.asIdeal := n_mem T w (by omega)
   have not_mem_S (x : FinPlace E) (hx : ↑(n 0) ∉ x.asIdeal) : x ∉ S :=
     fun hxS ↦ hx (n_mem 0 x (le_add_left (S.le_sup hxS)))
-  -- Step `T` is the field `stepField (χ T) ⊇ ℚ(√-D T)`, given by `exists_isQuadraticStep`.
-  choose χ D D_subfield h_quad using fun T ↦ exists_isQuadraticStep E (n T) NeZero.out
-  -- `F T` is an eigenform over step `T`, with polynomials `P' T`: a weak base change of `f`.
-  have exists_form (T : ℕ) : ∃ (F : (stdSpace (stepField (χ T)) (Fin a)).forms κ.baseChange)
-      (P' : FinPlace (stepField (χ T)) → Polynomial ℂ),
-      IsEigenform F.val P' ∧ IsWeakBaseChange (ideleChar (χ T)) ∅ f F.val :=
-    exists_weak_baseChange (h_quad T).isStep hf he.1
-  choose F P' hF h_bc using exists_form
-  -- For `A` over the place `x` of `E`, `u T hA` is a place of step `T` between them.
-  have exists_place (T : ℕ) {x : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A x) :
-      ∃ u : FinPlace (stepField (χ T)), IsPlaceOver A u ∧ u.below E = x := hA.exists_above
-  choose u hu h_below using exists_place
-  -- The split case applies to step `T` at every place dividing `n T`, as `ℓ ∣ n T`.
-  have h_split_case (T : ℕ) {x : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A x)
-      (hx : ↑(n T) ∈ x.asIdeal) :
-      SphericalCompat (ℓ := ℓ) (stepField (χ T)) (Fin a) a (u T hA) := by
-    refine sphericalCompat_of_split ha fun v hv ↦ (h_quad T).isSplitPrimeToDisc_below v ?_
-    obtain hℓ | rfl := hv
-    · exact mem_of_dvd _ (by simp [n]) hℓ
-    · rw [← h_below T hA] at hx
-      simpa using hx
-  -- The theorem for step `T` at a place above `w` gives `r T` attached to `P' T`.
-  have exists_rep (T : ℕ) : ∃ r : GalRep ℓ (stepField (χ T)) (Fin a), Attached (P' T) r :=
-    (h_split_case T w.isPlaceOver_placeOver (n_mem_w T)).exists_attached (F T).prop (hF T)
-  choose r hr using exists_rep
-  -- The spherical clause for `r T` above a place `x ∣ n T` where `f` is spherical.
-  have h_sph (T : ℕ) {x : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A x)
-      (hx : ↑(n T) ∈ x.asIdeal)
-      (hfx : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x) :
-      IsCompatibleAt (F T).val a (u T hA) (r T) A := by
-    -- Step `T` is unramified at `x`, so `F T` is spherical above `x`.
-    have h_unram : IsStepUnramifiedAt (stepField (χ T)) (ideleChar (χ T)) x :=
-      isStepUnramifiedAt_of_decompGroup_le (h_quad T).isStep hA
-        ((h_quad T).decompGroup_le_ker_symmetrise hA hx)
-        (((h_quad T).inertiaGroup_le_ker_inf hA hx).trans inf_le_right)
-    exact (h_split_case T hA hx).isCompatibleAt (F T).prop (hF T) (hr T)
-      (((h_bc T).2 x nofun _ (h_below T hA)).1 h_unram hfx) (hu T hA)
-  -- The representation `ρ T` above: the restriction of `r T` to `stepKer (χ T)`, attached to `P`.
-  have hρ (T : ℕ) : Attached P ((r T).comp (stepKerInclusion (χ T))) (stepKer (χ T)).subtype :=
-    (h_bc T).attached_comp_stepKerInclusion (hr T) (hF T) he
+  choose χ D D_subfield h_quad ρ hρ h_inertia h_compat using fun T ↦
+    exists_quadraticStep_rep ha (NeZero.out : n T ≠ 0) (dvd_mul_right ℓ _) (n_mem_w T) hf he
   obtain ⟨m, h_gen₀⟩ := (h_quad 0).exists_mul_mem_of_inertiaAbove_subset
-  refine ⟨?_, fun R' hR' f_sph_w A hA ↦ ?_⟩
-  · -- Glue the `ρ (T + m)` to `ρ 0`.
-    refine exists_attached_of_open_subgroups (hρ 0) (fun T ↦ isOpen_stepKer (χ (T + m)))
-      (fun T ↦ hρ (T + m)) h_gen₀ ?_ fun y A s hy hA h_frob ↦ ⟨y.q, ?_⟩
-    · -- A place `x ∤ n 0` of norm at most `m` and its conjugate are off `S`, `x` is prime to `ℓ`
-      -- and divides `n (T + m)`, so `r (T + m)` is trivial on inertia at `x`.
-      rintro s ⟨x, ⟨hx, hxm⟩, A, hA, hs⟩ c T
-      have hA' : IsPlaceOver (c • A) x := hA.smul c
-      have hs' := hs.conj c
-      have hfx : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x :=
-        levelSpace_le_sphericalAt (not_mem_S x hx)
-          (not_mem_S (star x) fun h ↦ hx (by rwa [mem_star_place, star_natCast] at h)) hf_level
-      have hℓ : ↑ℓ ∉ x.asIdeal := fun hℓ ↦ hx (mem_of_dvd _ (dvd_mul_right ℓ _).natCast hℓ)
-      have hx_dvd : ↑(n (T + m)) ∈ x.asIdeal := n_mem (T + m) x (by omega)
-      exact ⟨(h_quad (T + m)).inertiaGroup_le_ker_inf hA' hx_dvd hs',
-        (h_sph (T + m) hA' hx_dvd hfx).isGoodAt.1 (hA'.valuation_natCast_eq_one_iff.2 hℓ) _ hs'⟩
-    · -- A place `y` of prime norm is split and divides `n (y.q + m)`.
-      exact (h_quad (y.q + m)).decompGroup_le_ker_inf_of_isSplit hA
-        (n_mem (y.q + m) y (by omega)) (isSplit_of_q_prime hy) h_frob.1
-  -- The clause at `w` descends from step `0`, where the decomposition group fixes the field.
-  exact (h_bc 0).isCompatibleAt_of_attached (hr 0) (hF 0) he hR' (by simp [Set.conjClosure]) hA
-    ((h_quad 0).inertiaGroup_le_ker_inf hA (n_mem_w 0))
-    ((h_quad 0).decompGroup_le_ker_inf_of_isSplit hA (n_mem_w 0))
-    (h_below 0 hA) (h_sph 0 hA (n_mem_w 0) f_sph_w)
+  refine ⟨?_, h_compat 0⟩
+  -- Glue the `ρ (T + m)` to `ρ 0`.
+  refine exists_attached_of_open_subgroups (hρ 0) (fun T ↦ isOpen_stepKer (χ (T + m)))
+    (fun T ↦ hρ (T + m)) h_gen₀ ?_ fun y A s hy hA h_frob ↦ ⟨y.q, ?_⟩
+  · -- A place `x ∤ n 0` of norm at most `m` and its conjugate are off `S`, `x` is prime to `ℓ`
+    -- and divides `n (T + m)`, so `ρ (T + m)` is trivial on inertia at `x`.
+    rintro s ⟨x, ⟨hx, hxm⟩, A, hA, hs⟩ c T
+    have hA' : IsPlaceOver (c • A) x := hA.smul c
+    have hs' := hs.conj c
+    have hfx : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x :=
+      levelSpace_le_sphericalAt (not_mem_S x hx)
+        (not_mem_S (star x) fun h ↦ hx (by rwa [mem_star_place, star_natCast] at h)) hf_level
+    have hℓ : ↑ℓ ∉ x.asIdeal := fun hℓ ↦ hx (mem_of_dvd _ (dvd_mul_right ℓ _).natCast hℓ)
+    have hx_dvd : ↑(n (T + m)) ∈ x.asIdeal := n_mem (T + m) x (by omega)
+    exact ⟨(h_quad (T + m)).inertiaGroup_le_ker_inf hA' hx_dvd hs',
+      h_inertia (T + m) hA' hx_dvd hℓ hfx _ hs'⟩
+  · -- A place `y` of prime norm is split and divides `n (y.q + m)`.
+    exact (h_quad (y.q + m)).decompGroup_le_ker_inf_of_isSplit hA
+      (n_mem (y.q + m) y (by omega)) (isSplit_of_q_prime hy) h_frob.1
 
 end QuadraticDescent
