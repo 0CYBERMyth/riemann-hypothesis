@@ -272,11 +272,12 @@ lemma closurePart_radicalCentre (M : Matrix p p (𝔸 E)) :
 
 /-! ### Fourier coefficients -/
 
-/-- On the adeles supported on S ∪ S̄, the standard character at δx is the character
-`selfDualAddChar E : z ↦ ψ_f(ȷαᾱz)` of the finite adeles at x, for the idele δ = ȷκκ̄. -/
-lemma stdAddChar_idemAdele_mul (x : 𝔸 E) :
-    (stdAddChar E (idemAdele S.conjClosure * (invDifferentIdele E * x)) : ℂ) =
-      selfDualAddChar E (idemAdele S.conjClosure * x).2 := by
+/-- On the adeles supported at the finite places `places`, the standard character at `δ x` equals
+`selfDualAddChar E : z ↦ ψ_f(ȷαᾱz)` on the corresponding finite part of `x`, for the idele
+`δ = ȷκκ̄` (`invDifferentIdele E`). -/
+lemma stdAddChar_idemAdele_mul (places : Set (FinPlace E)) (x : 𝔸 E) :
+    (stdAddChar E (idemAdele places * (invDifferentIdele E * x)) : ℂ) =
+      selfDualAddChar E (idemAdele places * x).2 := by
   rw [selfDualAddChar_apply, ← snd_invDifferentIdele, ← snd_mul, mul_left_comm]
   simp [stdAddChar]
 
@@ -308,7 +309,7 @@ lemma centreCoeff_mul_radicalCentre (hf : IsAutFunction W f) {T : Matrix p p E} 
     exact sub_eq_zero.1 ((by abel : _ = _).trans (sub_eq_zero.2 h_mat))
   have h_char : selfDualAddChar E (idemAdele S.conjClosure * (M * siegelBracket T c).trace).2 =
       stdAddChar E (T.map toAdele * idemAdele S.conjClosure • (c * M * cᴴ)).trace := by
-    rw [← stdAddChar_idemAdele_mul]
+    rw [← stdAddChar_idemAdele_mul S.conjClosure]
     simp [M.trace_mul_cycle', siegelBracket, Matrix.mul_assoc]
   rw [h_comm, h_char, closurePart_radicalCentre]
   exact D.centreCoeff_radicalCentre_mul hf _ X
@@ -798,7 +799,7 @@ lemma shiftedMean_add_of_isIntMatrix {S : Set (FinPlace E)} {W : Space E n s} {W
         idemAdele S.conjClosure * (invDifferentIdele E * -c) := by
       rw [mul_neg _ c, invDifferentIdele_mul_siegelBracket_apply (P.isUnit_det hD)]
       simp [ha]
-    rw [h_trace, stdAddChar_idemAdele_mul,
+    rw [h_trace, stdAddChar_idemAdele_mul S.conjClosure,
       selfDualAddChar_eq_one_of_mem (mem_closureIntegers_iff.1 hc)]
   have h_minus : A.symm.shiftedMean B D T f (A.lineShift B a * P.point) =
       (1 : ℂ) • A.symm.shiftedMean B D T f P.point := by
