@@ -845,6 +845,21 @@ lemma Ainf.exists_frobEnd_sub_xi_pow_mul_eq (n : ℕ) (x : Ainf) :
   have h_aic : IsAbsIntegrallyClosed OFlat := OFlat.isAbsIntegrallyClosed
   simpa only [frobEnd_eq_frobenius] using artin_schreier_witt (xi ^ n) x
 
+/-- Multiplication by a prime `q` can be cancelled against a power of `q` in the ideal
+`(q ^ (n + 1), d)` when `q` does not divide `d`. -/
+lemma _root_.Prime.mul_mem_span_pair_pow_succ_iff {R : Type*} [CommRing R] [IsDomain R]
+    {q d x : R} (hq : Prime q) (hd : ¬q ∣ d) (n : ℕ) :
+    q * x ∈ Ideal.span {q ^ (n + 1), d} ↔ x ∈ Ideal.span {q ^ n, d} := by
+  -- Membership of `x` in `(q ^ n, d)` means `d ∣ x + b * q ^ n` for some `b`.
+  simp only [Ideal.mem_span_insert', Ideal.mem_span_singleton]
+  refine exists_congr fun b ↦ ?_
+  have h_factor : q * x + b * q ^ (n + 1) = q * (x + b * q ^ n) := by
+    rw [pow_succ]
+    ring
+  rw [h_factor]
+  exact ⟨fun h ↦ (hq.left_dvd_or_dvd_right_of_dvd_mul h).resolve_left hd,
+    fun h ↦ dvd_mul_of_dvd_right h q⟩
+
 /-- Let a, c be non-units of A_inf and δ, y ∈ A_inf with δ not divisible by p. If for every m
 there is x with y − δx ∈ (a, c)^m, then δ divides y. -/
 lemma dvd_of_forall_exists_sub_mem_span_pow (ha : ¬IsUnit a) (hc : ¬IsUnit c) (hδ : ¬↑p ∣ δ)
@@ -853,14 +868,10 @@ lemma dvd_of_forall_exists_sub_mem_span_pow (ha : ¬IsUnit a) (hc : ¬IsUnit c) 
   -- Apply `dvd_of_mem_of_constantCoeff_dvd` to the ideal `I = ⋂ m, (p ^ m, δ)`, which contains `δ`.
   refine dvd_of_mem_of_constantCoeff_dvd (I := ⨅ m : ℕ, span {↑(p ^ m), δ}) (by aesop) ?_ ?_ y
     (mem_iInf.mpr fun m ↦ ?_)
-  · -- `p * x ∈ I → x ∈ I`, since `p` is a prime that does not divide `δ`; membership of `x` in
-    -- `(p ^ m, δ)` is written `∃ b, δ ∣ x + b * p ^ m`
-    simp only [mem_iInf, mem_span_insert', mem_span_singleton, Nat.cast_pow]
+  · -- The intersection `I` is `p`-saturated by cancelling `p` against each higher power.
+    simp only [mem_iInf, Nat.cast_pow]
     intro x hx m
-    obtain ⟨b, hb⟩ : ∃ b : Ainf, δ ∣ ↑p * x + b * ↑p ^ (m + 1) := hx (m + 1)
-    have h_eq : ↑p * x + b * ↑p ^ (m + 1) = ↑p * (x + b * ↑p ^ m) := by ring
-    rw [h_eq] at hb
-    exact ⟨b, (prime_p.left_dvd_or_dvd_right_of_dvd_mul hb).resolve_left hδ⟩
+    exact (Ainf.prime_p.mul_mem_span_pair_pow_succ_iff hδ m).1 (hx (m + 1))
   · -- `I ⊆ (p, δ)`: take `m = 1`
     intro x hx
     simpa [mem_span_pair_iff] using mem_iInf.mp hx 1
