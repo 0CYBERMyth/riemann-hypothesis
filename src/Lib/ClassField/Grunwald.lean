@@ -633,6 +633,29 @@ lemma New.WeilData.log_valuation_j_of_star_eq {E : Type} [Field E] [CMType E] [W
     simpa [j_ne_zero, log_mul, hα, hα_ne] using h_log
   linarith
 
+/-- Let `L / E` be an extension of CM fields with compatible CM types, where `E` carries Weil data,
+and let the finite place `u` of `L` be fixed by complex conjugation and not divide the relative
+different ideal of `𝓞 L` over `𝓞 E`. Then the log of the valuation of `j` at `u` minus the
+multiplicity of `u` in the different of `L` is even: by the tower formula for differents it is the
+ramification index times the same difference at the place `w` below `u`, which is `-2` times the
+log of the valuation of `α` at `w` (`New.WeilData.log_valuation_j_of_star_eq`). -/
+lemma New.WeilData.two_dvd_log_valuation_j_sub_multiplicity {E L : Type} [Field E] [CMType E]
+    [Field L] [Algebra E L] [CMTypeOver E L] [WeilData E] (u : FinPlace L) (hu_fix : star u = u)
+    (hu : ¬u.asIdeal ∣ differentIdeal (𝓞 E) (𝓞 L)) :
+    2 ∣ (u.valuation L (algebraMap E L j)).log -
+      multiplicity u.asIdeal (differentIdeal ℤ (𝓞 L)) := by
+  let w : FinPlace E := u.below E
+  have hw_fix : star w = w := by rw [← below_star, hu_fix]
+  have hj : (w.valuation E j).log =
+      multiplicity w.asIdeal (differentIdeal ℤ (𝓞 E)) - 2 * (v (α.val w)).log :=
+    WeilData.log_valuation_j_of_star_eq w hw_fix
+  have h_tower := TauCeti.multiplicity_differentIdeal_tower ℤ w u
+  rw [multiplicity_eq_zero_of_not_dvd hu, zero_add] at h_tower
+  refine ⟨-(u.asIdeal.ramificationIdx (𝓞 E) * (v (α.val w)).log), ?_⟩
+  rw [h_tower, ← w.valuation_liesOver L, log_pow, hj]
+  push_cast
+  ring
+
 /-- Let `L / E` be an extension of CM fields with compatible CM types, where `E` carries Weil data
 and `L` contains a primitive 5040th root of unity. Weil data consist of such a root of unity, an
 element `ȷ = −ȷ̄` with `Im τȷ > 0` and `(1 − ȷ⁻¹)/2` integral, a finite idele making the integers
@@ -661,17 +684,8 @@ lemma New.nonempty_weilData_of_not_dvd_differentIdeal {E L : Type} [Field E] [CM
       simpa [← map_star_CM] using valuation_star u (algebraMap E L j)
     rw [hs_ord, hs_ord, hj, multiplicity_star_differentIdeal u]
   have hs_even (u : FinPlace L) (hu_fix : star u = u) : 2 ∣ (v (s.val u)).log := by
-    let w : FinPlace E := u.below E
-    have hw_fix : star w = w := by rw [← below_star, hu_fix]
-    have hj : (w.valuation E j).log =
-        multiplicity w.asIdeal (differentIdeal ℤ (𝓞 E)) - 2 * (v (α.val w)).log :=
-      WeilData.log_valuation_j_of_star_eq w hw_fix
-    have h_tower := TauCeti.multiplicity_differentIdeal_tower ℤ w u
-    rw [multiplicity_eq_zero_of_not_dvd (h_unram u hu_fix), zero_add] at h_tower
-    refine ⟨-(u.asIdeal.ramificationIdx (𝓞 E) * (v (α.val w)).log), ?_⟩
-    rw [hs_ord, h_tower, ← w.valuation_liesOver L, log_pow, hj]
-    push_cast
-    ring
+    rw [hs_ord]
+    exact WeilData.two_dvd_log_valuation_j_sub_multiplicity u hu_fix (h_unram u hu_fix)
   -- an auxiliary order decides which of `u`, `star u` gets the larger half
   obtain ⟨h_linearOrder, -⟩ : ∃ _ : LinearOrder (FinPlace L), WellFoundedLT (FinPlace L) :=
     exists_wellFoundedLT (FinPlace L)
