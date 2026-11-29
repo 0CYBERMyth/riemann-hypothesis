@@ -109,8 +109,8 @@ lemma DescentsVanish.comp_mul_right {V : Space E m t} {S : Set (FinPlace E)} {Y 
     simpa using ((pairThetaKer W V a 1).swap.lift_omega_left hY h₀⁻¹ (φ := f)).symm
   -- The datum `ω(1, h₀⁻¹) f` is again vacuum above `S`, as `h₀` is integral there.
   rw [h_move]
-  exact h_vanish _ (projOn_pairWeil hf (1, h₀⁻¹) fun w hw ↦
-    G.onHom_atPlace_mem (by simp) (by simpa using inv_mem (hh₀ w hw)))
+  exact h_vanish _ (projOn_pairWeil hf (1, h₀⁻¹)
+    (G.onHom_mem_localLevel (one_mem _) (inv_mem hh₀)))
 
 /-- To show that all descents of `Y` by data that are vacua off a set `Σ` of places vanish, it is
 enough to test special data. Here `V` is definite, `A` is a set of finite places disjoint from its
