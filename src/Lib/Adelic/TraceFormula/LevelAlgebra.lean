@@ -50,6 +50,9 @@ def levelAlgebra : Subalgebra R R[G] where
     simpa using Submodule.smul_mem (levelSpace ρ K) c hy
 
 variable {ρ K} in
+/-- An element `a` of `R[G]` lies in `levelAlgebra ρ K` if and only if
+`ρ.asAlgebraHom a` sends every `K`-invariant vector in `M` into
+`levelSpace ρ K`. -/
 lemma mem_levelAlgebra {a : R[G]} :
     a ∈ levelAlgebra ρ K ↔ ∀ y ∈ levelSpace ρ K, ρ.asAlgebraHom a y ∈ levelSpace ρ K :=
   Iff.rfl
