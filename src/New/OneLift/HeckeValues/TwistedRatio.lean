@@ -116,6 +116,7 @@ lemma vacuumScale_pow_mul_pow_rowLengthSum_ne_zero (p : D.CriticalPair) (k : ℕ
       0 := by
   simp
 
+/-- For a critical pair `p : D.CriticalPair`, `(1 : ℝ) ≤ p.z`. -/
 lemma one_le_cast_z (p : D.CriticalPair) : (1 : ℝ) ≤ p.z := mod_cast p.z_mem.left
 
 /-- The weight `-c` of the character `ν` of a pair `p = (ν, z)`, that is, the function
