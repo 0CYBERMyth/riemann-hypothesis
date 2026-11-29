@@ -91,9 +91,11 @@ lemma New.exists_ringHom_complex_extend {D : Type*} {K : Type} [CommRing D] [Cou
   have : Nontrivial D := f.domain_nontrivial
   obtain ⟨s, hs⟩ := exists_isTranscendenceBasis D K
   obtain ⟨t, ht⟩ := exists_isTranscendenceBasis D ℂ
+  -- `ℂ` is uncountable, so its transcendence basis over `D` has cardinality `#ℂ`.
+  have h_uncountable : ℵ₀ < #ℂ := by simp [aleph0_lt_continuum]
   have ht_card : #ℂ = #t := by
     simpa using IsAlgClosed.cardinal_eq_cardinal_transcendence_basis_of_aleph0_lt _ ht
-      mk_le_aleph0 (by simp [aleph0_lt_continuum])
+      mk_le_aleph0 h_uncountable
   -- Embed the smaller transcendence basis into a basis of ℂ over the same base ring.
   obtain ⟨e⟩ : Nonempty (s ↪ t) := (Cardinal.le_def s t).mp
     ((mk_le_of_injective Subtype.val_injective).trans (h_le.trans_eq ht_card))
