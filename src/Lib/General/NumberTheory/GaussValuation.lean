@@ -52,13 +52,17 @@ variable {ℓ : ℕ} [ThePrime ℓ] {ι : Type*} {ρ ρ' : ℚ≥0}
 
 /-! ### The valuation on integral elements -/
 
+/-- An element of `ℤ̄_ℓ = intQpBar ℓ`, viewed in `ℚ̄_ℓ`, has norm at most `1`. -/
 lemma norm_coe_le_one (x : intQpBar ℓ) : ‖x.val‖ ≤ 1 := x.property
 
+/-- The valuation `v = ellVal` of an element of `ℚ̄_ℓ` is `⊤` if and only if the element is `0`. -/
 lemma ellVal_eq_top_iff {x : PadicAlgCl ℓ} : ellVal x = ⊤ ↔ x = 0 := by
   simp [ellVal]
 
+/-- The valuation `v = ellVal` of `0 ∈ ℚ̄_ℓ` is `⊤`. -/
 lemma ellVal_zero : ellVal (0 : PadicAlgCl ℓ) = ⊤ := ellVal_eq_top_iff.2 rfl
 
+/-- Elements of `ℚ̄_ℓ` of the same norm have the same valuation `v = ellVal`. -/
 lemma ellVal_congr_norm {x y : PadicAlgCl ℓ} (h_norm : ‖x‖ = ‖y‖) : ellVal x = ellVal y :=
   le_antisymm (ellVal_le_ellVal h_norm.ge) (ellVal_le_ellVal h_norm.le)
 
@@ -99,10 +103,15 @@ def ellAddVal : AddValuation (intQpBar ℓ) ℝ≥0∞ :=
   .of (fun x : intQpBar ℓ ↦ ellVal x.val) ellVal_zero (by simp [ellVal]) min_ellVal_le_ellVal_add
     ellVal_val_mul
 
+/-- The additive valuation `ellAddVal` of `x : ℤ̄_ℓ` is the valuation `ellVal` of its image in
+`ℚ̄_ℓ`. -/
 lemma ellAddVal_apply (x : intQpBar ℓ) : ellAddVal x = ellVal x.val := rfl
 
+/-- The valuation `v = ellVal` of an element of `ℤ̄_ℓ = intQpBar ℓ` equals that of its negative. -/
 lemma ellVal_neg (x : intQpBar ℓ) : ellVal (-x).1 = ellVal x.1 := ellVal_congr_norm (norm_neg x.1)
 
+/-- The ultrametric inequality for differences of elements of `ℤ̄_ℓ = intQpBar ℓ`:
+`min(v(x), v(y)) ≤ v(x - y)`, where `v = ellVal`. -/
 lemma min_ellVal_le_ellVal_sub (x y : intQpBar ℓ) :
     min (ellVal x.val) (ellVal y.val) ≤ ellVal (x - y).val := by
   simpa only [ellAddVal_apply] using ellAddVal.map_sub x y
@@ -124,6 +133,8 @@ lemma le_ellVal_sum {s : Finset ι} {f : ι → intQpBar ℓ} {c : ℝ≥0∞}
     (h_le : ∀ i ∈ s, c ≤ ellVal (f i).val) : c ≤ ellVal (∑ i ∈ s, f i).val := by
   simpa only [ellAddVal_apply] using ellAddVal.map_le_sum (f := f) h_le
 
+/-- An element of `ℤ̄_ℓ = intQpBar ℓ` has valuation `v = ellVal` equal to `0` if and only if it is a
+unit of `ℤ̄_ℓ`. -/
 lemma ellVal_eq_zero_iff_isUnit {x : intQpBar ℓ} : ellVal x.val = 0 ↔ IsUnit x := by
   rw [isUnit_iff_dvd_one, dvd_iff_ellVal_le, ← ellAddVal_apply 1, AddValuation.map_one,
     nonpos_iff_eq_zero]
@@ -137,6 +148,8 @@ lemma ellVal_multiset_prod (s : Multiset (intQpBar ℓ)) :
   | cons x s ih =>
     rw [Multiset.prod_cons, ellVal_val_mul, ih, Multiset.map_cons, Multiset.sum_cons]
 
+/-- The valuation `v = ellVal` of a finite product of elements of `ℤ̄_ℓ = intQpBar ℓ` is the sum of
+their valuations. -/
 lemma ellVal_prod (s : Finset ι) (f : ι → intQpBar ℓ) :
     ellVal (∏ i ∈ s, f i).val = ∑ i ∈ s, ellVal (f i).val := by
   simpa using ellVal_multiset_prod (s.val.map f)
@@ -180,6 +193,8 @@ lemma gaussVal_le_coeff (g : (intQpBar ℓ)[X]) (i : ℕ) :
     gaussVal ρ g ≤ ellVal (g.coeff i).val + (ρ : ℝ≥0) * (i : ℝ≥0∞) :=
   iInf_le _ i
 
+/-- The Gauss valuation `v_ρ(g)` of a polynomial `g` over `ℤ̄_ℓ = intQpBar ℓ` is monotone in the
+radius `ρ`. -/
 lemma gaussVal_mono (h_le : ρ ≤ ρ') (g : (intQpBar ℓ)[X]) : gaussVal ρ g ≤ gaussVal ρ' g :=
   iInf_mono fun i ↦ by gcongr
 
@@ -269,6 +284,7 @@ lemma exists_forall_ellVal_eval_eq_gaussVal [Finite ι] (ρ : ℚ≥0) (g : ι �
   rw [h_eval, ellVal_val_mul, ellVal_eq_zero_iff_isUnit.2 (hy' i), add_zero, hc,
     gaussVal_zero_comp_C_mul_X hπ]
 
+/-- The Gauss valuation `v_ρ(1)` of the constant polynomial `1` is `0`. -/
 lemma gaussVal_one : gaussVal ρ (1 : (intQpBar ℓ)[X]) = 0 := by
   simpa using gaussVal_le_of_isUnit_coeff (ρ := ρ) (g := (1 : (intQpBar ℓ)[X])) (d := 0) (by simp)
 
@@ -281,6 +297,7 @@ lemma gaussVal_mul (f g : (intQpBar ℓ)[X]) :
     _ = ellVal (f.eval y).val + ellVal (g.eval y).val := by rw [eval_mul, ellVal_val_mul]
     _ = gaussVal ρ f + gaussVal ρ g := congrArg₂ (· + ·) (hy 0) (hy 1)
 
+/-- The Gauss valuation of a finite product of polynomials is the sum of their Gauss valuations. -/
 lemma gaussVal_prod (s : Finset ι) (g : ι → (intQpBar ℓ)[X]) :
     gaussVal ρ (∏ i ∈ s, g i) = ∑ i ∈ s, gaussVal ρ (g i) := by
   induction s using Finset.cons_induction <;> simp [gaussVal_one, gaussVal_mul, *]
