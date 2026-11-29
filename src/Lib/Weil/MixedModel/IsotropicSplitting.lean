@@ -500,7 +500,6 @@ lemma coord_mul_frame :
     ⟨D.lCoord_mul_kAdelic, D.lCoord_mul_lAdelic, D.lCoord_mul_iAdelic⟩,
     D.iCoord_mul_kAdelic, D.iCoord_mul_lAdelic, D.iCoord_mul_iAdelic⟩
 
-/-- The adjoint of `kCoord` is `ε * lAdelic`, with `ε = stdForm E s`. -/
 lemma conjTranspose_kCoord : D.kCoordᴴ = stdForm E s * D.lAdelic := by simp [kCoord]
 
 /-- The adjoint of `lCoord` is `ε * kAdelic`, with `ε = stdForm E s`. -/
