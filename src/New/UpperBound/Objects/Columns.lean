@@ -182,6 +182,7 @@ lemma atPlace_embedGL_diagN (w : P) : (embedGL (diagN (P := P) (N := N) n S)).at
   (atPlace_ofSplitPlaces star_notMem _ w).trans (by simp [diagN, Units.ext_iff])
 
 omit [WeilData E] [Fact N.Prime] in
+/-- Embedding `g : GL n (LocProd P)` via `embedGL` lies in `supportedOn n P`. -/
 lemma embedGL_mem_supportedOn (g : GL n (LocProd P)) : embedGL g ∈ supportedOn n P :=
   ofSplitPlaces_mem_supportedOn star_notMem _
 
@@ -191,8 +192,10 @@ section
 
 omit [WeilData E] [Fact N.Prime]
 
+/-- The place set `P` is conjugate-disjoint (`Set.IsConjDisjoint`). -/
 lemma isConjDisjoint : Set.IsConjDisjoint (E := E) P := by grind [star_notMem]
 
+/-- For every place `w ∈ P`, the integer `↑N` lies in `w.asIdeal`. -/
 lemma natCast_level_mem : ∀ w ∈ P, ↑N ∈ w.asIdeal := fun w hw ↦ (h.natCast_mem_iff w).2 (.inl hw)
 
 /-- Let `P` hold one place of each conjugate pair above the prime `N` (`IsSplitLevel P N`). An
@@ -608,6 +611,7 @@ variable {P : Parameters} (D : Data P) (j : ℕ) {w : FinPlace D.E}
 def piNPlaces : Finset (FinPlace D.E) :=
   (finite_factors (span_singleton_eq_bot.ne.mpr D.piN_ne_zero)).toFinset
 
+/-- A place `w` belongs to `D.piNPlaces` if and only if `D.piN ∈ w.asIdeal`. -/
 lemma mem_piNPlaces : w ∈ D.piNPlaces ↔ D.piN ∈ w.asIdeal := by simp [piNPlaces]
 
 /-- Of a place `w` above the prime `D.N` and its conjugate `star w`, exactly one lies in
@@ -652,6 +656,8 @@ def levelX : Subgroup (Gf D.E (D.X j)) :=
     (congruenceGL (Ô D.E ∙ algebraMap (NumberField.RingOfIntegers D.E) (𝔸f D.E) D.piN)
         Sum.inr).subgroupOf (U 1)
 
+/-- The principal level `principalLevel (D.X j) (D.piM * D.piN)` is at most
+`D.levelX j`. -/
 lemma principalLevel_le_levelX : principalLevel (D.X j) (D.piM * D.piN) ≤ D.levelX j := by
   -- Level `piM * π` lies in level `piM` and in level `π`; the latter constrains every row.
   intro g hg
@@ -670,9 +676,11 @@ def lastIndexEquiv : D.Y D.m ≃ D.InitIndex D.m :=
     simp only [BlockIndex.card, card_sum, Fintype.card_fin, card_unique]
     grind [ϱ, n]
 
+/-- The cardinality of `D.X j` equals `D.n j`. -/
 lemma card_X : card (D.X j) = D.n j := by
   simpa using Nat.sub_add_cancel (by grind [n] : 1 ≤ D.n j)
 
+/-- The cardinality of `D.Y D.m` equals `D.n D.m - 1`. -/
 lemma card_Y_m : card (D.Y D.m) = D.n D.m - 1 :=
   (card_congr D.lastIndexEquiv).trans (Fintype.card_fin _)
 
