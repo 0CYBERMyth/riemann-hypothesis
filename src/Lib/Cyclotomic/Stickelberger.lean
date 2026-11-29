@@ -77,7 +77,8 @@ private lemma sum_fracRep_add_ofZMod_mul (x : QZ) {v : ZMod r} (hv : IsUnit v) :
         ↓floor_div_natCast, ↓floor_natCast_add, ↓floor_fract, ediv_eq_zero_of_lt, val_lt,
         ← fracRep_mk, add_div, ← self_sub_fract, NeZero.ne]
     _ = _ := by
-      simp [add_div, sum_add_distrib, ← nsmul_eq_mul, ← fracRep_mk]
+      simp only [natCast_val, ← nsmul_eq_mul, ← fracRep_mk, map_nsmul, mk_fracRep, add_div,
+        sum_add_distrib, sum_const, card_univ, ZMod.card, add_right_inj]
       rw [nsmul_eq_mul, mul_div_cancel₀ _ (NeZero.ne (r : ℚ))]
 
 /-- The distribution relation for `floorDiff m`, with `m` prime to `r`: its sum over the translates
@@ -88,8 +89,8 @@ lemma sum_floorDiff (h_cop : m.Coprime r) (x : QZ) {v : ZMod r} (hv : IsUnit v) 
   have hm : IsUnit (m : ZMod r) := (isUnit_iff_coprime m r).mpr h_cop
   qify
   simp [floorDiff, map_nsmul, ← nsmul_eq_mul, ← fracRep_mk, ← self_sub_fract]
-  -- Apply the distribution relation with `v`, `m * v`, `-v` and `-(m * v)`. The constant
-  -- `∑ b, b / r` occurs with the coefficients `m - 1 - m + 1 = 0`.
+  -- Apply Hermite's identity `sum_fracRep_add_ofZMod_mul` with `v`, `m * v`, `-v` and `-(m * v)`.
+  -- The constant `∑ b, b / r` occurs with the coefficients `m - 1 - m + 1 = 0`.
   simp [sum_fracRep_add_ofZMod_mul, hm, hv, smul_comm r, ← map_neg, ← neg_mul, add_comm,
     ← mul_sum, ← map_nsmul, ← mul_assoc]
   ring
