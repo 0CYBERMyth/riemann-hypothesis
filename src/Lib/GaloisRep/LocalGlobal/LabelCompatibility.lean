@@ -317,7 +317,7 @@ private lemma New.GaloisRep.Attached.isLabelledAt_one (hf : f ∈ (stdSpace E n)
   obtain ⟨lab, h_eig, h_sorted, h_lab⟩ := h_z
   have hez : IsEigenform z.val P := he.of_mem_cyclicSpan hz h_eig.ne_zero
   obtain ⟨h_fin, h_jump, -⟩ := hr.local_global_of_eigencharacter h_eig hez h_sorted hA 1 1 0
-    (by simp [← mem_inertiaGroup_iff]) (by simp) (by simp)
+    (by simp [← mem_inertiaGroup_iff]) (by simp)
   refine ⟨h_fin, h_jump, fun σ a h_tame ↦ ?_⟩
   have hσ := h_tame.mem_inertiaGroup
   obtain ⟨x, hx, hxσ⟩ := hA.exists_localArtin_eq (inv_mem hσ) 0
@@ -329,7 +329,7 @@ private lemma New.GaloisRep.Attached.isLabelledAt_one (hf : f ∈ (stdSpace E n)
   simp_rw [h_tame.pow_apply_charName T hx_unit hxσ]
   rw [← prod_X_sub_C_eq_prod_pow_of_card_fiber h_lab.1 fun i ↦ congrArg ιℓ (h_lab.2 x hx_unit i)]
   exact (hr.local_global_of_eigencharacter h_eig hez h_sorted hA
-    ⟨σ, hσ.1⟩ x 0 (inv_mem hσ) hxσ hx).2.2
+    ⟨σ, hσ.1⟩ x 0 (inv_mem hσ) hxσ).2.2
 
 omit [ThePrime ℓ] [PadicIso ℓ] [Nonempty n] [CMType E] [Fintype n] [DecidableEq n] [WeilData E] in
 /-- Multiplying a Shintani lift `Lift ℕ F F'` by rank parts of determinant characters whose names
