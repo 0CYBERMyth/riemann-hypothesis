@@ -115,6 +115,7 @@ noncomputable def hyperbolicSpace : Space E (p ⊕ p) (hyperbolicSigns p) :=
 
 variable {E p}
 
+/-- Precomposing a family of signs `t` with the identity equivalence of `m` gives `t`. -/
 lemma signs_comp_refl {m : Sort*} {t : m → ℤˣ} : t ∘ Equiv.refl m = t := rfl
 
 /-- An adelic matrix `M` is orthonormal at infinity and integral: `M_wᴴ M_w = 1` at every infinite
@@ -443,22 +444,28 @@ section
 
 omit [WeilData E]
 
+/-- The coordinate matrix `kCoord` times the adelic frame `kAdelic` is the identity. -/
 lemma kCoord_mul_kAdelic : D.kCoord * D.kAdelic = 1 := by
   simpa [kCoord, lAdelic, kAdelic, D.gram_lk] using V.gram_at_point_eq_map D.l D.k
 
+/-- The coordinate matrix `kCoord` times the adelic frame `lAdelic` is zero. -/
 lemma kCoord_mul_lAdelic : D.kCoord * D.lAdelic = 0 := by
   simpa [kCoord, lAdelic, D.gram_ll] using V.gram_at_point_eq_map D.l D.l
 
+/-- The coordinate matrix `kCoord` times the adelic embedding `iAdelic` is zero. -/
 lemma kCoord_mul_iAdelic : D.kCoord * D.iAdelic = 0 := by
   rw [kCoord, lAdelic, iAdelic, ratMap, ← Matrix.mul_assoc, V.gram_at_point_eq_map, D.gram_li]
   simp
 
+/-- The coordinate matrix `lCoord` times the adelic frame `kAdelic` is zero. -/
 lemma lCoord_mul_kAdelic : D.lCoord * D.kAdelic = 0 :=
   D.symm.kCoord_mul_lAdelic
 
+/-- The coordinate matrix `lCoord` times the adelic frame `lAdelic` is the identity. -/
 lemma lCoord_mul_lAdelic : D.lCoord * D.lAdelic = 1 :=
   D.symm.kCoord_mul_kAdelic
 
+/-- The coordinate matrix `lCoord` times the adelic embedding `iAdelic` is zero. -/
 lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 :=
   D.symm.kCoord_mul_iAdelic
 
@@ -493,10 +500,14 @@ lemma coord_mul_frame :
     ⟨D.lCoord_mul_kAdelic, D.lCoord_mul_lAdelic, D.lCoord_mul_iAdelic⟩,
     D.iCoord_mul_kAdelic, D.iCoord_mul_lAdelic, D.iCoord_mul_iAdelic⟩
 
+/-- The adjoint of `kCoord` is `ε * lAdelic`, with `ε = stdForm E s`. -/
 lemma conjTranspose_kCoord : D.kCoordᴴ = stdForm E s * D.lAdelic := by simp [kCoord]
 
+/-- The adjoint of `lCoord` is `ε * kAdelic`, with `ε = stdForm E s`. -/
 lemma conjTranspose_lCoord : D.lCoordᴴ = stdForm E s * D.kAdelic := by simp [lCoord]
 
+/-- The adjoint of `iCoord` is `ε * iAdelic * ε₀`, with `ε = stdForm E s` and
+`ε₀ = stdForm E s₀`. -/
 lemma conjTranspose_iCoord : D.iCoordᴴ = stdForm E s * D.iAdelic * stdForm E s₀ := by
   simp [iCoord, Matrix.mul_assoc]
 
@@ -520,30 +531,39 @@ section
 
 omit [WeilData E]
 
+/-- The coordinate matrix `kCoord` sends `kAdelic * X` to `X`. -/
 lemma kCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.kCoord * (D.kAdelic * X) = X := by simp [← Matrix.mul_assoc, D.kCoord_mul_kAdelic]
 
+/-- The coordinate matrix `iCoord` sends `kAdelic * X` to zero. -/
 lemma iCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.iCoord * (D.kAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.iCoord_mul_kAdelic]
 
+/-- The coordinate matrix `lCoord` sends `kAdelic * X` to zero. -/
 lemma lCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.lCoord * (D.kAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.lCoord_mul_kAdelic]
 
+/-- The coordinate matrix `kCoord` sends `lAdelic * X` to zero. -/
 lemma kCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.kCoord * (D.lAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.kCoord_mul_lAdelic]
 
+/-- The coordinate matrix `iCoord` sends `lAdelic * X` to zero. -/
 lemma iCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.iCoord * (D.lAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.iCoord_mul_lAdelic]
 
+/-- The coordinate matrix `lCoord` sends `lAdelic * X` to `X`. -/
 lemma lCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.lCoord * (D.lAdelic * X) = X := by simp [← Matrix.mul_assoc, D.lCoord_mul_lAdelic]
 
+/-- The coordinate matrix `kCoord` sends `iAdelic * X` to zero. -/
 lemma kCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
     D.kCoord * (D.iAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.kCoord_mul_iAdelic]
 
+/-- The coordinate matrix `iCoord` sends `iAdelic * X` to `X`. -/
 lemma iCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
     D.iCoord * (D.iAdelic * X) = X := by simp [← Matrix.mul_assoc, D.iCoord_mul_iAdelic]
 
+/-- The coordinate matrix `lCoord` sends `iAdelic * X` to zero. -/
 lemma lCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
     D.lCoord * (D.iAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.lCoord_mul_iAdelic]
 
