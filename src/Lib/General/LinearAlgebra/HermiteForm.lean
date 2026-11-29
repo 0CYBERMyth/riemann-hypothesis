@@ -125,8 +125,9 @@ lemma IsValuationPair.exists_clear_col (hR : IsValuationPair R) (y : Matrix n k 
 variable [Fintype k] {α : Type*} [LinearOrder α]
 
 omit [Fintype k] in
-/-- For `j ∈ s`, entries `(U.val * y) i j` vanish outside rows `ι b` with `b ∈ s`
-and `wt b ≤ wt j`. -/
+/-- Treating the columns in order of increasing weight, there is `U ∈ intGL n R` such
+that for `j ∈ s` the entries `(U.val * y) i j` vanish outside the rows `ι b` with `b ∈ s` and
+`wt b ≤ wt j`. -/
 private lemma exists_reduced_hermite (hR : IsValuationPair R) (ι : k ↪ n)
     (y : Matrix n k A) (wt : k → α) (s : Finset k) :
     ∃ U ∈ intGL n R,
