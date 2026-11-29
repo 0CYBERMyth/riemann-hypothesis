@@ -760,6 +760,7 @@ lemma exists_norm_le_norm_sum_mul_eval {ι σ : Type} [Fintype ι]
   refine ⟨y, (h_max t₁).trans_eq ?_⟩
   rw [h_eq, norm_mul, isUnit_integer_iff_norm_eq_one.1 h_unit, mul_one]
 
+omit [DecidableEq n'] in
 /-- Expansion of the product of minors `P_y(z) = minorProd i' y`: the entries of row `i'` of the
 Schur matrix of the variables `z_τ` are its coefficients in the family `nablaBasis i * detPow`
 evaluated at `y`. Here `nablaBasis i` is the product of minors for the filling `i`, and `detPow` is
@@ -789,6 +790,7 @@ lemma minorProd_eq_sum (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') �
       rw [smul_eval, ← map_nablaBasis C, ← map_detPow C, ← map_mul, ← map_eval, smul_eq_C_mul,
         mul_comm]
 
+omit [DecidableEq n'] in
 /-- An entry of the Schur matrix `schur κ z` may be replaced by a product of minors. Suppose
 `card n ≤ card n'` and that `κ` has no column of height strictly between the two (`FitsRanks`). Take
 a power series `F` and standard fillings `i'`, `i`. Let `P` be the polynomial entry of `schur κ z`
