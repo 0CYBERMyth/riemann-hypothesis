@@ -80,6 +80,8 @@ lemma out (K H : AddSubgroup A) :
   lift x to K using hx
   simp only [← mk_eq_mk_iff_sub_mem, QuotientAddGroup.out_eq', existsUnique_eq']
 
+/-- Two indices `i`, `j` of a representative system `y` are equal if
+`y i - y j ∈ H`. -/
 lemma eq_of_sub_mem (hy : IsRepresentativeSystem y K H) {i j : ι} (h_mem : y i - y j ∈ H) : i = j :=
   (hy.existsUnique _ (hy.mem i)).unique (by simp) h_mem
 
@@ -142,6 +144,7 @@ lemma relIndex_map_nsmul_toAddSubgroup {M : Type} [AddCommGroup M] (N : ℕ) (L 
 variable {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
   {F : (InfinitePlace E × n → ℂ) → ℂ} {δ : E} {N : ℕ}
 
+/-- Shifting by `-y` after shifting by `y` in `ratShift` recovers `F`. -/
 lemma ratShift_neg_ratShift (y : n → E) : ratShift (-y) (ratShift y F) = F := by
   simp [ratShift_ratShift, ratRiemannForm, realImage_neg, ratShift_zero]
 
@@ -177,6 +180,7 @@ lemma IsThetaFunction.sum_signedShift [DecidableEq n]
     simpa only [map_sum, h_term] using hγ.sum_add_left h_periodic (neg_mem ha)
 
 omit [WeilData E] in
+/-- An element `δ` is nonzero if `δ * star δ = N` for a nonzero `N`. -/
 lemma ne_zero_of_mul_star_eq (hN_ne : N ≠ 0) (hN : δ * star δ = N) : δ ≠ 0 :=
   fun h_zero ↦ hN_ne (by simpa [h_zero] using hN.symm)
 
