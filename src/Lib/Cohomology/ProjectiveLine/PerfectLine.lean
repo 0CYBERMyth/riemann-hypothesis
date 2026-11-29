@@ -99,7 +99,6 @@ def pointOrTorus : ULift.{1} Bool → CommAlg OFlat
   | ⟨true⟩ => monoidAlg ℚ
   | ⟨false⟩ => CommAlgCat.of OFlat OFlat
 
-lemma pointOrTorus_true : pointOrTorus ⟨true⟩ = monoidAlg ℚ := rfl
 
 
 /-- For O^♭-algebras B_i indexed by Bool and an endofunctor ψ of O^♭-algebras (default the
@@ -461,38 +460,32 @@ lemma isCohomEquiv_tensorCoeff_gluing (c : PadicTest)
       simp [H.map]
       congr
       apply freeAb.hom_ext
-      rintro A ⟨⟨_ | _⟩, ⟨t⟩⟩
+      rintro A ⟨b, ⟨t⟩⟩
+      have h_disc (b : ULift.{1} Bool) (s : ψc (monoidAlg ℚ≥0) ⟶ tilt A) :
+          (sectionOfMaps _ (fun b ↦ pairProj b.down) x).app A (ofDisc b s) =
+            G.map s (U.map (pairProj b.down) x) :=
+        freeAb.desc_of (Y := twoDiscs ψc) _ _ A ⟨b, ⟨s⟩⟩
+      have h_glue (b : ULift.{1} Bool) (s : ψc (pointOrTorus b) ⟶ tilt A) :
+          (sectionOfMaps pointOrTorus glueLinear x).app A (FreeAddCommGroup.of ⟨b, ⟨s⟩⟩) =
+            G.map s (U.map (glueLinear b) x) :=
+        freeAb.desc_of (Y := tiltPointsSum pointOrTorus ψc) _ _ A ⟨b, ⟨s⟩⟩
+      rcases b with ⟨_ | _⟩
       · let t' : ψc (CommAlgCat.of OFlat OFlat) ⟶ tilt A := t
-        have h_disc (s : ψc (monoidAlg ℚ≥0) ⟶ tilt A) :
-            (sectionOfMaps _ (fun b ↦ pairProj b.down) x).app A (ofDisc ⟨false⟩ s) =
-              G.map s (U.map (pairProj false) x) :=
-          freeAb.desc_of (Y := twoDiscs ψc) _ _ A ⟨⟨false⟩, ⟨s⟩⟩
-        have h_point :
-            (sectionOfMaps pointOrTorus glueLinear x).app A (ofPoint t') =
-              G.map t' (U.map (glueLinear ⟨false⟩) x) :=
-          freeAb.desc_of (Y := tiltPointsSum pointOrTorus ψc) _ _ A ⟨⟨false⟩, ⟨t'⟩⟩
         change (sectionOfMaps _ (fun b ↦ pairProj b.down) x).app A
           ((gluing ψc).app A (ofPoint t')) =
           (sectionOfMaps pointOrTorus glueLinear x).app A (ofPoint t')
-        rw [gluing_ofPoint, h_disc, h_point, G.map_comp, h_GU]
+        rw [gluing_ofPoint, h_disc, ofPoint, h_glue ⟨false⟩ t', G.map_comp, h_GU]
         change G.map t' (U.map (L.map (evalZero (CommAlgCat.of OFlat OFlat)))
             (U.map (pairProj false) x)) =
           G.map t' (U.map (pairProj false ≫ L.map (evalZero (CommAlgCat.of OFlat OFlat))) x)
         rw [U.map_comp]
         rfl
       · let t' : ψc (monoidAlg ℚ) ⟶ tilt A := t
-        have h_disc (b : ULift.{1} Bool) (s : ψc (monoidAlg ℚ≥0) ⟶ tilt A) :
-            (sectionOfMaps _ (fun b ↦ pairProj b.down) x).app A (ofDisc b s) =
-              G.map s (U.map (pairProj b.down) x) :=
-          freeAb.desc_of (Y := twoDiscs ψc) _ _ A ⟨b, ⟨s⟩⟩
-        have h_torus :
-            (sectionOfMaps pointOrTorus glueLinear x).app A (ofTorus t') =
-              G.map t' (U.map (glueLinear ⟨true⟩) x) :=
-          freeAb.desc_of (Y := tiltPointsSum pointOrTorus ψc) _ _ A ⟨⟨true⟩, ⟨t'⟩⟩
         change (sectionOfMaps _ (fun b ↦ pairProj b.down) x).app A
           ((gluing ψc).app A (ofTorus t')) =
           (sectionOfMaps pointOrTorus glueLinear x).app A (ofTorus t')
-        rw [gluing_ofTorus, map_sub, h_disc, h_disc, h_torus, G.map_comp, G.map_comp, h_GU, h_GU]
+        rw [gluing_ofTorus, map_sub, h_disc, h_disc, ofTorus, h_glue ⟨true⟩ t',
+          G.map_comp, G.map_comp, h_GU, h_GU]
         change G.map t' (U.map (L.map (discToTorus (-coeHom))) (U.map (pairProj false) x)) -
             G.map t' (U.map (L.map (discToTorus coeHom)) (U.map (pairProj true) x)) =
           G.map t' (U.map (pairProj false ≫ L.map (discToTorus (-coeHom)) -
@@ -606,53 +599,18 @@ lemma subsingleton_H_cokernel_gluing {F : AbFunctor PadicTest}
       gluing (ψ j) ≫ freeAb.map (sigma.ι (fun k ↦ twoDiscs (ψ k)) j) ≫ v (fun _ ↦ monoidAlg ℚ≥0) =
         freeAb.map (sigma.ι (fun k ↦ tiltPointsSum pointOrTorus (ψ k)) j) ≫ v pointOrTorus ≫
           (abTensor (freeAb (sigma fun k ↦ reprBy (c k)))).map gluing := by
-    let lhsMap : freeAb (twoDiscs (ψ j)) ⟶
-        abTensor (freeAb (sigma fun k ↦ reprBy (c k))) (freeAb twoDiscs) :=
-      freeAb.map (sigma.ι (fun k ↦ twoDiscs (ψ k)) j) ≫ v (fun _ ↦ monoidAlg ℚ≥0)
-    let rhsMap : freeAb (tiltPointsSum pointOrTorus (ψ j)) ⟶
-        abTensor (freeAb (sigma fun k ↦ reprBy (c k))) (freeAb (tiltPointsSum pointOrTorus)) :=
-      freeAb.map (sigma.ι (fun k ↦ tiltPointsSum pointOrTorus (ψ k)) j) ≫ v pointOrTorus
-    have h_lhs (A : PadicTest) (b : ULift.{1} Bool) (t : ψ j (monoidAlg ℚ≥0) ⟶ tilt A) :
-        lhsMap.app A (ofDisc b t) =
+    let summandMap (B : ULift.{1} Bool → CommAlg OFlat) :=
+      freeAb.map (sigma.ι (fun k ↦ tiltPointsSum B (ψ k)) j) ≫ v B
+    -- On any generator, restrict the algebra map to the two tensor factors.
+    have on_generator (B : ULift.{1} Bool → CommAlg OFlat) (A : PadicTest) (b : ULift.{1} Bool)
+        (t : ψ j (B b) ⟶ tilt A) :
+        (summandMap B).app A (FreeAddCommGroup.of ⟨b, ⟨t⟩⟩) =
           (FreeAddCommGroup.of ⟨j, ⟨tilt.preimage (tensorInl ≫ t)⟩⟩ :
-              (freeAb (sigma fun k ↦ reprBy (c k))).obj A) ⊗ₜ[ℤ]
-            ofDisc (ψ := 𝟭 _) b (tensorInr ≫ t) := by
+            (freeAb (sigma fun k ↦ reprBy (c k))).obj A) ⊗ₜ[ℤ]
+            (FreeAddCommGroup.of ⟨b, ⟨tensorInr ≫ t⟩⟩ : (freeAb (tiltPointsSum B)).obj A) := by
       change (freeAb.prod _ _).app A (FreeAddCommGroup.of
-        ((u (fun _ ↦ monoidAlg ℚ≥0)).app A
-          ((sigma.ι (fun k ↦ twoDiscs (ψ k)) j).app A ⟨b, ⟨t⟩⟩))) = _
+        ((u B).app A ((sigma.ι (fun k ↦ tiltPointsSum B (ψ k)) j).app A ⟨b, ⟨t⟩⟩))) = _
       exact freeAb.desc_of ..
-    have h_rhs_point (A : PadicTest) (t : ψ j (CommAlgCat.of OFlat OFlat) ⟶ tilt A) :
-        ((abTensor (freeAb (sigma fun k ↦ reprBy (c k)))).map gluing).app A
-            (rhsMap.app A (ofPoint t)) =
-          (FreeAddCommGroup.of ⟨j, ⟨tilt.preimage (tensorInl ≫ t)⟩⟩ :
-              (freeAb (sigma fun k ↦ reprBy (c k))).obj A) ⊗ₜ[ℤ]
-            gluing.app A (ofPoint (ψ := 𝟭 _) (tensorInr ≫ t)) := by
-      have h_prod : rhsMap.app A (ofPoint t) =
-          (FreeAddCommGroup.of ⟨j, ⟨tilt.preimage (tensorInl ≫ t)⟩⟩ :
-              (freeAb (sigma fun k ↦ reprBy (c k))).obj A) ⊗ₜ[ℤ]
-            ofPoint (ψ := 𝟭 _) (tensorInr ≫ t) := by
-        change (freeAb.prod _ _).app A (FreeAddCommGroup.of
-          ((u pointOrTorus).app A
-            ((sigma.ι (fun k ↦ tiltPointsSum pointOrTorus (ψ k)) j).app A
-              ⟨⟨false⟩, ⟨t⟩⟩))) = _
-        exact freeAb.desc_of ..
-      exact congrArg (((abTensor (freeAb (sigma fun k ↦ reprBy (c k)))).map gluing).app A) h_prod
-    have h_rhs_torus (A : PadicTest) (t : ψ j (monoidAlg ℚ) ⟶ tilt A) :
-        ((abTensor (freeAb (sigma fun k ↦ reprBy (c k)))).map gluing).app A
-            (rhsMap.app A (ofTorus t)) =
-          (FreeAddCommGroup.of ⟨j, ⟨tilt.preimage (tensorInl ≫ t)⟩⟩ :
-              (freeAb (sigma fun k ↦ reprBy (c k))).obj A) ⊗ₜ[ℤ]
-            gluing.app A (ofTorus (ψ := 𝟭 _) (tensorInr ≫ t)) := by
-      have h_prod : rhsMap.app A (ofTorus t) =
-          (FreeAddCommGroup.of ⟨j, ⟨tilt.preimage (tensorInl ≫ t)⟩⟩ :
-              (freeAb (sigma fun k ↦ reprBy (c k))).obj A) ⊗ₜ[ℤ]
-            ofTorus (ψ := 𝟭 _) (tensorInr ≫ t) := by
-        change (freeAb.prod _ _).app A (FreeAddCommGroup.of
-          ((u pointOrTorus).app A
-            ((sigma.ι (fun k ↦ tiltPointsSum pointOrTorus (ψ k)) j).app A
-              ⟨⟨true⟩, ⟨t⟩⟩))) = _
-        exact freeAb.desc_of ..
-      exact congrArg (((abTensor (freeAb (sigma fun k ↦ reprBy (c k)))).map gluing).app A) h_prod
     have h_inl {X Y : CommAlg OFlat} (f : X ⟶ Y) :
         tensorInl ≫ (ψ j).map f = tensorInl :=
       CommAlgCat.hom_ext (Algebra.TensorProduct.map_comp_includeLeft (AlgHom.id _ _) f.hom)
@@ -662,27 +620,25 @@ lemma subsingleton_H_cokernel_gluing {F : AbFunctor PadicTest}
     apply freeAb.hom_ext
     rintro A ⟨⟨_ | _⟩, ⟨t⟩⟩
     · let t' : ψ j (CommAlgCat.of OFlat OFlat) ⟶ tilt A := t
-      change lhsMap.app A ((gluing (ψ j)).app A (ofPoint t')) =
+      change (summandMap (fun _ ↦ monoidAlg ℚ≥0)).app A ((gluing (ψ j)).app A (ofPoint t')) =
         ((abTensor (freeAb (sigma fun k ↦ reprBy (c k)))).map gluing).app A
-          (rhsMap.app A (ofPoint t'))
-      rw [gluing_ofPoint, h_lhs, h_rhs_point, gluing_ofPoint]
+          ((summandMap pointOrTorus).app A (ofPoint t'))
+      rw [gluing_ofPoint]
+      simp only [ofDisc, ofPoint, on_generator]
+      change _ = _ ⊗ₜ[ℤ] gluing.app A (ofPoint (ψ := 𝟭 _) (tensorInr ≫ t'))
+      rw [gluing_ofPoint]
       rw [← Category.assoc, h_inl, ← Category.assoc, h_inr, Category.assoc]
       rfl
     · let t' : ψ j (monoidAlg ℚ) ⟶ tilt A := t
-      change lhsMap.app A ((gluing (ψ j)).app A (ofTorus t')) =
+      change (summandMap (fun _ ↦ monoidAlg ℚ≥0)).app A ((gluing (ψ j)).app A (ofTorus t')) =
         ((abTensor (freeAb (sigma fun k ↦ reprBy (c k)))).map gluing).app A
-          (rhsMap.app A (ofTorus t'))
-      have h_term (g : monoidAlg ℚ≥0 ⟶ monoidAlg ℚ) (b : ULift.{1} Bool) :
-          (FreeAddCommGroup.of ⟨j, ⟨tilt.preimage (tensorInl ≫ ((ψ j).map g ≫ t'))⟩⟩ :
-              (freeAb (sigma fun k ↦ reprBy (c k))).obj A) ⊗ₜ[ℤ]
-            ofDisc (ψ := 𝟭 _) b (tensorInr ≫ ((ψ j).map g ≫ t')) =
-          (FreeAddCommGroup.of ⟨j, ⟨tilt.preimage (tensorInl ≫ t')⟩⟩ :
-              (freeAb (sigma fun k ↦ reprBy (c k))).obj A) ⊗ₜ[ℤ]
-            ofDisc (ψ := 𝟭 _) b ((𝟭 (CommAlg OFlat)).map g ≫ (tensorInr ≫ t')) := by
-        rw [← Category.assoc, h_inl, ← Category.assoc, h_inr, Category.assoc]
-        rfl
-      rw [gluing_ofTorus, _root_.map_sub, h_lhs, h_lhs, h_rhs_torus, gluing_ofTorus, tmul_sub]
-      exact congrArg₂ (· - ·) (h_term _ _) (h_term _ _)
+          ((summandMap pointOrTorus).app A (ofTorus t'))
+      rw [gluing_ofTorus, _root_.map_sub]
+      simp only [ofDisc, ofTorus, on_generator]
+      change _ = _ ⊗ₜ[ℤ] gluing.app A (ofTorus (ψ := 𝟭 _) (tensorInr ≫ t'))
+      rw [gluing_ofTorus, tmul_sub]
+      simp only [← Category.assoc, h_inl, h_inr, Functor.id_map]
+      rfl
   refine (bijective_iff_of_comm_sq (fun x ↦ ?_) (hv_bijective _) (hv_bijective _)).2
     (.piMap fun j ↦ h_rep (c j) n)
   ext j

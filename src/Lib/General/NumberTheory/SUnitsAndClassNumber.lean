@@ -2,6 +2,7 @@ module
 
 import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
 import TauCeti.NumberTheory.NumberField.Units.SUnit.Basic
+import TauCeti.RingTheory.ClassGroup.Basic
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.NormLeOne
 import Mathlib.NumberTheory.NumberField.House
@@ -19,11 +20,13 @@ embedding.
 * `New.ThetaTori.exists_pow_eq_span_inv_lt`: for an ideal of norm greater than 1, some power is
   principal with a non-unit generator of arbitrarily large absolute value at every complex
   embedding.
-* `New.SUnit.dirichlet_unit_theorem`: for a finite set `S` of finite places of a number field `K`,
-  the `S`-units are finitely generated of rank `#S + #(infinite places) - 1`. This follows from
-  Mathlib's unit theorem and the finiteness of the class number, in the form
-  `New.exists_valuation_eq_exp_mul`. Valuations are multiplicative, with values in `ℤᵐ⁰`, and a
+* `New.exists_valuation_eq_exp_mul`: for a finite set `S` of finite places of a number field `K`,
+  there is `n ≠ 0` such that any family of valuations `exp (n * e v)`, `v ∈ S`, is attained by an
+  `S`-unit; `n` is the class number. Valuations are multiplicative, with values in `ℤᵐ⁰`, and a
   uniformiser has valuation `exp (-1)`.
+* `New.SUnit.dirichlet_unit_theorem`: the `S`-units are finitely generated of rank
+  `#S + #(infinite places) - 1`. This is Tau Ceti's rank formula
+  `TauCeti.finrank_sUnits_numberField` combined with Mathlib's unit rank `NumberField.Units.rank`.
 * `New.eq_zero_of_forall_norm_lt_one`: an algebraic integer of absolute value below `1` at every
   infinite place is `0`. Here `Φ v`, from an instance of `New.PlaceEmbedding`, is a chosen complex
   embedding that induces the infinite place `v`.
@@ -37,7 +40,7 @@ This follows from Tau Ceti's effective class number bound `NumberField.classNumb
 
 ## Relation to the literature
 
-Dirichlet's `S`-unit theorem is deduced from the unit theorem in Mathlib, and the class number bound
+Dirichlet's `S`-unit theorem is Tau Ceti's rank formula for `S`-units, and the class number bound
 is a crude form of Tau Ceti's effective bound on the class number.
 -/
 
@@ -49,13 +52,9 @@ open NumberField in
 /-- For every ideal `I` of the ring of integers of a number field, some power `I ^ n` with
 `n ≠ 0` is principal. -/
 lemma New.exists_ideal_pow_eq_span_singleton {F : Type*} [Field F] [NumberField F]
-    (I : Ideal (𝓞 F)) : ∃ n ≠ (0 : ℕ), ∃ y : 𝓞 F, I ^ n = Ideal.span {y} := by
-  rcases eq_or_ne I 0 with rfl | hI
-  · exact ⟨1, one_ne_zero, 0, by simp⟩
-  -- the class of `I` has trivial `n`-th power, where `n` is the class number
-  let J : nonZeroDivisors (Ideal (𝓞 F)) := ⟨I, mem_nonZeroDivisors_of_ne_zero hI⟩
-  have h_one : ClassGroup.mk0 (J ^ classNumber F) = 1 := by simp [classNumber]
-  exact ⟨_, classNumber_ne_zero F, ((ClassGroup.mk0_eq_one_iff _).mp h_one).principal⟩
+    (I : Ideal (𝓞 F)) : ∃ n ≠ (0 : ℕ), ∃ y : 𝓞 F, I ^ n = Ideal.span {y} :=
+  ⟨Nat.card (ClassGroup (𝓞 F)), Nat.card_pos.ne',
+    I.isPrincipal_pow_natCard_classGroup.principal⟩
 
 /-! ## Generators of ideal powers large at every complex embedding -/
 
