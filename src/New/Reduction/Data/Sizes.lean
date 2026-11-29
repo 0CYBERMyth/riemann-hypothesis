@@ -111,14 +111,11 @@ lemma q₂_le : (P.q₂ D.towerExp : ℝ) ≤ D.x ^ (33 * (P.q₀ * P.d)) := by
   have h_exponent : (D.towerExp + 6 : ℝ) ≤ 33 * D.logX := by
     linarith [D.towerExp_le, D.constantBound_le, D.mul_log_logB_le_logX,
       (le_constantBound (P := P)).1]
-  calc (P.q₂ D.towerExp : ℝ) = ((P.q₀ * P.d : ℕ) : ℝ) ^ (D.towerExp + 6) := by rw [q₂, Nat.cast_pow]
-    _ ≤ exp (P.q₀ * P.d : ℕ) ^ (D.towerExp + 6) := by
-      gcongr
-      linarith only [add_one_le_exp ((P.q₀ * P.d : ℕ) : ℝ)]
-    _ = exp ((D.towerExp + 6) * (P.q₀ * P.d : ℕ)) := by
-      rw [← exp_natCast_mul, Nat.cast_add, Nat.cast_ofNat]
-    _ ≤ exp (33 * D.logX * (P.q₀ * P.d : ℕ)) := by gcongr
-    _ = D.x ^ (33 * (P.q₀ * P.d)) := by simp [← exp_natCast_mul, mul_right_comm]
+  refine pow_le_of_le_log (exp_pos D.logX) ?_
+  rw [q₂, Nat.cast_pow, log_pow, log_exp]
+  push_cast
+  grw [log_le_self (by positivity), h_exponent]
+  exact le_of_eq (by ring)
 
 /-- The class number `h_E` of the CM field `E` of admissible data satisfies `log h_E ≤ x ^ 30`,
 where `x = exp logX` is the length of the prime sum. -/
