@@ -377,15 +377,19 @@ abbrev submoduleIndex (M M' : Submodule R (m → A)) : ℕ := M.toAddSubgroup.re
 lemma IsIntMatrix.add (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M + N) :=
   fun i j ↦ R.add_mem (hM i j) (hN i j)
 
+/-- The difference of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.sub (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M - N) :=
   fun i j ↦ R.sub_mem (hM i j) (hN i j)
 
+/-- A matrix with integral entries, multiplied by an element of `R`, has integral entries. -/
 lemma IsIntMatrix.smul {a : A} (ha : a ∈ R) (hM : IsIntMatrix R M) : IsIntMatrix R (a • M) :=
   fun i j ↦ R.mul_mem ha (hM i j)
 
+/-- The transpose of a matrix with integral entries has integral entries. -/
 lemma IsIntMatrix.transpose (hM : IsIntMatrix R M) : IsIntMatrix R Mᵀ :=
   fun i j ↦ hM j i
 
+/-- The identity matrix has integral entries. -/
 lemma IsIntMatrix.one [DecidableEq n] : IsIntMatrix R (1 : Matrix n n A) :=
   fun i j ↦ by by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
 
@@ -396,10 +400,13 @@ lemma Filling.mem_span_unit_iff {g : Aˣ} {x : A} : x ∈ R ∙ g.val ↔ g⁻¹
 
 variable [Fintype n]
 
+/-- A matrix with integral entries sends a vector with entries in `R` to a vector with entries
+in `R`. -/
 lemma IsIntMatrix.mulVec {v : n → A} (hM : IsIntMatrix R M) (hv : v ∈ intVectors R n) :
     M *ᵥ v ∈ intVectors R m :=
   fun i ↦ R.sum_mem fun j _ ↦ R.mul_mem (hM i j) (hv j)
 
+/-- The product of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.mul {N : Matrix n l A} (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) :
     IsIntMatrix R (M * N) :=
   fun i j ↦ R.sum_mem fun k _ ↦ R.mul_mem (hM i k) (hN k j)
@@ -557,9 +564,11 @@ open Matrix BesselIndex
 variable {A l n μ : Type*} [CommRing A] {R : Subring A} {M : Matrix l μ A}
   [Fintype n] [DecidableEq n] {𝔰 : Shape} {k : GL n A}
 
+/-- An element of GL_n(R) has integral entries as a matrix. -/
 lemma _root_.Membership.mem.isIntMatrix (hk : k ∈ intGL n R) : IsIntMatrix R k.val :=
   (mem_intGL.1 hk).1
 
+/-- The inverse of an element of GL_n(R) has integral entries as a matrix. -/
 lemma _root_.Membership.mem.isIntMatrix_inv (hk : k ∈ intGL n R) : IsIntMatrix R k⁻¹.val :=
   (inv_mem hk).isIntMatrix
 
@@ -608,6 +617,7 @@ section
 
 omit [StarRing A]
 
+/-- The negative of a matrix with integral entries has integral entries. -/
 lemma IsIntMatrix.neg (hM : IsIntMatrix R M) : IsIntMatrix R (-M) :=
   fun i j ↦ R.neg_mem (hM i j)
 
@@ -635,6 +645,7 @@ lemma unitaryLevel_one : unitaryLevel R 1 J = (intGL n R).subgroupOf (U J) := by
 
 namespace IsUnimodular
 
+/-- A unimodular matrix has entries in `R`. -/
 lemma isIntMatrix (hJ : IsUnimodular R J) : IsIntMatrix R J := by
   obtain ⟨-, g, hg, rfl⟩ := hJ
   exact hg.isIntMatrix
@@ -760,9 +771,11 @@ lemma liftIntegralFn_mul {B : Type*} [CommRing B] (π : R →+* B) [Fintype m] [
     exact fun h_int ↦ hM (h_int.of_intGL_mul_mul ⟨a, rfl⟩ ⟨b, rfl⟩)
 
 omit [Fintype n] in
+/-- The standard basis vector `Pi.single j 1` has entries in `R`. -/
 lemma single_mem_intVectors (j : n) : Pi.single j 1 ∈ intVectors R n :=
   fun i ↦ by by_cases hij : i = j <;> simp [hij]
 
+/-- Each column of `M` lies in the column lattice of `M`. -/
 lemma col_mem_colLattice (j : n) : M.col j ∈ colLattice R M :=
   ⟨Pi.single j 1, single_mem_intVectors j, by simp⟩
 
